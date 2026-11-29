@@ -28,8 +28,8 @@ export default async function AdminPage() {
         {rows.length === 0 ? (
           <p className="text-sm text-fg-muted">Niciun utilizator înregistrat.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-3xl border-collapse text-sm">
               <thead>
                 <tr>
                   <th className={cell}>Nume</th>

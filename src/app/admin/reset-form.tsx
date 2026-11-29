@@ -5,10 +5,11 @@ import type { FormState } from '../auth-messages';
 import { resetPasswordAction } from './actions';
 
 export function ResetPasswordForm({ userId, userName }: { userId: number; userName: string }) {
-  const [state, action, pending] = useActionState(resetPasswordAction.bind(null, userId), {} as FormState);
+  const [state, action, pending] = useActionState(resetPasswordAction, {} as FormState);
   const inputId = `reset-${userId}`;
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="userId" value={userId} />
       <label className="sr-only" htmlFor={inputId}>Parolă nouă pentru {userName}</label>
       <input id={inputId} name="password" type="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password"
         placeholder="••••••••"

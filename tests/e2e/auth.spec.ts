@@ -73,9 +73,9 @@ test('register, login, cookie flags, 404 on /admin for a user, logout', async ({
 test('wrong password shows one error for both wrong password and unknown email', async ({ page }) => {
   await page.goto('/login');
   await loginViaUi(page, E2E_ADMIN.email, 'parola-gresita');
-  await expect(page.getByRole('alert')).toHaveText('Email sau parolă greșită.');
+  await expect(page.locator('form').getByRole('alert')).toHaveText('Email sau parolă greșită.');
   await loginViaUi(page, uniqueEmail('nimeni'), 'parola-gresita');
-  await expect(page.getByRole('alert')).toHaveText('Email sau parolă greșită.');
+  await expect(page.locator('form').getByRole('alert')).toHaveText('Email sau parolă greșită.');
 });
 
 test('the admin sees /admin and resets a password; the user is logged out', async ({ browser }) => {
@@ -106,7 +106,8 @@ test('the reset Server Action refuses a user session, even with the admin form f
   await registerViaUi(anon, 'Tinta Test', target, 'parola-tinta-1');
   await registerViaUi(anon, 'Atacator Test', attacker, 'parola-atac-1');
 
-  // The fields of the admin's reset form for the target (action id, bound user id).
+  // The fields of the admin's reset form for the target (action id, bound user id),
+  // posted as multipart, like React's form (encType multipart/form-data) without JavaScript.
   const admin = await loggedInPage(browser, E2E_ADMIN.email, E2E_ADMIN.password, '/admin');
   await admin.goto('/admin');
   const form = admin.getByRole('row', { name: /Tinta Test/ }).locator('form');

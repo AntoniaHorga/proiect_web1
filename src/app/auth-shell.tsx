@@ -24,7 +24,7 @@ export function AuthShell({ tab, children }: { tab: 'login' | 'register'; childr
       <aside className="flex flex-col gap-4">
         <div className="relative h-40 overflow-hidden rounded-xl border border-border-default">
           <img src="/images/primarie.jpg" alt="Sediul Primăriei Comunei Șura Mare" className="block h-full w-full object-cover" />
-          <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-brand-primary-fixed/15 from-20% to-fg-default/85 px-4 py-3.5 text-white">
+          <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-brand-primary-fixed/15 from-20% to-brand-primary-fixed/90 px-4 py-3.5 text-white">
             <span className="text-xs font-bold text-brand-gold-fixed">COMUNA ȘURA MARE & HAMBA</span>
             <h2 className="text-lg leading-tight font-extrabold">Dialog civic deschis pe bugetul local</h2>
           </div>

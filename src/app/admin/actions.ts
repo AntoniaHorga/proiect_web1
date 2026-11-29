@@ -6,8 +6,10 @@ import { getDb } from '../../server/db';
 import { requireRole } from '../../server/guard';
 import { type FormState, passwordMessage } from '../auth-messages';
 
-export async function resetPasswordAction(userId: number, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireRole('admin', '/admin');
+  // A hidden field, not a bound argument: with .bind() the no-JavaScript post never got a response.
+  const userId = Number(formData.get('userId'));
   // Changing one's own password is not part of D-013 (the admin row has no form in DS-007).
   if (!Number.isInteger(userId) || userId === admin.id) return { error: 'Această parolă nu poate fi resetată aici.' };
   try {
