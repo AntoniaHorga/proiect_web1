@@ -192,9 +192,9 @@
 ## D-017 · Authentication details
 - **Status:** approved
 - **Date:** 2026-11-29
-- **Rule:** Narrows D-006. Registration asks for name, email and password. The password has at least 8 characters and at most 72 bytes in UTF-8 (bcrypt's limit; a longer one is refused, never cut). Email is stored in lowercase and is unique. A session is a random 32-byte token in the cookie; the database stores only its sha256 in `sessions`, with a fixed expiry 7 days after login. Logout deletes the session. The admin types the new password when resetting (D-013), and the reset deletes all of that user's sessions. Roles are `user` and `admin`; a visitor has no session. Every protected page and every Server Action checks the role on the server itself.
+- **Rule:** Narrows D-006. Registration asks for name, email and password. The password has at least 8 characters and at most 72 bytes in UTF-8 (bcrypt's limit; a longer one is refused, never cut). Email is stored in lowercase and is unique. The name has at most 100 characters and the email at most 254 (RFC 5321), checked on the server and by database constraints. At login, a password longer than 72 bytes is refused (never cut). A session is a random 32-byte token in the cookie; the database stores only its sha256 in `sessions`, with a fixed expiry 7 days after login. Logout deletes the session. The admin types the new password when resetting (D-013), and the reset deletes all of that user's sessions. Roles are `user` and `admin`; a visitor has no session. Every protected page and every Server Action checks the role on the server itself.
 - **Why:** Sessions must be revocable for logout and admin reset; answers given by the user in the plan session.
 - **Rejected:** Signed stateless tokens (cannot be revoked); a generated temporary password on reset; Auth.js / Lucia (extra dependency).
-- **Evidence:** user answers 2026-11-29; D-006; D-013; docs/design/mocks/06-auth.html (min 8 characters)
+- **Evidence:** user answers 2026-11-29; D-006; D-013; docs/design/mocks/06-auth.html (min 8 characters); length limits and the login 72-byte rule from the security review of PR #4, values chosen by the user 2026-11-29
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-29

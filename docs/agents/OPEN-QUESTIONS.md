@@ -19,6 +19,8 @@
 - Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload?
 - Q-009 · Ce trebuie să garanteze ruta de publicare a unui import?
 - Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare? · _answered_
+- Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
+- Q-012 · Spunem la înregistrare că emailul are deja cont?
 
 ---
 
@@ -101,3 +103,19 @@
 - **Who answers:** Utilizatorul (le completează în DATA.md §1).
 - **Evidence:** DATA.md §1 numește site-ul Primăriei Șura Mare, dar fără URL-ul documentelor și fără licență. Nici `docs/brief.md`, nici `docs/SCOPE.md` nu numesc o licență. `import_batches` păstrează doar `source_filename`.
 - **Answer:** Completate de utilizator în DATA.md §1 (URL-ul secțiunii de documente financiare, data colectării și situația licenței), 2026-11-25.
+
+## Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
+- **Status:** open
+- **Date:** 2026-11-29
+- **Blocks:** Protecția contului de admin și a resurselor Vercel/Neon după deploy (D-015).
+- **Who answers:** Utilizatorul.
+- **Evidence:** Review-ul de securitate al PR #4 (constatarea 2): `src/app/auth-actions.ts` nu limitează încercările nici pe IP, nici pe cont. Fiecare încercare costă ~350 ms de bcrypt pe server, iar pool-ul web are `max: 3` (`src/server/db.ts`). Riscuri: ghicirea online a parolei de admin, conturi create în masă, consumarea resurselor.
+- **To decide:** dacă limităm, pe ce cheie (IP, email, ambele), câte încercări în ce interval, ce vede utilizatorul când e blocat și unde ținem contoarele (tabel PostgreSQL sau un serviciu extern, care ar fi o dependență nouă).
+
+## Q-012 · Spunem la înregistrare că emailul are deja cont?
+- **Status:** open
+- **Date:** 2026-11-29
+- **Blocks:** Mesajul de eroare la înregistrare (DS-006).
+- **Who answers:** Utilizatorul.
+- **Evidence:** Review-ul de securitate al PR #4 (constatarea 3): mesajul „Există deja un cont cu acest email.” (`src/app/auth-actions.ts`) permite oricui să afle dacă o adresă are cont. Loginul nu are această problemă (același mesaj și aceeași durată pentru email necunoscut și parolă greșită). Fără trimitere de email (SMTP în afara ariei, D-013), un mesaj neutru ar lăsa un utilizator real fără explicație.
+

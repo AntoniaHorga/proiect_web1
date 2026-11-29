@@ -1,5 +1,6 @@
 'use server';
 // D-013: the admin resets a user's password. The action checks the role itself (D-017).
+import { parseUserId } from '../../lib/auth/account-rule';
 import { PasswordPolicyError } from '../../lib/auth/password';
 import { resetPassword } from '../../lib/auth/users';
 import { getDb } from '../../server/db';
@@ -9,9 +10,9 @@ import { type FormState, passwordMessage } from '../auth-messages';
 export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireRole('admin', '/admin');
   // A hidden field, not a bound argument: with .bind() the no-JavaScript post never got a response.
-  const userId = Number(formData.get('userId'));
+  const userId = parseUserId(formData.get('userId'));
   // Changing one's own password is not part of D-013 (the admin row has no form in DS-007).
-  if (!Number.isInteger(userId) || userId === admin.id) return { error: 'Această parolă nu poate fi resetată aici.' };
+  if (userId === null || userId === admin.id) return { error: 'Această parolă nu poate fi resetată aici.' };
   try {
     const found = await resetPassword(getDb(), userId, String(formData.get('password') ?? ''));
     if (!found) return { error: 'Utilizatorul nu mai există.' };

@@ -54,7 +54,7 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
 | Knowledge ledger | `docs/agents/` | Git | maintained via `ledger-lint.py` |
 
 ### Entity relationships
-Generated from `src/db/schema.ts` (migrations `drizzle/0000`–`0003`). Money columns are
+Generated from `src/db/schema.ts` (migrations `drizzle/0000`–`0004`). Money columns are
 `BIGINT` in bani (D-007). `expense_lines` and `revenue_lines` have no foreign key to the
 taxonomy tables: lines are matched to `budget_taxonomy_mapping` by code prefix and year
 at query time (D-009). `locality_stats` is joined by year, with no foreign key.
@@ -204,7 +204,12 @@ will go to a private Vercel Blob store behind `FileStorageService` (D-016, uploa
 ## Boundaries
 Secrets are never committed (`.env` is git-ignored; production values live in Vercel and
 Neon). Route checks run on the server: every protected page and every Server Action calls
-`requireRole()`; a visitor is redirected to `/login`, a user without the role gets a 404. The
+`requireRole()`; a visitor is redirected to `/login`, a user without the role gets a 404.
+Every form value is validated on the server (name ≤ 100, email ≤ 254, password rule,
+strict `userId`), also by database constraints; `next` after login accepts only a path on
+this site. `next.config.ts` sends `X-Frame-Options: DENY`, `Referrer-Policy:
+strict-origin-when-cross-origin` and `X-Content-Type-Options: nosniff` (no CSP yet).
+Login attempts are not rate-limited yet (Q-011). The
 integration tests only touch a `*_test` database and roll back every test.
 PostgreSQL is published on `127.0.0.1:5432` only.
 

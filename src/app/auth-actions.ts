@@ -2,6 +2,7 @@
 // Login, registration and logout (D-006, D-017).
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from '../lib/auth/account-rule';
 import { safeNextPath } from '../lib/auth/next-path';
 import { PasswordPolicyError } from '../lib/auth/password';
 import { createSession, deleteSession, SESSION_COOKIE } from '../lib/auth/session';
@@ -16,6 +17,8 @@ const REGISTRATION_MESSAGES: Record<RegistrationError['code'], string> = {
   email_taken: 'Există deja un cont cu acest email.',
   email_invalid: 'Adresa de email nu este validă.',
   name_required: 'Numele este obligatoriu.',
+  name_too_long: `Numele poate avea cel mult ${NAME_MAX_LENGTH} de caractere.`,
+  email_too_long: `Adresa de email poate avea cel mult ${EMAIL_MAX_LENGTH} de caractere.`,
 };
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {

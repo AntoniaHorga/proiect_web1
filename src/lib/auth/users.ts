@@ -3,11 +3,12 @@ import { asc, eq } from 'drizzle-orm';
 import type { Db, Tx } from '../../db/client';
 import { sessions, users } from '../../db/schema';
 import type { Role } from './authorize';
-import { hashPassword, verifyPassword } from './password';
+import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from './account-rule';
+import { checkPassword, hashPassword, verifyPassword } from './password';
 import type { SessionUser } from './session';
 
 export class RegistrationError extends Error {
-  constructor(readonly code: 'email_taken' | 'name_required' | 'email_invalid') {
+  constructor(readonly code: 'email_taken' | 'name_required' | 'name_too_long' | 'email_invalid' | 'email_too_long') {
     super(code);
     this.name = 'RegistrationError';
   }
@@ -26,6 +27,8 @@ export async function registerUser(
   const name = input.name.trim();
   const email = normalizeEmail(input.email);
   if (!name) throw new RegistrationError('name_required');
+  if ([...name].length > NAME_MAX_LENGTH) throw new RegistrationError('name_too_long');
+  if ([...email].length > EMAIL_MAX_LENGTH) throw new RegistrationError('email_too_long');
   if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new RegistrationError('email_invalid');
   const passwordHash = await hashPassword(input.password);
   try {
@@ -46,8 +49,11 @@ export async function registerUser(
 /** The user for a correct email and password; null for a wrong password and an unknown email alike. */
 export async function authenticate(db: Db | Tx, email: string, password: string): Promise<SessionUser | null> {
   const [row] = await db.select().from(users).where(eq(users.email, normalizeEmail(email)));
-  const ok = await verifyPassword(password, row?.passwordHash ?? DUMMY_HASH);
-  if (!row || !ok) return null;
+  // bcrypt reads only 72 bytes: a longer password is refused, never cut (D-017). The compare
+  // still runs, so a refusal takes as long as a wrong password.
+  const tooLong = checkPassword(password) === 'too_long';
+  const ok = await verifyPassword(password, row && !tooLong ? row.passwordHash : DUMMY_HASH);
+  if (!row || !ok || tooLong) return null;
   return { id: row.id, email: row.email, name: row.name, role: row.role as Role };
 }
 

@@ -257,6 +257,8 @@ export const users = pgTable(
     unique('users_email_key').on(t.email),
     check('users_email_lowercase_check', sql`${t.email} = lower(${t.email})`),
     check('users_name_check', sql`char_length(btrim(${t.name})) > 0`),
+    check('users_name_length_check', sql`char_length(${t.name}) <= 100`),
+    check('users_email_length_check', sql`char_length(${t.email}) <= 254`),
     check('users_role_check', sql`${t.role} IN ('user', 'admin')`),
   ],
 );
