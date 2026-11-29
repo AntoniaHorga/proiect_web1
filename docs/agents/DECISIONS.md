@@ -173,10 +173,9 @@
 - **Rule:** The live application runs on Vercel Hobby (HTTPS on `*.vercel.app`, deployed from GitHub). The production database is PostgreSQL 16 on Neon Free, reached through Neon's pooled connection string with a small `pg` pool. Original files are stored in a private Vercel Blob store (D-016). Locally, PostgreSQL 16 stays in Docker (D-002).
 - **Why:** The brief requires the data on a live HTTPS URL; this option needs no server to run and is native to Next.js.
 - **Rejected:** Render Free + Neon + Cloudflare R2 (30–60 s cold starts, card needed for R2); Oracle Cloud Always Free VM with docker compose (server operations, capacity and card at signup).
-- **Evidence:** plan "Next.js scaffold, login with three roles, live deploy", user choice A, 2026-11-29
+- **Evidence:** plan "Next.js scaffold, login with three roles, live deploy", user choice A, 2026-11-29; live deploy verified by the user 2026-11-29: https://proiect-web1.vercel.app (region fra1) — / lists the 6 imports, /admin redirects a visitor to /login, the admin sees "Utilizatori", a user gets 404
 - **Source:** user · confidence high
 - **Owner note:** Free-tier limits (Vercel 4.5 MB request body, Neon 0.5 GB, idle suspend) were known up to mid-2026; check them at signup.
-- **Confirmed:** 2026-11-29
 
 ## D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
 - **Status:** approved

@@ -4,6 +4,8 @@ Aplicație web de tip *civic-tech / data-journalism* pentru analiza, explorarea 
 
 Proiect dezvoltat în cadrul cursului de Dezvoltare Web (Anul 3, Semestrul 1), categoria B (Date Publice).
 
+**Aplicația live:** https://proiect-web1.vercel.app
+
 ---
 
 ## 1. Scopul Proiectului (Scope)
@@ -58,7 +60,7 @@ Conform deciziei arhitecturale [D-002](docs/agents/DECISIONS.md#d-002--full-tech
 
 * **Runtime & Framework:** Node.js, TypeScript, Next.js (App Router, Server Actions, Route Handlers)
 * **Design & UI:** Tailwind CSS (bazat pe tokenii din [docs/design/DESIGN.md](docs/design/DESIGN.md)), suport Light/Dark mode, URL state sincronizat prin `searchParams`
-* **Bază de date & SQL:** PostgreSQL 16 rulat prin Docker Compose, accesat prin `pg` / Drizzle ORM
+* **Bază de date & SQL:** PostgreSQL 16 (local prin Docker Compose, în producție pe Neon, D-015), accesat prin `pg` / Drizzle ORM
   * Calcule analitice și comparații an/an executate nativ în SQL (`GROUP BY`, `CTE`, `LAG()`)
   * Conform [D-003](docs/agents/DECISIONS.md#d-003--exact-numeric-representation-for-monetary-values) și D-007: sume monetare stocate exact ca `BIGINT` (în bani), fără `FLOAT`
 * **Vizualizări Interactive:** Apache ECharts (`echarts-for-react`) cu Treemap pentru drill-down ierarhic și export grafic
