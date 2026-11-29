@@ -7,6 +7,16 @@ export type ReconciliationStatus = 'exact_match' | 'rounded_match' | 'discrepanc
 
 export type CheckKind = 'total_vs_chapters' | 'parent_vs_children' | 'functional_vs_mixed_total';
 
+/** D-018: the possible explanation of a non-zero difference, first matching rule wins. */
+export const POSSIBLE_EXPLANATIONS = [
+  'rounding',
+  'duplicated_total_row',
+  'negative_amount',
+  'missing_subchapter',
+  'unexplained',
+] as const;
+export type PossibleExplanation = (typeof POSSIBLE_EXPLANATIONS)[number];
+
 export interface ReconciliationCheck {
   checkKind: CheckKind;
   block: Block;
@@ -18,6 +28,8 @@ export interface ReconciliationCheck {
   computedBani: bigint;
   differenceBani: bigint;
   status: ReconciliationStatus;
+  /** Null for an exact check (D-018). */
+  possibleExplanation: PossibleExplanation | null;
 }
 
 export interface ReconciliationResult {
@@ -27,6 +39,8 @@ export interface ReconciliationResult {
 
 export const TOLERANCE_BANI = 100n;
 export const MIN_JUSTIFICATION_LENGTH = 20;
+/** D-018. */
+export const MAX_JUSTIFICATION_LENGTH = 2000;
 
 const SEVERITY: Record<ReconciliationStatus, number> = {
   exact_match: 0,
@@ -39,6 +53,19 @@ export function statusForDifference(differenceBani: bigint): ReconciliationStatu
   if (abs === 0n) return 'exact_match';
   if (abs <= TOLERANCE_BANI) return 'rounded_match';
   return 'discrepancy_detected';
+}
+
+/**
+ * D-018, with diff = reported − computed and `children` the amounts summed into the computed
+ * total (none for the functional vs economic total).
+ */
+export function explainDifference(differenceBani: bigint, children: bigint[]): PossibleExplanation | null {
+  if (differenceBani === 0n) return null;
+  if (statusForDifference(differenceBani) === 'rounded_match') return 'rounding';
+  if (differenceBani < 0n && children.includes(-differenceBani)) return 'duplicated_total_row';
+  if (children.some((c) => c < 0n)) return 'negative_amount';
+  if (differenceBani > 0n) return 'missing_subchapter';
+  return 'unexplained';
 }
 
 function label(line: ParsedLine): string {
@@ -62,10 +89,12 @@ export function reconcile(file: ParsedFile): ReconciliationResult {
   const fields = amountFieldsFor(file.kind);
   const checks: ReconciliationCheck[] = [];
 
-  const add = (checkKind: CheckKind, reported: ParsedLine, computed: (field: AmountField) => bigint) => {
+  /** `children` are summed into the computed total; `other` replaces that sum when there are none. */
+  const add = (checkKind: CheckKind, reported: ParsedLine, children: ParsedLine[], other?: ParsedLine) => {
     for (const field of fields) {
       const reportedBani = amount(reported, field);
-      const computedBani = computed(field);
+      const parts = children.map((l) => amount(l, field));
+      const computedBani = other ? amount(other, field) : parts.reduce((s, a) => s + a, 0n);
       const differenceBani = reportedBani - computedBani;
       checks.push({
         checkKind,
@@ -77,10 +106,10 @@ export function reconcile(file: ParsedFile): ReconciliationResult {
         computedBani,
         differenceBani,
         status: statusForDifference(differenceBani),
+        possibleExplanation: explainDifference(differenceBani, parts),
       });
     }
   };
-  const sum = (lines: ParsedLine[]) => (field: AmountField) => lines.reduce((s, l) => s + amount(l, field), 0n);
 
   const blocks: Block[] = ['functional', 'economic_summary', 'mixed'];
   const byBlock = new Map(blocks.map((b) => [b, file.lines.filter((l) => l.block === b)]));
@@ -90,19 +119,19 @@ export function reconcile(file: ParsedFile): ReconciliationResult {
   for (const block of blocks) {
     for (const parent of byBlock.get(block)!) {
       const children = directChildren(parent, detail.get(block)!);
-      if (children.length) add('parent_vs_children', parent, sum(children));
+      if (children.length) add('parent_vs_children', parent, children);
     }
   }
 
   // The reported total must equal the sum of the top-level lines (chapters).
   const functionalTotal = file.lines[0];
-  if (functionalTotal) add('total_vs_chapters', functionalTotal, sum(topLevel(detail.get('functional')!)));
+  if (functionalTotal) add('total_vs_chapters', functionalTotal, topLevel(detail.get('functional')!));
 
   if (file.kind === 'expense') {
     const economicTotal = byBlock.get('economic_summary')![0];
     if (economicTotal) {
-      add('total_vs_chapters', economicTotal, sum(topLevel(detail.get('mixed')!)));
-      if (functionalTotal) add('functional_vs_mixed_total', functionalTotal, (f) => amount(economicTotal, f));
+      add('total_vs_chapters', economicTotal, topLevel(detail.get('mixed')!));
+      if (functionalTotal) add('functional_vs_mixed_total', functionalTotal, [], economicTotal);
     }
   }
 
