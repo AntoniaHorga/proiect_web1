@@ -4,8 +4,8 @@ What remains after Step E (data foundation, PR #1). Each item starts with `/plan
 Ledger references point to `docs/agents/`.
 
 ## Next plan
-- [ ] **Next.js + login + deploy** — scaffold, roles, admin reset built on `feat/nextjs-auth-deploy` (D-015, D-016, D-017).
-  Live deploy pending the hosting accounts (see the build report).
+- [x] **Next.js + login + deploy** (PR #4) — scaffold, roles, admin reset (D-015, D-016, D-017).
+  Live on https://proiect-web1.vercel.app.
 
 ## Application
 - [ ] **API + `docs/agents/CONTRACTS.md`** — Route Handlers / Server Actions for the
@@ -20,14 +20,15 @@ Ledger references point to `docs/agents/`.
   balance, inflation), D-012 (display mode in the URL).
 - [ ] **Annotations + CSV export** — annotations with moderation (`pending` →
   `approved` / `rejected`); CSV export of the current selection, CSV only (Q-004, D-014).
-- [ ] **Publication route** — publish a reconciled batch with the D-004 gate. Required:
-  the route never accepts `reconciliation_status` from the client (Q-009); every
+- [x] **Publication route** (PR #6, D-018) — publish a reconciled batch with the D-004
+  gate. Required: the route never accepts `reconciliation_status` from the client (Q-009); every
   difference gets a possible-explanation type (Q-009); switching the published batch when
-  a file is re-parsed (PATTERN-005).
-- [ ] **Taxonomy seed** — `budget_categories` and `budget_taxonomy_mapping` rows from
-  `docs/SCOPE.md` §2.2 (D-009), PNRR under „Fonduri Europene” with its note; writes must
-  reject overlapping year ranges. Mapping tests on the real moved chapters: FEADR
-  (`48.02.04` → `45.02.53`) and PNRR (`42.02.88` → `43.02.49`).
+  a file is re-parsed (PATTERN-005). Done: 6 imports published on live 2026-11-29.
+- [x] **Taxonomy seed** (PR #6, D-018) — `budget_categories` and `budget_taxonomy_mapping`
+  rows from `docs/SCOPE.md` §2.2 (D-009), PNRR under „Fonduri Europene” with its note.
+  Mapping tests on the real moved chapters: FEADR (`48.02.04` → `45.02.53`) and PNRR
+  (`42.02.88` → `43.02.49`). Still to do with the mapping editor in /admin: writes must
+  reject overlapping year ranges.
 
 ## Data and open questions
 - [ ] **INS data (Q-002)** — population and CPI for 2022, 2024, 2025, entered by the

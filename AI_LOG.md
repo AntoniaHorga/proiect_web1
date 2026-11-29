@@ -249,3 +249,48 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
   Utilizatori, iar un utilizator obișnuit primește 404 pe /admin.
 * Populația din INS Tempo cere cont, iar eu nu mi-am făcut. Calculul pe
   cap de locuitor rămâne deschis (Q-002), fără valori estimate.
+
+---
+
+## Sesiunea 8: Ciclul 3 — Taxonomie și Publicare
+**Data:** 29 noiembrie 2026  
+**Context:** Seed-ul taxonomiei comune, ruta de publicare cu poarta D-004 și raportul de reconciliere în /admin; publicarea celor 3 ani pe live (PR #6)
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: `/code-review` la nivel scăzut, pe diff-ul PR #6.
+* Claude (chat), pentru a înțelege pașii și a formula prompturile.
+
+### 2. Ce am cerut
+* `/plan` cât mai mic (termen strâns) pentru seed-ul `budget_categories` și `budget_taxonomy_mapping` din SCOPE §2.2 (D-009), cu FEADR și PNRR (capitolele mutate între ani) ca teste de mapare.
+* Ruta de publicare cu poarta D-004: fără `reconciliation_status` primit de la client (Q-009), un tip de explicație posibilă pentru fiecare diferență de reconciliere, raportul vizibil în /admin.
+* Presupunerile aprobate scrise ca D-018 și SCOPE §2.2 actualizat.
+* `/build`, apoi push pe branch, PR, CI și un review rapid; fără push pe `main`.
+* Repararea testului E2E instabil pe același branch, fără să schimbe ce verifică, rulat de mai multe ori la rând.
+* Comenzile pentru Neon (doar `db:migrate` și `db:seed-taxonomy`), cu link-ul DIRECT citit ascuns.
+
+### 3. Ce am primit
+* **Plan și ledger:** D-018 (11.02 la bugetul de stat, 39.02 la taxe locale, 37.02 necategorisit, cele 5 tipuri de explicație, justificare de maximum 2000 de caractere, importul publicat înainte revine la `reconciled`); D-009 precizată (veniturile se potrivesc pe codul funcțional complet, după prefix); Q-009 parțial răspunsă; pattern candidat PATTERN-008 (formularul citit printr-o singură funcție care numește fiecare câmp).
+* **Cod (PR #6):** `src/lib/budget/taxonomy.ts` (12 categorii, 50 de mapări, prefixul cel mai lung câștigă, ține cont de an), `npm run db:seed-taxonomy` (nu suprascrie nimic), tipul de explicație salvat la import (`rounding`, `duplicated_total_row`, `negative_amount`, `missing_subchapter`, `unexplained`; migrarea `0005`), `publishBatch` care citește statusul doar din baza de date, secțiunea „Importuri & raport de reconciliere” în /admin.
+* **Teste:** 113 unitare, 44 de integrare și 9 E2E, toate trecute local și în CI; FEADR și PNRR testate pe fișierele reale `venituri2024` și `venituri2025`.
+* **Review:** `/code-review` nu a găsit probleme.
+* **Git:** branch-ul `feat/taxonomy-publication`, PR #6 cu CI verde, merge făcut de mine pe GitHub.
+
+### 4. Ce am făcut cu ea
+* Am aprobat planul, dar am corectat o presupunere: 39.02 (venituri din
+  vânzarea unor bunuri ale comunei) e venit propriu, deci merge la
+  „Taxe și venituri proprii locale". 37.02 rămâne necategorisit, pentru
+  că sunt transferuri interne între secțiuni care se anulează.
+* Am confirmat 11.02 la bugetul de stat (sume din TVA primite de la
+  stat), cele 5 tipuri de explicație la reconciliere și limita de 2000
+  de caractere pentru justificare.
+* Agentul a raportat un test E2E care pica o dată din patru rulări. Nu
+  am făcut merge cu un test instabil: am cerut ca testul să aștepte
+  redirectul înainte să verifice adresa, fără să schimbe ce verifică.
+  A trecut de 5 ori la rând.
+* Agentul s-a oferit să facă el merge-ul; l-am făcut eu pe GitHub după
+  CI verde.
+* Migrarea și seed-ul taxonomiei pe Neon le-am rulat eu din terminalul
+  meu, cu link-ul citit ascuns.
+* Am publicat eu cele 6 importuri din /admin pe site-ul live; toate
+  erau exact_match, deci fără justificare.
