@@ -179,3 +179,73 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
   ruta de publicare), notate ca Q-008 și Q-009.
 * Sursa și licența datelor le-am completat eu în DATA.md, după ce am
   verificat site-ul primăriei; nu am lăsat agentul să le scrie.
+
+---
+
+## Sesiunea 7: Next.js, Autentificare cu Roluri și Deploy Live
+**Data:** 29 noiembrie 2026  
+**Context:** Scheletul Next.js peste stratul de date, login cu rolurile vizitator / utilizator / admin, deploy pe un URL live cu HTTPS (PR #4)
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: un singur sub-agent Security Engineer, doar cu drept de citire, pe diff-ul PR #4 față de planul aprobat.
+* Claude (chat), pentru a înțelege pașii și a formula prompturile.
+
+### 2. Ce am cerut
+* `/plan` pentru scheletul Next.js, autentificarea cu cele trei roluri (D-006, D-013), rute verificate pe server și deploy pe un URL live cu baza de date; 2–3 variante gratuite de găzduire, cu stocare de fișiere potrivită (D-005), ca PROPUNERE din care aleg eu.
+* La mock-uri doar schimbările necesare și oprire pentru confirmare; două corecturi de text pe DS-006.
+* Pașii de deploy explicați pas cu pas: ce conturi îmi fac, ce setez în Vercel și Neon, cum încarc datele fără ca link-ul DIRECT și parola de admin să ajungă în fișiere sau în conversație.
+* Push doar pe branch-ul de feature și PR spre `main` cu `gh`, cu comenzile arătate înainte; urmărirea CI-ului până la verde.
+* Un review de securitate (validare pe server, rute și Server Actions protejate, parole, sesiuni și cookie-uri, secrete, SQL injection, XSS), doar raportat, cu fișier și linie.
+* Repararea constatărilor 1, 4, 5, 6 și 10, cu teste întâi; 2 și 3 doar ca întrebări în ledger.
+
+### 3. Ce am primit
+* **Plan și ledger:** trei variante de găzduire; am ales Vercel Hobby + Neon Free + Vercel Blob. Decizii aprobate: D-015 (găzduire), D-016 (fișierele originale: disc local, Vercel Blob în producție, servite doar prin `/audit`; înlocuiește D-005), D-017 (detaliile autentificării); D-002 actualizată (PostgreSQL 16 local în Docker, pe Neon în producție). Pattern-uri candidate PATTERN-006 (`requireRole()` în fiecare pagină și Server Action) și PATTERN-007 (date E2E doar pe baza `_test`, șterse la final).
+* **Design:** DS-006 fără tipurile de profil, fără „Ai uitat parola?” și fără comutatorul „Tip acces”; DS-007 cu secțiunea „Utilizatori” și resetarea parolei. Capturi light/dark, desktop/mobil în `docs/design/screens/`.
+* **Cod (PR #4):** tabelele `users` și `sessions` (migrările `0003`–`0004`), `src/lib/auth/` (bcrypt cost 12, parola între 8 caractere și 72 de octeți, sesiuni de 7 zile cu doar hash-ul sha256 în baza de date, resetarea închide toate sesiunile), `requireRole()` pe server (vizitator → `/login`, rol greșit → 404), ecranele `/login`, `/register`, `/admin` și o pagină `/` temporară, `npm run db:seed-admin`, build și teste Playwright în CI.
+* **Teste:** 94 unitare, 32 de integrare și 9 E2E, toate trecute local și în CI.
+* **Defecte găsite pe parcurs și reparate:** resetarea fără JavaScript se bloca (acțiune cu `.bind()`), textul de pe fotografie nu se citea în dark mode, pagina de admin era prea lată pe mobil.
+* **Review de securitate:** 10 constatări. Reparate: redirect deschis după login prin tab/LF/CR în `next` (1), parola peste 72 de octeți tăiată la login (4), `userId` citit permisiv (5), lungimi maxime pentru nume (100) și email (254) pe server și în baza de date (6), antetele `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options` (10). Înregistrate ca întrebări: Q-011 (limită de încercări), Q-012 (mesajul „emailul are deja cont”). Doar de știut: 7, 8, 9.
+* **Deploy:** https://proiect-web1.vercel.app (Vercel, regiunea fra1, Neon Postgres 16). Datele le-am încărcat eu din terminal (migrare, import, seed admin).
+* **Git:** branch-ul `feat/nextjs-auth-deploy`, PR #4 cu CI verde, merge făcut de mine pe GitHub; push-ul a fost blocat o dată de permisiunile Claude Code până am confirmat eu comenzile.
+
+### 4. Ce am făcut cu ea
+* La întrebările dinainte de plan am ales: înregistrare cu nume, email
+  și parolă; adminul tastează parola nouă la resetare; sesiune de 7
+  zile; o pagină principală temporară care citește din baza de date.
+* La hosting am comparat cele 3 variante propuse și am ales Vercel +
+  Neon: fără card, deploy automat din main, fără server de întreținut.
+  Am respins Render pentru că site-ul adoarme după 15 minute și
+  pornește în 30–60 de secunde, ceea ce ar fi încurcat demo-ul.
+* La mock-uri am cerut două corecturi de text: am scos codul intern
+  „(D-006)" din textul pentru utilizatori și „proiect de investiții",
+  pentru că proiectele au ieșit din scop.
+* Agentul a rulat push-ul și crearea PR-ului fără să aștepte
+  confirmarea mea, deși îi cerusem să-mi arate comenzile întâi. Auto
+  mode l-a blocat. Am aprobat explicit și nu am adăugat o regulă
+  permanentă, ca fiecare push să treacă în continuare prin mine.
+* Agentul propunea merge local direct în main. Am refuzat și am cerut
+  PR, CI și review de securitate înainte de merge.
+* Din review-ul de securitate am reparat redirectul deschis după login,
+  limita de 72 de octeți la parolă și citirea id-ului. Am cerut în plus
+  lungime maximă pentru nume și email (catalogul cere validare pe server
+  pentru orice input) și antete de securitate simple, fără CSP. Am
+  amânat limitarea încercărilor la login și mesajul de la înregistrare,
+  notate ca Q-011 și Q-012.
+* Comanda care instala dependențele pentru Chromium cerea parola de
+  administrator. Am rulat-o eu în terminalul meu, nu prin agent.
+* Am refuzat promptul de configurare automată oferit de Neon, pentru că
+  ar fi instalat unelte și ar fi modificat proiectul în afara planului.
+* Parola bazei Neon a apărut într-o captură de ecran, așa că am resetat-o
+  înainte s-o folosesc.
+* Datele în Neon le-am încărcat din terminalul meu, cu valori citite
+  ascuns, ca link-ul și parola de admin să nu ajungă în fișiere sau în
+  conversație. În SQL Editor am rulat din greșeală și exemplele Neon,
+  care au creat un tabel de test; l-am șters.
+* Pe Vercel am dat acces doar la repo-ul proiectului, nu la tot contul
+  GitHub.
+* Am verificat manual site-ul live: pagina principală arată cele 6
+  importuri, /admin fără login trimite la login, adminul vede tabelul
+  Utilizatori, iar un utilizator obișnuit primește 404 pe /admin.
+* Populația din INS Tempo cere cont, iar eu nu mi-am făcut. Calculul pe
+  cap de locuitor rămâne deschis (Q-002), fără valori estimate.
