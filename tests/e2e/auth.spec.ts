@@ -64,7 +64,7 @@ test('register, login, cookie flags, 404 on /admin for a user, logout', async ({
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Ieșire' }).click();
-  await expect(page.getByRole('link', { name: 'Autentificare' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Cont', exact: true })).toBeVisible();
   expect((await context.cookies()).find((c) => c.name === 'session')).toBeUndefined();
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
@@ -94,7 +94,7 @@ test('the admin sees /admin and resets a password; the user is logged out', asyn
   await expect(admin.getByText('Parola a fost resetată. Sesiunile utilizatorului au fost închise.')).toBeVisible();
 
   await userPage.reload();
-  await expect(userPage.getByRole('link', { name: 'Autentificare' })).toBeVisible();
+  await expect(userPage.getByRole('link', { name: 'Cont', exact: true })).toBeVisible();
   expect(await canLogIn(browser, email, 'parola-veche-1')).toBe(false);
   expect(await canLogIn(browser, email, 'parola-noua-1')).toBe(true);
 });

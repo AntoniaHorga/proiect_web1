@@ -4,11 +4,8 @@ What remains after Step E (data foundation, PR #1). Each item starts with `/plan
 Ledger references point to `docs/agents/`.
 
 ## Next plan
-- [ ] **Next.js + login + deploy** — Next.js (App Router), Tailwind with the tokens from
-  `docs/design/DESIGN.md`, email/password login with bcrypt and HTTP-only cookies
-  (D-006), admin account from environment variables, admin password reset (D-013),
-  deploy to a live URL (the plan proposes 2–3 free, simple options with matching file
-  storage; the user chooses).
+- [ ] **Next.js + login + deploy** — scaffold, roles, admin reset built on `feat/nextjs-auth-deploy` (D-015, D-016, D-017).
+  Live deploy pending the hosting accounts (see the build report).
 
 ## Application
 - [ ] **API + `docs/agents/CONTRACTS.md`** — Route Handlers / Server Actions for the

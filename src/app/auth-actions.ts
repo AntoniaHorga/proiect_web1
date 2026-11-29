@@ -1,0 +1,56 @@
+'use server';
+// Login, registration and logout (D-006, D-017).
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { safeNextPath } from '../lib/auth/next-path';
+import { PasswordPolicyError } from '../lib/auth/password';
+import { createSession, deleteSession, SESSION_COOKIE } from '../lib/auth/session';
+import { authenticate, RegistrationError, registerUser } from '../lib/auth/users';
+import { getDb } from '../server/db';
+import { type FormState, passwordMessage } from './auth-messages';
+
+
+const field = (formData: FormData, name: string) => String(formData.get(name) ?? '');
+
+const REGISTRATION_MESSAGES: Record<RegistrationError['code'], string> = {
+  email_taken: 'Există deja un cont cu acest email.',
+  email_invalid: 'Adresa de email nu este validă.',
+  name_required: 'Numele este obligatoriu.',
+};
+
+export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const email = field(formData, 'email');
+  const user = await authenticate(getDb(), email, field(formData, 'password'));
+  // The same message for an unknown email and a wrong password.
+  if (!user) return { error: 'Email sau parolă greșită.', values: { email } };
+
+  const { token, expiresAt } = await createSession(getDb(), user.id);
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    expires: expiresAt,
+  });
+  redirect(safeNextPath(formData.get('next')));
+}
+
+export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = { name: field(formData, 'name'), email: field(formData, 'email') };
+  try {
+    await registerUser(getDb(), { ...values, password: field(formData, 'password') });
+  } catch (error) {
+    if (error instanceof RegistrationError) return { error: REGISTRATION_MESSAGES[error.code], values };
+    if (error instanceof PasswordPolicyError) return { error: passwordMessage(error.code), values };
+    throw error;
+  }
+  redirect('/login?registered=1');
+}
+
+export async function logoutAction(): Promise<void> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (token) await deleteSession(getDb(), token);
+  store.delete(SESSION_COOKIE);
+  redirect('/');
+}

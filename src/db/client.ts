@@ -2,8 +2,9 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema';
 
-export function createDb(connectionString: string) {
-  const pool = new pg.Pool({ connectionString });
+/** `max` limits the pool; the web server keeps it small (Neon pooled connections, D-015). */
+export function createDb(connectionString: string, options: { max?: number } = {}) {
+  const pool = new pg.Pool({ connectionString, ...options });
   return { db: drizzle(pool, { schema }), pool };
 }
 

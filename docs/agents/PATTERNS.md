@@ -11,6 +11,8 @@
 - PATTERN-003 · Database tests run in rolled-back transactions on a *_test database · candidate
 - PATTERN-004 · Public URLs are built from budget codes and year, never from database ids · candidate
 - PATTERN-005 · Any change to the parser's output increases PARSER_VERSION · candidate
+- PATTERN-006 · Every protected page and every Server Action calls requireRole() itself · candidate
+- PATTERN-007 · E2E tests write only rows they can name, on the *_test database · candidate
 
 ---
 
@@ -58,3 +60,19 @@
 - **Why:** The import skips a file already stored with the same sha256 and parser version, so without the bump a parser fix would never reach the stored data.
 - **Source:** user, review of PR #1, 2026-11-25 · confidence medium (one implementation)
 
+
+## PATTERN-006 · Every protected page and every Server Action calls requireRole() itself
+- **Status:** candidate
+- **Use when:** Any page, Route Handler or Server Action that needs a logged-in user or the admin.
+- **How:** Call `await requireRole('user' | 'admin', '<path>')` from `src/server/guard.ts` as the first statement. Do not rely on a layout, a parent page or `proxy.ts`: a Server Action can be posted directly, without the page that renders its form. A visitor is redirected to `/login?next=<path>`; a user without the role gets `notFound()`. The decision itself is the pure `authorize()` in `src/lib/auth/authorize.ts`, unit-tested on the full role matrix.
+- **Example:** `src/app/admin/page.tsx`, `src/app/admin/actions.ts`; E2E proof in `tests/e2e/auth.spec.ts` ("the reset Server Action refuses a user session").
+- **Why:** D-017 requires route checks on the server; layouts do not run for action requests.
+- **Source:** build session 2026-11-29 · confidence medium (one implementation)
+
+## PATTERN-007 · E2E tests write only rows they can name, on the *_test database
+- **Status:** candidate
+- **Use when:** A Playwright test needs data that the app commits (accounts, sessions), so a rollback is not possible.
+- **How:** Run `next start` with `DATABASE_URL` = `TEST_DATABASE_URL` (refuse anything not ending in `_test`). Every row the suite creates is recognisable (users with an `@e2e.test` email, unique per test via a timestamp). The global setup migrates and seeds the E2E admin; the global teardown deletes exactly those rows (dependent rows cascade). Never truncate or drop.
+- **Example:** `playwright.config.ts`, `tests/e2e/fixtures.ts`, `tests/e2e/global-teardown.ts`
+- **Why:** Keeps PATTERN-003's promise (the test database holds what it held before) where a transaction cannot be used.
+- **Source:** build session 2026-11-29 · confidence medium (one implementation)

@@ -37,5 +37,11 @@ jobs:
         run: npm test
       - name: Integration tests (each test rolls back; database must end in _test)
         run: npm run test:db
+      - name: Build
+        run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: E2E tests (next start on the _test database; only @e2e.test users are created and removed)
+        run: npm run test:e2e
       - name: Ledger lint
         run: python3 docs/agents/tools/ledger-lint.py

@@ -82,9 +82,10 @@ Developed and run locally by the student.
 Domain: P09, local budget explorer for Comuna Șura Mare (2022, 2024, 2025); see `docs/SCOPE.md` and `DATA.md`.
 
 ## 2. Stack and commands
-Node.js + TypeScript, PostgreSQL 16 in Docker via `pg` + Drizzle ORM, SheetJS (`xlsx`,
-pinned CDN tarball) for parsing, Vitest for tests (D-002, D-007). Next.js, Tailwind and
-ECharts are not installed yet (next plan). Copy `.env.example` to `.env` first.
+Node.js + TypeScript, Next.js (App Router) + React + Tailwind CSS v4, PostgreSQL 16 via
+`pg` + Drizzle ORM (Docker locally, Neon in production, D-015), SheetJS (`xlsx`, pinned
+CDN tarball) for parsing, bcryptjs for passwords, Vitest and Playwright for tests (D-002,
+D-006, D-007). ECharts is not installed yet. Copy `.env.example` to `.env` first.
 
 ```bash
 npm ci                 # install
@@ -95,17 +96,25 @@ npm run db:generate    # generate a migration from src/db/schema.ts into drizzle
 npm run db:migrate     # apply migrations to DATABASE_URL
 npm run db:import      # import data/raw/*.xlsx (status reconciled, never published)
 npm run test:db        # integration tests on TEST_DATABASE_URL (*_test only, each test rolls back)
+npm run db:seed-admin  # first admin from ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME (never overwrites)
+npm run dev            # Next.js dev server on DATABASE_URL (http://localhost:3000)
+npm run build          # production build
+npm run test:e2e       # Playwright on `next start` with TEST_DATABASE_URL; run `npm run build` first
+                       # first time: npx playwright install chromium (WSL/Linux: sudo npx playwright install-deps chromium)
+npm run screenshots    # DS screens, light + dark, mobile + desktop → docs/design/screens/ (after build)
 python3 docs/agents/tools/ledger-lint.py   # ledger lint
 ```
-CI (`.github/workflows/ci.yml`) runs typecheck, unit tests, integration tests and the
-ledger lint on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs typecheck, unit tests, integration tests, the build,
+the E2E tests and the ledger lint on every push and pull request.
 
 ## 3. Layout
-- `src/lib/` — pure logic: `money.ts` (bani), `budget/` (layout, parser, reconciliation)
+- `src/app/` — Next.js routes (`/`, `/login`, `/register`, `/admin`) and Server Actions
+- `src/server/` — server-only helpers: the web database pool, `requireRole()` route checks
+- `src/lib/` — pure logic: `money.ts` (bani), `budget/` (layout, parser, reconciliation), `auth/` (passwords, sessions, roles)
 - `src/db/` — Drizzle schema, client, file import
 - `drizzle/` — generated SQL migrations (never edited by hand)
-- `scripts/` — command-line entry points (`import-raw.ts`)
-- `tests/unit/`, `tests/integration/` — Vitest suites
+- `scripts/` — command-line entry points (`import-raw.ts`, `seed-admin.ts`)
+- `tests/unit/`, `tests/integration/` — Vitest suites; `tests/e2e/` — Playwright
 - `data/raw/` — official source files (XLSX, original PDFs)
 - `.claude/` — agent skills (`plan`, `build`) and agent definitions (`planner`, `builder`)
 - `.agents/` — Antigravity configuration and skill registration
