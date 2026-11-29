@@ -36,11 +36,11 @@ designs:
     kind: screen
     title: Autentificare & Înregistrare Cetățean / Jurnalist
     route: /login
-    status: draft  # 2026-11-29: removed profile types (D-012), "Ai uitat parola?" (D-013), access-type toggle; confirm before build
+    status: approved  # 2026-11-29: profile types, "Ai uitat parola?" and access-type toggle removed; confirmed
     mock: docs/design/mocks/06-auth.html
   - id: DS-007
     kind: screen
     title: Panou de Administrare, Reconciliere & Moderare
     route: /admin
-    status: draft  # 2026-11-29: added "Utilizatori" section with password reset (D-013, D-017); confirm before build
+    status: approved  # 2026-11-29: "Utilizatori" section with password reset added; confirmed
     mock: docs/design/mocks/07-admin.html
