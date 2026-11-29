@@ -34,7 +34,13 @@ async function canLogIn(browser: Browser, email: string, password: string) {
   const page = await context.newPage();
   await page.goto('/login');
   await loginViaUi(page, email, password);
-  await page.waitForLoadState('networkidle');
+  // Wait for the outcome itself: the redirect away from /login, or the login error.
+  // networkidle alone could read the URL before a slow login had redirected.
+  const ignore = () => undefined;
+  await Promise.race([
+    page.waitForURL((url) => !url.pathname.startsWith('/login')).catch(ignore),
+    page.getByText('Email sau parolă greșită.').waitFor().catch(ignore),
+  ]);
   const ok = !page.url().includes('/login');
   await context.close();
   return ok;
