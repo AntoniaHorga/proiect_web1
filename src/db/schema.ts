@@ -240,3 +240,39 @@ export const budgetTaxonomyMapping = pgTable(
       .nullsNotDistinct(),
   ],
 );
+
+/** D-017: accounts. A visitor has no row; roles are user and admin. Email is stored in lowercase. */
+export const users = pgTable(
+  'users',
+  {
+    id: serial('id').primaryKey(),
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    /** bcryptjs hash (D-006); the password itself is never stored. */
+    passwordHash: text('password_hash').notNull(),
+    role: text('role').notNull().default('user'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('users_email_key').on(t.email),
+    check('users_email_lowercase_check', sql`${t.email} = lower(${t.email})`),
+    check('users_name_check', sql`char_length(btrim(${t.name})) > 0`),
+    check('users_name_length_check', sql`char_length(${t.name}) <= 100`),
+    check('users_email_length_check', sql`char_length(${t.email}) <= 254`),
+    check('users_role_check', sql`${t.role} IN ('user', 'admin')`),
+  ],
+);
+
+/** D-017: one row per login. Only the sha256 of the cookie token is stored. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    tokenHash: char('token_hash', { length: 64 }).primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('sessions_user_id_idx').on(t.userId)],
+);

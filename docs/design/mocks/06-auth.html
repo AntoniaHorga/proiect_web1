@@ -507,71 +507,32 @@
         </div>
 
         <form id="form-login" onsubmit="handleLoginSubmit(event)">
-          <div class="form-group" style="margin-bottom: 12px;">
-            <span class="form-label">Tip acces</span>
-            <div class="access-type-group" role="group" aria-label="Selector tip acces">
-              <button type="button" class="access-type-btn active" id="access-public-btn" onclick="setLoginAccessType('public')">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Acces Public
-              </button>
-              <button type="button" class="access-type-btn" id="access-admin-btn" onclick="setLoginAccessType('admin')">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                Administrator Primărie
-              </button>
-            </div>
-          </div>
-
-          <div class="admin-hint-pill" id="admin-login-hint">
-            <strong>Acces instituțional:</strong> Contul de Administrator Primărie este preconfigurat de instituție și redirecționează direct către panoul de administrare bugetară (<code>/admin</code>).
-          </div>
-
           <div class="form-group">
             <label class="form-label" for="login-email">Adresă de Email</label>
             <input type="email" id="login-email" class="form-input" placeholder="exemplu@domeniu.ro" required>
           </div>
           <div class="form-group">
-            <div style="display: flex; justify-content: space-between;">
-              <label class="form-label" for="login-password">Parolă</label>
-              <a href="#" style="font-size: 12px; color: var(--brand-primary); text-decoration: none;">Ai uitat parola?</a>
-            </div>
+            <label class="form-label" for="login-password">Parolă</label>
             <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
           </div>
           <button type="submit" class="btn-auth-submit" id="login-submit-btn">Intră în cont</button>
 
-          <button type="button" class="btn-auth-admin" onclick="loginAsAdmin()">
-            <svg class="icon" viewBox="0 0 24 24" style="color: var(--brand-primary-fixed);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            Autentificare ca Administrator Primărie
-          </button>
         </form>
 
         <form id="form-register" style="display: none;" onsubmit="event.preventDefault(); showToast('Cont creat! Te rugăm să te autentifici.'); setAuthTab('login');">
           <div class="form-group">
-            <label class="form-label">Nume complet</label>
-            <input type="text" class="form-input" placeholder="Ion Popescu" required>
+            <label class="form-label" for="register-name">Nume complet</label>
+            <input type="text" id="register-name" class="form-input" placeholder="Ion Popescu" required>
           </div>
           <div class="form-group">
-            <label class="form-label" for="profile-role-select">Rol / Profil utilizator</label>
-            <select class="form-input" id="profile-role-select" onchange="onProfileRoleChange(this.value)">
-              <option value="citizen-sura">Cetățean Comuna Șura Mare</option>
-              <option value="citizen-hamba">Cetățean Satul Hamba</option>
-              <option value="analytic-jurnalist">Jurnalist / Reprezentant Media</option>
-              <option value="analytic-consilier">Consilier Local</option>
-              <option value="analytic-cercetator">Cercetător / Student</option>
-            </select>
-            <div class="role-adaptation-note" id="role-adaptation-note">
-              <strong>Adaptare automată interfață (<span id="role-mode-label">Mod Cetățean</span>):</strong>
-              Rolurile publice se pot înregistra direct aici (profilurile de cetățean pornesc în <em>Mod Cetățean</em>, iar <em>Jurnalist, Consilier Local</em> și <em>Cercetător</em> activează <em>Mod Analitic</em> cu coduri bugetare și exporturi avansate). Contul de <strong>Administrator Primărie</strong> este preconfigurat de instituție și se accesează din tab-ul <a href="#" onclick="event.preventDefault(); setAuthTab('login'); setLoginAccessType('admin');" style="color: var(--brand-primary); font-weight: 700;">Autentificare</a>.
-            </div>
+            <label class="form-label" for="register-email">Adresă de Email</label>
+            <input type="email" id="register-email" class="form-input" placeholder="exemplu@domeniu.ro" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Adresă de Email</label>
-            <input type="email" class="form-input" placeholder="exemplu@domeniu.ro" required>
+            <label class="form-label" for="register-password">Parolă (minim 8 caractere)</label>
+            <input type="password" id="register-password" class="form-input" minlength="8" placeholder="••••••••" required>
           </div>
-          <div class="form-group">
-            <label class="form-label">Parolă (minim 8 caractere)</label>
-            <input type="password" class="form-input" placeholder="••••••••" required>
-          </div>
-          <button type="submit" class="btn-auth-submit">Creează cont cetățean</button>
+          <button type="submit" class="btn-auth-submit">Creează cont</button>
         </form>
       </section>
 
@@ -589,14 +550,14 @@
           <svg class="icon-lg info-icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <div>
             <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Adnotări pe Linii de Buget</h3>
-            <p style="font-size: 12px; color: var(--fg-muted);">Poți adăuga întrebări și comentarii pe orice capitol sau proiect de investiții din Șura Mare și Hamba.</p>
+            <p style="font-size: 12px; color: var(--fg-muted);">Poți adăuga întrebări și comentarii pe orice linie de buget din Șura Mare și Hamba.</p>
           </div>
         </div>
 
         <div class="info-card">
           <svg class="icon-lg info-icon" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <div>
-            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Securitate & Confidențialitate (D-006)</h3>
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Securitate & Confidențialitate</h3>
             <p style="font-size: 12px; color: var(--fg-muted);">Autentificare securizată cu cookie-uri HTTP-only și parole hash-uite cu bcrypt, fără dependențe terțe OAuth.</p>
           </div>
         </div>

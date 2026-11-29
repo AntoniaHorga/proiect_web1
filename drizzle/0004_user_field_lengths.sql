@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD CONSTRAINT "users_name_length_check" CHECK (char_length("users"."name") <= 100);--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_email_length_check" CHECK (char_length("users"."email") <= 254);

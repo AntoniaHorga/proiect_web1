@@ -19,6 +19,8 @@
 - Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload?
 - Q-009 · Ce trebuie să garanteze ruta de publicare a unui import?
 - Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare? · _answered_
+- Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
+- Q-012 · Spunem la înregistrare că emailul are deja cont?
 
 ---
 
@@ -82,6 +84,7 @@
 - **Who answers:** Utilizatorul (valorile limitelor).
 - **Evidence:** `src/lib/budget/parse.ts:100,106`: `XLSX.read` fără limite și `sheet_to_json` cu `blankrows`/`defval` construiesc matricea după intervalul declarat (`!ref`), nu după celulele reale. Un XLSX de 15,8 KB cu `!ref A1:CV200000` a cerut 22 s și 356 MB (măsurat în review). `XLSX.read` acceptă și alte formate (HTML, SYLK) când se așteaptă XLSX. `markLeaves` (`parse.ts:277`) și `directChildren`/`topLevel` (`reconcile.ts:51,57`) sunt O(n²).
 - **Required in the upload plan:** limită de mărime a fișierului; limitarea intervalului citit (`sheetRows` și verificarea `decode_range` față de un maxim de rânduri și coloane); citirea doar a coloanelor folosite de layout; un maxim de linii înainte de reconciliere; verificarea semnăturii ZIP (`PK\x03\x04`) pentru XLSX. Valorile exacte le stabilește utilizatorul. Tot în planul de upload (decis 2026-11-26): layout-urile asistentului de mapare se salvează cu nume și se refolosesc la importurile următoare (tabel nou).
+- **Confirmed:** 2026-11-29
 
 ## Q-009 · Ce trebuie să garanteze ruta de publicare a unui import?
 - **Status:** open
@@ -91,6 +94,7 @@
 - **Evidence:** `import_batches_publication_gate_check` (`src/db/schema.ts`) se bazează pe `reconciliation_status`, o coloană care poate fi scrisă oricând: un `UPDATE ... SET status='published', reconciliation_status='exact_match'` trece de poartă.
 - **Required in the publication route:** ruta nu acceptă niciodată `reconciliation_status` de la client; îl scrie doar importul. Variantă de discutat în plan: un trigger care refuză modificarea `reconciliation_status` după ce `reconciled_at` este setat.
 - **Also required (decided 2026-11-26):** fiecare diferență de reconciliere primește automat un tip de explicație posibilă (rând de total dublat, subcapitol lipsă, sumă negativă), afișat adminului și pe `/audit`, cum cere fișa P09.
+- **Confirmed:** 2026-11-29
 
 ## Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare?
 - **Status:** answered
@@ -99,3 +103,19 @@
 - **Who answers:** Utilizatorul (le completează în DATA.md §1).
 - **Evidence:** DATA.md §1 numește site-ul Primăriei Șura Mare, dar fără URL-ul documentelor și fără licență. Nici `docs/brief.md`, nici `docs/SCOPE.md` nu numesc o licență. `import_batches` păstrează doar `source_filename`.
 - **Answer:** Completate de utilizator în DATA.md §1 (URL-ul secțiunii de documente financiare, data colectării și situația licenței), 2026-11-25.
+
+## Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
+- **Status:** open
+- **Date:** 2026-11-29
+- **Blocks:** Protecția contului de admin și a resurselor Vercel/Neon după deploy (D-015).
+- **Who answers:** Utilizatorul.
+- **Evidence:** Review-ul de securitate al PR #4 (constatarea 2): `src/app/auth-actions.ts` nu limitează încercările nici pe IP, nici pe cont. Fiecare încercare costă ~350 ms de bcrypt pe server, iar pool-ul web are `max: 3` (`src/server/db.ts`). Riscuri: ghicirea online a parolei de admin, conturi create în masă, consumarea resurselor.
+- **To decide:** dacă limităm, pe ce cheie (IP, email, ambele), câte încercări în ce interval, ce vede utilizatorul când e blocat și unde ținem contoarele (tabel PostgreSQL sau un serviciu extern, care ar fi o dependență nouă).
+
+## Q-012 · Spunem la înregistrare că emailul are deja cont?
+- **Status:** open
+- **Date:** 2026-11-29
+- **Blocks:** Mesajul de eroare la înregistrare (DS-006).
+- **Who answers:** Utilizatorul.
+- **Evidence:** Review-ul de securitate al PR #4 (constatarea 3): mesajul „Există deja un cont cu acest email.” (`src/app/auth-actions.ts`) permite oricui să afle dacă o adresă are cont. Loginul nu are această problemă (același mesaj și aceeași durată pentru email necunoscut și parolă greșită). Fără trimitere de email (SMTP în afara ariei, D-013), un mesaj neutru ar lăsa un utilizator real fără explicație.
+

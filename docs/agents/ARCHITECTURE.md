@@ -6,9 +6,10 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-P09, local budget explorer for Comuna Șura Mare. Current state (Step E): the data
-foundation. Budget execution files are parsed, reconciled and stored in PostgreSQL. There
-is no web UI yet: Next.js comes in the next plan (D-002).
+P09, local budget explorer for Comuna Șura Mare. Current state: the data foundation
+(budget execution files parsed, reconciled and stored in PostgreSQL) plus the Next.js
+scaffold with login and the three roles (visitor, user, admin; D-017). The budget screens
+(DS-001…DS-005) are not built yet; `/` is a temporary page listing the imported batches.
 
 ```text
 data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBudgetFile ──► PostgreSQL 16
@@ -24,6 +25,8 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
 | Reconciliation | `src/lib/budget/reconcile.ts` | total vs chapters, parent vs children, functional vs economic total; D-004 statuses; `canPublish` | — |
 | Schema | `src/db/schema.ts`, `drizzle/` | 7 tables and their constraints | PostgreSQL |
 | Import | `src/db/import.ts`, `scripts/import-raw.ts` | parse + reconcile + store in one transaction; a file already stored with the same sha256 and `PARSER_VERSION` is reported as `already_imported` (`ON CONFLICT DO NOTHING`); a newer parser version re-parses it into a new batch and keeps the old one (PATTERN-005) | PostgreSQL |
+| Auth | `src/lib/auth/` | password rule and bcrypt (D-006, D-017), sessions (sha256 of the cookie token, 7 days), `authorize(user, role)`, users: register, authenticate, admin reset (D-013), seed admin | PostgreSQL |
+| Web | `src/app/`, `src/server/` | Next.js App Router: `/`, `/login`, `/register` (DS-006), `/admin` (DS-007 "Utilizatori"); Server Actions; `requireRole()` in every protected page and action; one small `pg` pool per server process | Auth, PostgreSQL |
 | Repository docs & ledger | `docs/agents/` | rules, decisions, architecture | agent / developer |
 | Agentic workflows | `.claude/`, `.agents/` | planning and building automations | agent CLI / IDE |
 
@@ -43,13 +46,15 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
 | Expense lines | `expense_lines` | import | 3 blocks (functional, economic_summary, mixed); 9 BIGINT amounts in bani; `name_parts` keeps the raw name fragments |
 | Revenue lines | `revenue_lines` | import | 8 BIGINT amounts in bani; `name_parts` keeps the raw name fragments |
 | Reconciliation checks | `reconciliation_checks` | import | one row per check and amount column |
+| Accounts | `users` | registration, `db:seed-admin` (D-017) | email lowercase and unique; role `user` or `admin`; bcrypt hash only |
+| Sessions | `sessions` | login / logout / admin reset | sha256 of the cookie token, fixed 7-day expiry; deleted on logout and on password reset; cascade with the user |
 | Population and CPI | `locality_stats` | user (D-008) | empty until INS data is entered |
 | Taxonomy | `budget_categories`, `budget_taxonomy_mapping` | admin (D-009) | structure only; year-dependent, with notes |
 | Database data | Docker volume `pgdata` | Docker | `budget` (dev) and `budget_test` (integration tests) |
 | Knowledge ledger | `docs/agents/` | Git | maintained via `ledger-lint.py` |
 
 ### Entity relationships
-Generated from `src/db/schema.ts` (migrations `drizzle/0000`–`0002`). Money columns are
+Generated from `src/db/schema.ts` (migrations `drizzle/0000`–`0004`). Money columns are
 `BIGINT` in bani (D-007). `expense_lines` and `revenue_lines` have no foreign key to the
 taxonomy tables: lines are matched to `budget_taxonomy_mapping` by code prefix and year
 at query time (D-009). `locality_stats` is joined by year, with no foreign key.
@@ -60,7 +65,22 @@ erDiagram
     import_batches ||--o{ revenue_lines : "import_id (on delete cascade)"
     import_batches ||--o{ reconciliation_checks : "import_id (on delete cascade)"
     budget_categories ||--o{ budget_taxonomy_mapping : "(category_id, axis)"
+    users ||--o{ sessions : "user_id (on delete cascade)"
 
+    users {
+        serial id PK
+        text email UK "lowercase"
+        text name
+        text password_hash "bcrypt"
+        text role "user | admin"
+        timestamptz created_at
+    }
+    sessions {
+        char token_hash PK "sha256 of the cookie token"
+        integer user_id FK
+        timestamptz created_at
+        timestamptz expires_at "7 days after login"
+    }
     import_batches {
         serial id PK
         text kind "expense | revenue"
@@ -168,15 +188,28 @@ erDiagram
 |---|---|---|---|
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `.env` | docker compose | `.env` is git-ignored; template in `.env.example` |
 | `DATABASE_URL` | `.env` | drizzle-kit, `db:import` | dev database |
-| `TEST_DATABASE_URL` | `.env`, CI env | `test:db` | must end in `_test` |
+| `TEST_DATABASE_URL` | `.env`, CI env | `test:db`, `test:e2e` | must end in `_test` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | shell or `.env` | `db:seed-admin` | first admin only; never set on Vercel |
+| `DATABASE_URL` (production) | Vercel project settings | the web app | Neon **pooled** connection string (D-015); migrations and imports use the direct one from your machine |
 
 ## Build, deploy, runtime
 Runs locally: Node ≥ 24 (CI uses 26) and Docker. CI on GitHub Actions
 (`.github/workflows/ci.yml`) runs typecheck, unit tests, integration tests against a
-PostgreSQL 16 service container, and the ledger lint. No deployment yet.
+PostgreSQL 16 service container, the Next.js build, the Playwright E2E tests and the
+ledger lint. Production (D-015): Vercel Hobby builds `main` from GitHub (HTTPS on
+`*.vercel.app`), PostgreSQL 16 on Neon Free; migrations, imports and the admin seed are
+run from the developer's machine against Neon's direct connection string. Original files
+will go to a private Vercel Blob store behind `FileStorageService` (D-016, upload plan).
 
 ## Boundaries
-Local development boundary. Secrets are never committed (`.env` is git-ignored). The
+Secrets are never committed (`.env` is git-ignored; production values live in Vercel and
+Neon). Route checks run on the server: every protected page and every Server Action calls
+`requireRole()`; a visitor is redirected to `/login`, a user without the role gets a 404.
+Every form value is validated on the server (name ≤ 100, email ≤ 254, password rule,
+strict `userId`), also by database constraints; `next` after login accepts only a path on
+this site. `next.config.ts` sends `X-Frame-Options: DENY`, `Referrer-Policy:
+strict-origin-when-cross-origin` and `X-Content-Type-Options: nosniff` (no CSP yet).
+Login attempts are not rate-limited yet (Q-011). The
 integration tests only touch a `*_test` database and roll back every test.
 PostgreSQL is published on `127.0.0.1:5432` only.
 

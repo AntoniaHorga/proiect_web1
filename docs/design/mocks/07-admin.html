@@ -383,6 +383,7 @@
     .mod-author { font-weight: 700; color: var(--fg-default); }
     .mod-badge { background: var(--brand-gold-subtle); color: var(--brand-gold); padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 700; font-size: 12px; }
 
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .ins-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .ins-table th, .ins-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-default); text-align: left; }
     .ins-input {
@@ -619,6 +620,54 @@
             </tbody>
           </table>
         </div>
+      </section>
+
+      <!-- Secțiunea 4: Utilizatori și resetarea parolei (D-013, D-017) -->
+      <section class="admin-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-default);">
+          <h2 style="font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            Utilizatori
+          </h2>
+          <span style="font-size: 12px; color: var(--fg-muted);">Resetarea parolei închide toate sesiunile utilizatorului.</span>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="ins-table">
+            <thead>
+              <tr>
+                <th>Nume</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Creat la</th>
+                <th>Parolă nouă (minim 8 caractere)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Administrator</strong> (tu)</td>
+                <td>admin@exemplu.ro</td>
+                <td>admin</td>
+                <td class="tabular-nums" style="color: var(--fg-muted);">29 Nov 2026</td>
+                <td style="color: var(--fg-muted);">—</td>
+              </tr>
+              <tr>
+                <td><strong>Ion Popescu</strong></td>
+                <td>ion.popescu@exemplu.ro</td>
+                <td>user</td>
+                <td class="tabular-nums" style="color: var(--fg-muted);">29 Nov 2026</td>
+                <td>
+                  <form style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" onsubmit="event.preventDefault(); showToast('Parola a fost resetată. Sesiunile utilizatorului au fost închise.');">
+                    <label class="visually-hidden" for="reset-2">Parolă nouă pentru Ion Popescu</label>
+                    <input type="password" id="reset-2" class="ins-input" minlength="8" required placeholder="••••••••">
+                    <button type="submit" class="btn-action-primary">Resetează parola</button>
+                  </form>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size: 12px; color: var(--fg-muted); margin-top: 8px;">Fără utilizatori înregistrați: „Niciun utilizator înregistrat.” Eroare: „Parola trebuie să aibă cel puțin 8 caractere.”</p>
       </section>
 
     </div>

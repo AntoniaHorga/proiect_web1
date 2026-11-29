@@ -11,7 +11,6 @@
 - D-002 · Full technology stack and architecture
 - D-003 · Exact numeric representation for monetary values
 - D-004 · Reconciliation tolerance and publication gate
-- D-005 · Local containerized storage with abstracted interface for audit files
 - D-006 · Session-based authentication via HTTP-only cookies and bcrypt password hashing
 - D-007 · Monetary amounts stored as BIGINT in bani
 - D-008 · Structure of locality_stats
@@ -21,6 +20,9 @@
 - D-012 · Citizen/Analytic display mode is a URL preference, not a role
 - D-013 · Password reset by the administrator only
 - D-014 · Export in CSV only
+- D-015 · Hosting: Vercel Hobby, Neon Free and Vercel Blob
+- D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
+- D-017 · Authentication details
 
 ---
 
@@ -38,12 +40,12 @@
 ## D-002 · Full technology stack and architecture
 - **Status:** approved
 - **Date:** 2026-11-19
-- **Rule:** The application must be built using Node.js + TypeScript with Next.js (App Router, Server Actions, Route Handlers), styled with Tailwind CSS strictly adhering to design tokens in `docs/design/DESIGN.md`, backed by PostgreSQL 16 in Docker via `pg` / Drizzle ORM, with interactive Treemap and charts rendered via Apache ECharts, and tested using Vitest and Playwright.
+- **Rule:** The application must be built using Node.js + TypeScript with Next.js (App Router, Server Actions, Route Handlers), styled with Tailwind CSS strictly adhering to design tokens in `docs/design/DESIGN.md`, backed by PostgreSQL 16 via `pg` / Drizzle ORM (locally in Docker; in production on Neon, D-015), with interactive Treemap and charts rendered via Apache ECharts, and tested using Vitest and Playwright.
 - **Why:** Guarantees end-to-end type safety, reliable containerized database setup, server-side Excel parsing, robust native SQL window functions for YoY comparisons, and rapid test execution.
 - **Rejected:** Separate backend services / microservices (unnecessary complexity for coursework), client-side only aggregation, or non-relational database.
-- **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23
+- **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23; production database changed by the user, 2026-11-29 (D-015)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-29
 
 ## D-003 · Exact numeric representation for monetary values
 - **Status:** approved
@@ -62,16 +64,6 @@
 - **Why:** Accommodates legitimate minor rounding differences in source PDF documents and Treasury conversions while enforcing strict audit accountability for genuine accounting discrepancies.
 - **Rejected:** Zero tolerance without explanation capability (would block valid data with minor rounding artifacts) or automatic publishing without audit notes.
 - **Evidence:** docs/brief.md#L29-L31, docs/SCOPE.md#L67-L77
-- **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
-
-## D-005 · Local containerized storage with abstracted interface for audit files
-- **Status:** approved
-- **Date:** 2026-11-19
-- **Rule:** Original raw budget files (`.xlsx`, `.pdf`) uploaded for audit must be stored in a dedicated local persistent volume mounted in Docker (`uploads/original_files/`), served securely via `/audit`, and accessed through an abstracted `FileStorageService` interface allowing future migration to S3/MinIO.
-- **Why:** Satisfies audit traceability requirements in a local coursework environment without requiring cloud object storage credentials while maintaining an architecture ready for S3.
-- **Rejected:** Storing files directly in the PostgreSQL database as BLOBs or tightly coupling storage logic to the local filesystem without an abstraction layer.
-- **Evidence:** docs/brief.md#L24, docs/SCOPE.md#L52, docs/agents/OPEN-QUESTIONS.md#L28-L33
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-25
 
@@ -175,3 +167,34 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-26
 
+## D-015 · Hosting: Vercel Hobby, Neon Free and Vercel Blob
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Rule:** The live application runs on Vercel Hobby (HTTPS on `*.vercel.app`, deployed from GitHub). The production database is PostgreSQL 16 on Neon Free, reached through Neon's pooled connection string with a small `pg` pool. Original files are stored in a private Vercel Blob store (D-016). Locally, PostgreSQL 16 stays in Docker (D-002).
+- **Why:** The brief requires the data on a live HTTPS URL; this option needs no server to run and is native to Next.js.
+- **Rejected:** Render Free + Neon + Cloudflare R2 (30–60 s cold starts, card needed for R2); Oracle Cloud Always Free VM with docker compose (server operations, capacity and card at signup).
+- **Evidence:** plan "Next.js scaffold, login with three roles, live deploy", user choice A, 2026-11-29
+- **Source:** user · confidence high
+- **Owner note:** Free-tier limits (Vercel 4.5 MB request body, Neon 0.5 GB, idle suspend) were known up to mid-2026; check them at signup.
+- **Confirmed:** 2026-11-29
+
+## D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Rule:** Original budget files (`.xlsx`, `.pdf`) uploaded for audit are accessed only through a `FileStorageService` interface. Local development and tests use the filesystem implementation (`uploads/original_files/`); production uses a private Vercel Blob store. Files are served only through `/audit`, never as public bucket URLs. Supersedes D-005.
+- **Why:** Vercel has no persistent local disk (D-015); the abstraction D-005 already required now gets its second implementation.
+- **Rejected:** A public Blob store with direct URLs (bypasses `/audit`); storing files in PostgreSQL as BLOBs.
+- **Evidence:** user approval 2026-11-29; D-005; D-015
+- **Source:** user · confidence high
+- **Owner note:** No code yet: the interface and both implementations come with the upload plan (Q-008).
+- **Confirmed:** 2026-11-29
+
+## D-017 · Authentication details
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Rule:** Narrows D-006. Registration asks for name, email and password. The password has at least 8 characters and at most 72 bytes in UTF-8 (bcrypt's limit; a longer one is refused, never cut). Email is stored in lowercase and is unique. The name has at most 100 characters and the email at most 254 (RFC 5321), checked on the server and by database constraints. At login, a password longer than 72 bytes is refused (never cut). A session is a random 32-byte token in the cookie; the database stores only its sha256 in `sessions`, with a fixed expiry 7 days after login. Logout deletes the session. The admin types the new password when resetting (D-013), and the reset deletes all of that user's sessions. Roles are `user` and `admin`; a visitor has no session. Every protected page and every Server Action checks the role on the server itself.
+- **Why:** Sessions must be revocable for logout and admin reset; answers given by the user in the plan session.
+- **Rejected:** Signed stateless tokens (cannot be revoked); a generated temporary password on reset; Auth.js / Lucia (extra dependency).
+- **Evidence:** user answers 2026-11-29; D-006; D-013; docs/design/mocks/06-auth.html (min 8 characters); length limits and the login 72-byte rule from the security review of PR #4, values chosen by the user 2026-11-29
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-29

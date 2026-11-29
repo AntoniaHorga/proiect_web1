@@ -1,0 +1,115 @@
+/* Design tokens from docs/design/DESIGN.md. Raw values live only in the two token blocks
+   below; components use the Tailwind classes generated from them (bg-bg-surface,
+   text-fg-muted, border-border-default, ...). Dark mode follows the system setting. */
+@import "tailwindcss";
+
+:root {
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F1F5F9;
+  --fg-default: #0F172A;
+  --fg-muted: #475569;
+  --fg-subtle: #64748B;
+  --border-default: #E2E8F0;
+  --border-subtle: #F1F5F9;
+
+  --brand-primary: #0F3B9D;
+  --brand-primary-hover: #0C2F7D;
+  --brand-gold: #A16207;
+  --brand-gold-subtle: #FEF9C3;
+
+  --finance-positive: #15803D;
+  --finance-positive-bg: #DCFCE7;
+  --finance-warning: #B45309;
+  --finance-warning-bg: #FEF3C7;
+  --finance-critical: #B91C1C;
+  --finance-critical-bg: #FEE2E2;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+  --focus-ring: 0 0 0 3px rgba(15, 59, 157, 0.5);
+
+  /* Fixed brand colours: the same in both themes (DESIGN.md §6). */
+  --brand-primary-fixed: #0F3B9D;
+  --brand-gold-fixed: #DFD400;
+  --color-white: #FFFFFF;
+  --shadow-brand: 0 4px 14px rgba(15, 59, 157, 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-app: #0B0F17;
+    --bg-surface: #111827;
+    --bg-surface-subtle: #1F2937;
+    --fg-default: #F8FAFC;
+    --fg-muted: #CBD5E1;
+    --fg-subtle: #94A3B8;
+    --border-default: #374151;
+    --border-subtle: #1F2937;
+
+    --brand-primary: #60A5FA;
+    --brand-primary-hover: #93C5FD;
+    --brand-gold: #FACC15;
+    --brand-gold-subtle: #422006;
+
+    --finance-positive: #4ADE80;
+    --finance-positive-bg: #052E16;
+    --finance-warning: #FBBF24;
+    --finance-warning-bg: #451A03;
+    --finance-critical: #F87171;
+    --finance-critical-bg: #450A0A;
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.5);
+  }
+}
+
+@theme inline {
+  --font-sans: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg-app: var(--bg-app);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-surface-subtle: var(--bg-surface-subtle);
+  --color-fg-default: var(--fg-default);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-subtle: var(--border-subtle);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-subtle: var(--brand-gold-subtle);
+  --color-brand-primary-fixed: var(--brand-primary-fixed);
+  --color-brand-gold-fixed: var(--brand-gold-fixed);
+  --color-white: var(--color-white);
+  --color-finance-positive: var(--finance-positive);
+  --color-finance-positive-bg: var(--finance-positive-bg);
+  --color-finance-warning: var(--finance-warning);
+  --color-finance-warning-bg: var(--finance-warning-bg);
+  --color-finance-critical: var(--finance-critical);
+  --color-finance-critical-bg: var(--finance-critical-bg);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-brand: var(--shadow-brand);
+  --shadow-focus: var(--focus-ring);
+  /* Radii and the type scale are Tailwind's defaults, which equal DESIGN.md §1 and §3. */
+}
+
+@layer base {
+  body {
+    background: var(--bg-app);
+    color: var(--fg-default);
+    font-family: var(--font-sans);
+  }
+  /* WCAG 2.1 §2.4.7 (DESIGN.md §5) */
+  *:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}

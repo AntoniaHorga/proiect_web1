@@ -22,6 +22,20 @@
       "when": 1795610199944,
       "tag": "0002_parser_version_one_published",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795958179108,
+      "tag": "0003_users_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795960760929,
+      "tag": "0004_user_field_lengths",
+      "breakpoints": true
     }
   ]
 }
