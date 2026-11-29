@@ -12,4 +12,16 @@ describe('safeNextPath (no open redirect after login)', () => {
       expect(safeNextPath(bad)).toBe('/');
     }
   });
+
+  it('refuses control characters that browsers strip (tab, LF, CR → //evil.example)', () => {
+    for (const bad of ['/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '/\t\t/evil.example', '/admin\u0000', '/x\u007f']) {
+      expect(safeNextPath(bad)).toBe('/');
+    }
+  });
+
+  it('never resolves to another origin', () => {
+    for (const next of ['/admin', '/\t/evil.example', '/%2F/evil.example', '/./admin']) {
+      expect(new URL(safeNextPath(next), 'http://localhost').origin).toBe('http://localhost');
+    }
+  });
 });

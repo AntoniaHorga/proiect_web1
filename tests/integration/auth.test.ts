@@ -51,6 +51,16 @@ describe('registerUser', () => {
     });
   });
 
+  it('accepts a name of 100 characters and an email of 254, refuses one more (D-017)', async () => {
+    const email254 = `${'a'.repeat(64)}@${'b'.repeat(186)}.ro`;
+    expect(email254).toHaveLength(254);
+    await inRollback(async (tx) => {
+      await register(tx, { name: 'ă'.repeat(100), email: email254 });
+      await expect(register(tx, { name: 'ă'.repeat(101), email: 'n101@exemplu.ro' })).rejects.toMatchObject({ code: 'name_too_long' });
+      await expect(register(tx, { email: `x${email254}` })).rejects.toMatchObject({ code: 'email_too_long' });
+    });
+  });
+
   it('refuses an empty name and a password outside the policy', async () => {
     await inRollback(async (tx) => {
       await expect(register(tx, { name: '   ' })).rejects.toMatchObject({ code: 'name_required' });
@@ -70,6 +80,17 @@ describe('users constraints', () => {
   it('refuses an email that is not lowercase', async () => {
     await inRollback(async (tx) => {
       await expectRefused(tx, (sp) => sp.insert(users).values(row({ email: 'X@exemplu.ro' })), 'users_email_lowercase_check');
+    });
+  });
+
+  it('refuses a name over 100 characters and an email over 254', async () => {
+    await inRollback(async (tx) => {
+      await expectRefused(tx, (sp) => sp.insert(users).values(row({ name: 'n'.repeat(101) })), 'users_name_length_check');
+      await expectRefused(
+        tx,
+        (sp) => sp.insert(users).values(row({ email: `${'a'.repeat(64)}@${'b'.repeat(187)}.ro` })),
+        'users_email_length_check',
+      );
     });
   });
 
@@ -95,6 +116,17 @@ describe('authenticate', () => {
       await register(tx);
       expect(await authenticate(tx, ion.email, 'parola-gresita')).toBeNull();
       expect(await authenticate(tx, 'nimeni@exemplu.ro', ion.password)).toBeNull();
+    });
+  });
+});
+
+describe('authenticate and the 72-byte limit (D-017: refused, never cut)', () => {
+  it('refuses a login password longer than 72 bytes even if its first 72 bytes match', async () => {
+    await inRollback(async (tx) => {
+      const password = 'a'.repeat(72);
+      const { id } = await register(tx, { password });
+      expect(await authenticate(tx, ion.email, password)).toMatchObject({ id });
+      expect(await authenticate(tx, ion.email, `${password}ZZZ`)).toBeNull();
     });
   });
 });
