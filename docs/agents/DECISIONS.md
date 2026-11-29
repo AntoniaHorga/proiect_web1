@@ -23,6 +23,7 @@
 - D-015 · Hosting: Vercel Hobby, Neon Free and Vercel Blob
 - D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
 - D-017 · Authentication details
+- D-018 · Taxonomy exceptions, reconciliation explanation types and publication rules
 
 ---
 
@@ -103,13 +104,13 @@
 - **Rule:** Two tables.
   - `budget_categories`: `id SERIAL PRIMARY KEY`, `axis TEXT NOT NULL CHECK (axis IN ('section','domain','revenue_source'))`, `key TEXT NOT NULL`, `label TEXT NOT NULL`, `UNIQUE (axis, key)`, `UNIQUE (id, axis)`.
   - `budget_taxonomy_mapping`: `id SERIAL PRIMARY KEY`, `axis TEXT NOT NULL` (same CHECK), `code_prefix TEXT NOT NULL CHECK (code_prefix ~ '^\d{2}(\.\d{2})*$')`, `category_id INTEGER NOT NULL`, `valid_from_year SMALLINT NULL`, `valid_to_year SMALLINT NULL`, `note TEXT NULL` (explanation shown to the user, e.g. "in 2022, X was reported under Y"), `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`; `FOREIGN KEY (category_id, axis) REFERENCES budget_categories (id, axis)` so a mapping cannot point to a category of another axis; `UNIQUE NULLS NOT DISTINCT (axis, code_prefix, valid_from_year)`; `CHECK (valid_from_year IS NULL OR valid_to_year IS NULL OR valid_from_year <= valid_to_year)`.
-  - Matching for a line of year Y: rows of the axis whose range contains Y (NULL = open-ended); the longest `code_prefix` wins; no match → `necategorisit`. `section` matches the economic titlu, `domain` the functional code, `revenue_source` the revenue capitol.
+  - Matching for a line of year Y: rows of the axis whose range contains Y (NULL = open-ended); the longest `code_prefix` wins; no match → `necategorisit`. `section` matches the economic titlu, `domain` the functional code, `revenue_source` the full functional code of the revenue line (by prefix, so subchapter prefixes such as `42.02.88` win over `42.02`).
 - **Why:** The P09 twist requires a mapping that changes over the years and can be explained to the user.
 - **Rejected:** Free-text categories on the mapping row (no single list to edit or label); a mapping without year validity.
-- **Evidence:** docs/SCOPE.md §2.2, user decision 2026-11-25
+- **Evidence:** docs/SCOPE.md §2.2, user decision 2026-11-25; revenue matching on the full functional code confirmed by the user 2026-11-29 (plan "Taxonomy seed and the publication route")
 - **Source:** user · confidence high
 - **Owner note:** Overlapping year ranges for the same axis and prefix are not blocked by the unique key; the code that writes mappings must reject them (an exclusion constraint would need the `btree_gist` extension).
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-29
 
 ## D-010 · Automatic signals at subchapter level, on payments
 - **Status:** approved
@@ -176,6 +177,7 @@
 - **Evidence:** plan "Next.js scaffold, login with three roles, live deploy", user choice A, 2026-11-29; live deploy verified by the user 2026-11-29: https://proiect-web1.vercel.app (region fra1) — / lists the 6 imports, /admin redirects a visitor to /login, the admin sees "Utilizatori", a user gets 404
 - **Source:** user · confidence high
 - **Owner note:** Free-tier limits (Vercel 4.5 MB request body, Neon 0.5 GB, idle suspend) were known up to mid-2026; check them at signup.
+- **Confirmed:** 2026-11-29
 
 ## D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
 - **Status:** approved
@@ -195,5 +197,19 @@
 - **Why:** Sessions must be revocable for logout and admin reset; answers given by the user in the plan session.
 - **Rejected:** Signed stateless tokens (cannot be revoked); a generated temporary password on reset; Auth.js / Lucia (extra dependency).
 - **Evidence:** user answers 2026-11-29; D-006; D-013; docs/design/mocks/06-auth.html (min 8 characters); length limits and the login 72-byte rule from the security review of PR #4, values chosen by the user 2026-11-29
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-29
+
+## D-018 · Taxonomy exceptions, reconciliation explanation types and publication rules
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Rule:**
+  - Revenue sources (narrows SCOPE §2.2): `11.02` goes to „Sume de la bugetul de stat”, not to the 03.02–18.02 range. `39.02` (venituri din valorificarea unor bunuri) goes to „Taxe și venituri proprii locale”. `37.02` (transfers between sections) stays `necategorisit`.
+  - Every reconciliation check with a non-zero difference gets one possible-explanation type, set by the reconciliation at import (never by the client). With diff = reported − computed and the children = the lines summed into the computed total, the first rule that matches wins: `rounding` (|diff| ≤ 1.00 RON), `duplicated_total_row` (diff < 0 and −diff equals the amount of one child), `negative_amount` (a child has a negative amount in that column), `missing_subchapter` (diff > 0), `unexplained` (anything else). An exact check has no type.
+  - The publication justification is at most 2000 characters (D-004 keeps the minimum of 20, after trimming).
+  - Publishing a batch moves the batch published before for the same kind and fiscal year back to `reconciled`, in the same transaction.
+- **Why:** Answers given by the user to the assumptions of the plan; Q-009 asks for an explanation type on every difference; one published batch per kind and year.
+- **Rejected:** 11.02 under local taxes (the explicit state-budget list wins); refusing to publish while another batch of the year is published.
+- **Evidence:** user answers 2026-11-29, plan "Taxonomy seed and the publication route"; Q-009; D-004; D-009
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-29
