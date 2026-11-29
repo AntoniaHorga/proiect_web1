@@ -44,7 +44,7 @@ designs:
     kind: screen
     title: Panou de Administrare, Reconciliere & Moderare
     route: /admin
-    status: approved  # 2026-11-29: only the "Utilizatori" section is implemented; the other sections come with later plans
+    status: approved  # 2026-11-29: sections "Importuri & raport de reconciliere" (without upload and reject) and "Utilizatori" are implemented; the other sections come with later plans
     mock: docs/design/mocks/07-admin.html
-    source: [src/app/admin/page.tsx, src/app/admin/reset-form.tsx]
+    source: [src/app/admin/page.tsx, src/app/admin/reset-form.tsx, src/app/admin/publish-form.tsx]
     screens: docs/design/screens/DS-007.*.png
