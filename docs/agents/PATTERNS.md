@@ -30,6 +30,7 @@
 - **Example:** `docs/design/mocks/01-dashboard.html` after fix/mock-design-compliance (commit e20dbfe)
 - **Why:** Guarantees theme-switching works without touching component CSS, enables contrast-compliant dark mode without duplication, and makes WCAG audits scriptable.
 - **Source:** build session 2026-11-24 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-29
 
 ## PATTERN-003 · Database tests run in rolled-back transactions on a *_test database
 - **Status:** candidate
@@ -38,6 +39,7 @@
 - **Example:** `tests/integration/db.test.ts`
 - **Why:** Tests leave no data behind, never touch the dev database, and need no destructive clean-up.
 - **Source:** build session 2026-11-25 (user asked for the no-delete approach) · confidence medium (one implementation)
+- **Confirmed:** 2026-11-29
 
 ## PATTERN-004 · Public URLs are built from budget codes and year, never from database ids
 - **Status:** candidate
@@ -46,6 +48,7 @@
 - **Example:** none yet (no routes); decided in the review of PR #1, 2026-11-25. All six imports have no duplicate code tuple per import and block (checked 2026-11-25).
 - **Why:** Stable, readable URLs that survive re-imports and that search engines and AI assistants can cite.
 - **Source:** user, review of PR #1 · confidence medium (no implementation yet)
+- **Confirmed:** 2026-11-29
 
 ## PATTERN-005 · Any change to the parser's output increases PARSER_VERSION
 - **Status:** candidate
