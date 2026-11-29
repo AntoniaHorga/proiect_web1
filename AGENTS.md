@@ -97,6 +97,7 @@ npm run db:migrate     # apply migrations to DATABASE_URL
 npm run db:import      # import data/raw/*.xlsx (status reconciled, never published)
 npm run test:db        # integration tests on TEST_DATABASE_URL (*_test only, each test rolls back)
 npm run db:seed-admin  # first admin from ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME (never overwrites)
+npm run db:seed-taxonomy  # categories and mappings of docs/SCOPE.md §2.2 (D-009, D-018; never overwrites)
 npm run dev            # Next.js dev server on DATABASE_URL (http://localhost:3000)
 npm run build          # production build
 npm run test:e2e       # Playwright on `next start` with TEST_DATABASE_URL; run `npm run build` first
@@ -113,7 +114,7 @@ the E2E tests and the ledger lint on every push and pull request.
 - `src/lib/` — pure logic: `money.ts` (bani), `budget/` (layout, parser, reconciliation), `auth/` (passwords, sessions, roles)
 - `src/db/` — Drizzle schema, client, file import
 - `drizzle/` — generated SQL migrations (never edited by hand)
-- `scripts/` — command-line entry points (`import-raw.ts`, `seed-admin.ts`)
+- `scripts/` — command-line entry points (`import-raw.ts`, `seed-admin.ts`, `seed-taxonomy.ts`)
 - `tests/unit/`, `tests/integration/` — Vitest suites; `tests/e2e/` — Playwright
 - `data/raw/` — official source files (XLSX, original PDFs)
 - `.claude/` — agent skills (`plan`, `build`) and agent definitions (`planner`, `builder`)

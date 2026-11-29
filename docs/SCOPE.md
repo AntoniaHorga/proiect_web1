@@ -35,9 +35,10 @@ Pentru a elimina jargonul contabil și a asigura comparabilitatea între ani:
   6. *Administrație, Ordine Publică și Datorie:* Capitolele 51.02, 54.02, 55.02, 61.02.
   7. *Agricultură și Alte Acțiuni Economice:* Capitolele 83.02 și 87.02.
 * **Gruparea Veniturilor (3 Surse majore):**
-  * *Taxe și venituri proprii locale:* Capitolele 03.02–18.02, 30.02–36.02.
-  * *Sume de la bugetul de stat:* Capitolele 11.02, 42.02, 43.02, cu excepția sumelor PNRR de mai jos.
+  * *Taxe și venituri proprii locale:* Capitolele 03.02–18.02 (fără 11.02), 30.02–36.02 și 39.02 (venituri din valorificarea unor bunuri), D-018. În fișiere: 03.02, 04.02, 07.02, 12.02, 16.02, 18.02, 30.02, 33.02, 34.02, 35.02, 36.02, 39.02.
+  * *Sume de la bugetul de stat:* Capitolele 11.02, 42.02, 43.02, cu excepția sumelor PNRR de mai jos (11.02 aparține aici, nu intervalului 03.02–18.02, D-018).
   * *Fonduri Europene:* Capitolele 45.02, 48.02, plus sumele PNRR `42.02.88`, `42.02.89` și `43.02.49` (prefixul cel mai lung câștigă, D-009). Notă vizibilă pentru utilizator: „Banii PNRR vin de la Uniunea Europeană prin bugetul de stat”.
+  * *Necategorisit:* `37.02` (transferuri între secțiuni) și orice cod fără mapare; la cheltuieli, titlul 84 și titlurile agregate 01, 70, 79 (D-018, D-009).
 * **Compromisuri și diferențe an/an:** Apariția noilor titluri pentru fonduri externe și PNRR (56, 58, 60, 61) în 2024–2025 (inexistente în structura din 2022); cheltuielile de capital sunt agregate la nivel de subcapitol (nu există identificator unic de proiect de investiții în fișiere decât în textul denumirii indicatorului).
 * **Capitole mutate între ani (cazuri reale, verificate 2026-11-26):** FEADR raportat în 2024 sub `48.02.04` (cadrul 2014–2020) apare în 2025 și sub `45.02.53` (cadrul 2023–2027); PNRR raportat în 2024 sub `42.02.88` apare în 2025 și sub `43.02.49`. Ambele rămân comparabile an/an prin maparea pe „Fonduri Europene”, cu nota „în 2025, X este raportat și sub Y”. Sunt cazurile pentru testele de mapare cerute de fișa P09 („comparația an/an funcționează inclusiv pentru capitole redenumite”).
 * **Persistență:** Maparea este gestionată în tabelul PostgreSQL `budget_taxonomy_mapping`, populată la seed și editabilă din panoul de administrare, cu fallback automat „Necategorisit”.

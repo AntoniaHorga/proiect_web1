@@ -19,6 +19,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { ColumnLayout } from '../lib/budget/layout';
+import type { PossibleExplanation } from '../lib/budget/reconcile';
 
 // The default is written as SQL: drizzle-kit cannot serialize a bigint literal.
 const money = (name: string) => bigint(name, { mode: 'bigint' }).notNull().default(sql`0`);
@@ -28,6 +29,7 @@ const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull(
 const RECONCILIATION_STATUSES = sql`('exact_match', 'rounded_match', 'discrepancy_detected')`;
 const BLOCKS = sql`('functional', 'economic_summary', 'mixed')`;
 const AXES = sql`('section', 'domain', 'revenue_source')`;
+const EXPLANATIONS = sql`('rounding', 'duplicated_total_row', 'negative_amount', 'missing_subchapter', 'unexplained')`;
 
 /** One imported file. Lifecycle (SCOPE.md §5): uploaded → reconciled → published. */
 export const importBatches = pgTable(
@@ -71,6 +73,8 @@ export const importBatches = pgTable(
       // Leading/trailing whitespace of any kind (tabs, newlines) does not count, as in canPublish.
       sql`${t.status} <> 'published' OR ${t.reconciliationStatus} IN ('exact_match', 'rounded_match') OR char_length(regexp_replace(coalesce(${t.justification}, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g')) >= 20`,
     ),
+    // D-018: at most 2000 characters (MAX_JUSTIFICATION_LENGTH, checked first by publishBatch).
+    check('import_batches_justification_length_check', sql`char_length(${t.justification}) <= 2000`),
   ],
 );
 
@@ -161,8 +165,14 @@ export const reconciliationChecks = pgTable(
     computedBani: bigint('computed_bani', { mode: 'bigint' }).notNull(),
     differenceBani: bigint('difference_bani', { mode: 'bigint' }).notNull(),
     status: text('status').notNull(),
+    /** D-018: set by the reconciliation at import for every non-zero difference; null when exact. */
+    possibleExplanation: text('possible_explanation').$type<PossibleExplanation>(),
   },
   (t) => [
+    check(
+      'reconciliation_checks_possible_explanation_check',
+      sql`${t.possibleExplanation} IS NULL OR ${t.possibleExplanation} IN ${EXPLANATIONS}`,
+    ),
     check(
       'reconciliation_checks_check_kind_check',
       sql`${t.checkKind} IN ('total_vs_chapters', 'parent_vs_children', 'functional_vs_mixed_total')`,

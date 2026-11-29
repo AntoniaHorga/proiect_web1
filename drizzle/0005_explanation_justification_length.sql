@@ -1,0 +1,3 @@
+ALTER TABLE "reconciliation_checks" ADD COLUMN "possible_explanation" text;--> statement-breakpoint
+ALTER TABLE "import_batches" ADD CONSTRAINT "import_batches_justification_length_check" CHECK (char_length("import_batches"."justification") <= 2000);--> statement-breakpoint
+ALTER TABLE "reconciliation_checks" ADD CONSTRAINT "reconciliation_checks_possible_explanation_check" CHECK ("reconciliation_checks"."possible_explanation" IS NULL OR "reconciliation_checks"."possible_explanation" IN ('rounding', 'duplicated_total_row', 'negative_amount', 'missing_subchapter', 'unexplained'));

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EXPENSE_LAYOUT, REVENUE_LAYOUT } from '../../src/lib/budget/layout';
-import { parseBudgetFile } from '../../src/lib/budget/parse';
+import { parseBudgetFile, type ParsedFile } from '../../src/lib/budget/parse';
 import { canPublish, reconcile, statusForDifference } from '../../src/lib/budget/reconcile';
-import { EXPENSE_ROWS, EXPENSE_WIDTH, REVENUE_ROWS, REVENUE_WIDTH, csv, exp, type Row } from './helpers';
+import { EXPENSE_ROWS, EXPENSE_WIDTH, REVENUE_ROWS, REVENUE_WIDTH, csv, exp, rev, type Row } from './helpers';
 
 const parseExpense = (rows: Row[]) => parseBudgetFile(csv(rows, EXPENSE_WIDTH), 'csv', EXPENSE_LAYOUT);
 
@@ -81,6 +81,56 @@ describe('reconcile', () => {
       (c) => c.checkKind === 'total_vs_chapters' && c.amountColumn === 'incasari_realizate',
     )!;
     expect(check).toMatchObject({ reportedBani: 10000n, computedBani: 10000n });
+  });
+});
+
+describe('possible explanation of a difference (D-018)', () => {
+  const parseRevenue = (rows: Row[]) => parseBudgetFile(csv(rows, REVENUE_WIDTH), 'csv', REVENUE_LAYOUT);
+  const functionalTotal = (file: ParsedFile, column = 'plati_efectuate') =>
+    reconcile(file).checks.find(
+      (c) => c.checkKind === 'total_vs_chapters' && c.block === 'functional' && c.amountColumn === column,
+    )!;
+
+  it('gives no explanation to an exact check', () => {
+    const result = reconcile(parseExpense(EXPENSE_ROWS));
+    expect(result.checks.every((c) => c.possibleExplanation === null)).toBe(true);
+  });
+
+  it('explains a difference of at most 1 leu as rounding', () => {
+    const rows = [...EXPENSE_ROWS];
+    rows[0] = { ...rows[0]!, v: exp('1500', '1201') };
+    expect(functionalTotal(parseExpense(rows))).toMatchObject({ differenceBani: 100n, possibleExplanation: 'rounding' });
+  });
+
+  it('explains a computed excess equal to one child as a duplicated total row', () => {
+    const rows = [...EXPENSE_ROWS];
+    rows[0] = { ...rows[0]!, v: exp('1500', '900') }; // chapters: 51.02 = 900, 66.02 = 300
+    expect(functionalTotal(parseExpense(rows))).toMatchObject({ differenceBani: -30000n, possibleExplanation: 'duplicated_total_row' });
+  });
+
+  it('explains a difference next to a negative child as a negative amount', () => {
+    const rows = [...REVENUE_ROWS];
+    rows[0] = { ...rows[0]!, v: rev('100', '120') }; // 37.02.03 is -50
+    expect(functionalTotal(parseRevenue(rows), 'incasari_realizate')).toMatchObject({
+      differenceBani: 2000n,
+      possibleExplanation: 'negative_amount',
+    });
+  });
+
+  it('explains a reported amount above its children as a missing subchapter', () => {
+    const rows = [...EXPENSE_ROWS];
+    rows[5] = { ...rows[5]!, v: exp('1000', '850') };
+    const check = reconcile(parseExpense(rows)).checks.find((c) => c.status === 'discrepancy_detected')!;
+    expect(check).toMatchObject({ code: '51.02.01', differenceBani: 5000n, possibleExplanation: 'missing_subchapter' });
+  });
+
+  it('leaves any other difference unexplained', () => {
+    const rows = [...EXPENSE_ROWS];
+    rows[5] = { ...rows[5]!, v: exp('1000', '950') };
+    const check = reconcile(parseExpense(rows)).checks.find(
+      (c) => c.code === '51.02.01' && c.amountColumn === 'plati_efectuate',
+    )!;
+    expect(check).toMatchObject({ differenceBani: -5000n, possibleExplanation: 'unexplained' });
   });
 });
 

@@ -13,6 +13,7 @@
 - PATTERN-005 · Any change to the parser's output increases PARSER_VERSION · candidate
 - PATTERN-006 · Every protected page and every Server Action calls requireRole() itself · candidate
 - PATTERN-007 · E2E tests write only rows they can name, on the *_test database · candidate
+- PATTERN-008 · A Server Action reads its form through one read*Form function that names every accepted field · candidate
 
 ---
 
@@ -59,7 +60,7 @@
 - **Example:** `PARSER_VERSION = 2` (raw name fragments, `nameParts`), commit for review findings 2–4 of PR #1.
 - **Why:** The import skips a file already stored with the same sha256 and parser version, so without the bump a parser fix would never reach the stored data.
 - **Source:** user, review of PR #1, 2026-11-25 · confidence medium (one implementation)
-
+- **Confirmed:** 2026-11-29
 
 ## PATTERN-006 · Every protected page and every Server Action calls requireRole() itself
 - **Status:** candidate
@@ -68,6 +69,7 @@
 - **Example:** `src/app/admin/page.tsx`, `src/app/admin/actions.ts`; E2E proof in `tests/e2e/auth.spec.ts` ("the reset Server Action refuses a user session").
 - **Why:** D-017 requires route checks on the server; layouts do not run for action requests.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-29
 
 ## PATTERN-007 · E2E tests write only rows they can name, on the *_test database
 - **Status:** candidate
@@ -75,4 +77,13 @@
 - **How:** Run `next start` with `DATABASE_URL` = `TEST_DATABASE_URL` (refuse anything not ending in `_test`). Every row the suite creates is recognisable (users with an `@e2e.test` email, unique per test via a timestamp). The global setup migrates and seeds the E2E admin; the global teardown deletes exactly those rows (dependent rows cascade). Never truncate or drop.
 - **Example:** `playwright.config.ts`, `tests/e2e/fixtures.ts`, `tests/e2e/global-teardown.ts`
 - **Why:** Keeps PATTERN-003's promise (the test database holds what it held before) where a transaction cannot be used.
+- **Source:** build session 2026-11-29 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-29
+
+## PATTERN-008 · A Server Action reads its form through one read*Form function that names every accepted field
+- **Status:** candidate
+- **Use when:** A Server Action takes form fields that decide a state change, especially one with a gate (publication, moderation).
+- **How:** Put a pure `read<Thing>Form(formData)` next to the database function. It reads only the named fields, validates them (ids with `parseUserId`-style strict parsing) and returns a typed object or `null`. Everything the gate depends on (statuses, roles) is read from the database inside the transaction, never from the form. Test that extra fields (e.g. `reconciliation_status`) are ignored.
+- **Example:** `readPublishForm` and `publishBatch` in `src/db/publish.ts`; `tests/integration/publish.test.ts` ("readPublishForm (Q-009)").
+- **Why:** Q-009: the client must never be able to set the state the gate checks.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)

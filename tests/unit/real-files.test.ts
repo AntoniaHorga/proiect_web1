@@ -30,6 +30,7 @@ describe.each(FILES)('%s.xlsx', (name) => {
     const failing = result.checks.filter((c) => c.status !== 'exact_match');
     expect(failing).toEqual([]);
     expect(result.status).toBe('exact_match');
+    expect(result.checks.filter((c) => c.possibleExplanation !== null)).toEqual([]);
   });
 
   it('runs total and parent checks', () => {

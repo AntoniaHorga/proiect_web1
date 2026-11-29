@@ -1,27 +1,146 @@
-// DS-007, section "Utilizatori" only (the rest of /admin comes with later plans).
+// DS-007: sections "Importuri & reconciliere" (D-004, D-018) and "Utilizatori"; upload,
+// moderation, taxonomy editing and locality_stats come with later plans.
+import { listBatchesWithChecks, type BatchReport } from '../../db/publish';
 import { listUsers } from '../../lib/auth/users';
+import { BANI_PER_LEU } from '../../lib/money';
+import type { PossibleExplanation, ReconciliationStatus } from '../../lib/budget/reconcile';
 import { getDb } from '../../server/db';
 import { requireRole } from '../../server/guard';
+import { PublishForm } from './publish-form';
 import { ResetPasswordForm } from './reset-form';
 
 const formatDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' });
+const formatLei = new Intl.NumberFormat('ro-RO');
+
+/** Bani as "1.234,56 lei", in integers only (D-007). */
+function lei(bani: bigint): string {
+  const abs = bani < 0n ? -bani : bani;
+  const rest = (abs % BANI_PER_LEU).toString().padStart(2, '0');
+  return `${bani < 0n ? '−' : ''}${formatLei.format(abs / BANI_PER_LEU)},${rest} lei`;
+}
+
+const KIND: Record<string, string> = { expense: 'Cheltuieli', revenue: 'Venituri' };
+const STATUS: Record<ReconciliationStatus, { label: string; className: string }> = {
+  exact_match: { label: 'Potrivire exactă', className: 'bg-finance-positive-bg text-finance-positive' },
+  rounded_match: { label: 'Rotunjire ≤ ±1,00 leu', className: 'bg-finance-warning-bg text-finance-warning' },
+  discrepancy_detected: { label: 'Discrepanță > ±1,00 leu', className: 'bg-finance-critical-bg text-finance-critical' },
+};
+const EXPLANATION: Record<PossibleExplanation, string> = {
+  rounding: 'Rotunjire',
+  duplicated_total_row: 'Rând de total dublat',
+  negative_amount: 'Sumă negativă (stornare)',
+  missing_subchapter: 'Subcapitol lipsă',
+  unexplained: 'Fără explicație automată',
+};
+/** A file with many differences stays readable; the rest is counted. */
+const SHOWN_DIFFERENCES = 50;
+
+function BatchCard({ batch }: { batch: BatchReport }) {
+  const status = batch.reconciliationStatus ? STATUS[batch.reconciliationStatus] : null;
+  const label = `${KIND[batch.kind] ?? batch.kind} ${batch.fiscalYear}`;
+  const cell = 'border-b border-border-default px-2 py-1.5 text-left align-top';
+  return (
+    <li className="rounded-lg border border-border-default bg-bg-surface-subtle p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-sm font-extrabold">{label}</h3>
+          <p className="break-all text-xs text-fg-muted">
+            {batch.sourceFilename} · parser v{batch.parserVersion} · {batch.checkCount} verificări
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {status && <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${status.className}`}>{status.label}</span>}
+          {batch.status === 'published' && (
+            <span className="rounded-full border border-border-default px-2.5 py-1 text-xs font-bold">
+              Publicat{batch.publishedAt ? ` · ${formatDate.format(batch.publishedAt)}` : ''}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {batch.differences.length === 0 ? (
+        <p className="mb-3 text-sm text-fg-muted">Toate verificările se potrivesc la ban.</p>
+      ) : (
+        <div className="relative mb-3 overflow-x-auto">
+          <table className="w-full min-w-2xl border-collapse text-xs">
+            <thead>
+              <tr>
+                <th className={cell}>Cod</th>
+                <th className={cell}>Coloană</th>
+                <th className={`${cell} text-right`}>Raportat</th>
+                <th className={`${cell} text-right`}>Calculat</th>
+                <th className={`${cell} text-right`}>Diferență</th>
+                <th className={cell}>Explicație posibilă</th>
+              </tr>
+            </thead>
+            <tbody>
+              {batch.differences.slice(0, SHOWN_DIFFERENCES).map((d, i) => (
+                <tr key={i}>
+                  <td className={`${cell} tabular-nums`}>{d.code}<span className="block text-fg-muted">rând {d.sourceRow}</span></td>
+                  <td className={`${cell} break-all`}>{d.amountColumn}</td>
+                  <td className={`${cell} text-right tabular-nums`}>{lei(d.reportedBani)}</td>
+                  <td className={`${cell} text-right tabular-nums`}>{lei(d.computedBani)}</td>
+                  <td className={`${cell} text-right font-bold tabular-nums ${d.status === 'discrepancy_detected' ? 'text-finance-critical' : ''}`}>
+                    {lei(d.differenceBani)}
+                  </td>
+                  <td className={cell}>{d.possibleExplanation ? EXPLANATION[d.possibleExplanation] : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {batch.differences.length > SHOWN_DIFFERENCES && (
+            <p className="mt-2 text-xs text-fg-muted">și încă {batch.differences.length - SHOWN_DIFFERENCES} diferențe</p>
+          )}
+        </div>
+      )}
+
+      {batch.justification && (
+        <p className="mb-3 whitespace-pre-wrap break-words text-xs"><strong>Justificare:</strong> {batch.justification}</p>
+      )}
+      {batch.status === 'reconciled' && (
+        <PublishForm importId={batch.id} label={label} needsJustification={batch.reconciliationStatus === 'discrepancy_detected'} />
+      )}
+    </li>
+  );
+}
 
 export default async function AdminPage() {
   const admin = await requireRole('admin', '/admin');
-  const rows = await listUsers(getDb());
+  const [batches, rows] = await Promise.all([listBatchesWithChecks(getDb()), listUsers(getDb())]);
   const cell = 'border-b border-border-default px-3 py-2.5 text-left align-middle';
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-8">
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
       <section className="rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3">
           <h1 className="flex items-center gap-2 text-base font-extrabold">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Importuri &amp; raport de reconciliere
+          </h1>
+          <span className="text-xs text-fg-muted">Publicarea înlocuiește importul publicat înainte pentru același an.</span>
+        </div>
+        {batches.length === 0 ? (
+          <p className="text-sm text-fg-muted">Niciun import.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {batches.map((b) => <BatchCard key={b.id} batch={b} />)}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3">
+          <h2 className="flex items-center gap-2 text-base font-extrabold">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
               <circle cx="9" cy="7" r="4" />
             </svg>
             Utilizatori
-          </h1>
+          </h2>
           <span className="text-xs text-fg-muted">Resetarea parolei închide toate sesiunile utilizatorului.</span>
         </div>
 
