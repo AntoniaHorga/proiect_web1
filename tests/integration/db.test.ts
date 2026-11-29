@@ -4,11 +4,9 @@
 // transaction that is rolled back. Nothing is deleted and nothing is committed.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { and, eq, sql, TransactionRollbackError } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDb, type Tx } from '../../src/db/client';
-import { loadEnv, requireEnv } from '../../src/db/env';
 import { importBudgetFile } from '../../src/db/import';
 import {
   budgetCategories,
@@ -20,42 +18,9 @@ import {
 import { EXPENSE_LAYOUT, REVENUE_LAYOUT } from '../../src/lib/budget/layout';
 import { PARSER_VERSION } from '../../src/lib/budget/parse';
 import { canPublish } from '../../src/lib/budget/reconcile';
+import { connectTestDb, expectRefused } from './helpers';
 
-loadEnv();
-const url = requireEnv('TEST_DATABASE_URL');
-const dbName = new URL(url).pathname.replace(/^\//, '');
-if (!dbName.endsWith('_test')) {
-  throw new Error(`TEST_DATABASE_URL must point to a database ending in _test, got "${dbName}"`);
-}
-
-const { db, pool } = createDb(url);
-
-/** Runs `fn` in a transaction and always rolls it back. */
-async function inRollback(fn: (tx: Tx) => Promise<void>): Promise<void> {
-  try {
-    await db.transaction(async (tx) => {
-      await fn(tx);
-      tx.rollback();
-    });
-  } catch (error) {
-    if (!(error instanceof TransactionRollbackError)) throw error;
-  }
-}
-
-/** Expects the statement to be refused; a savepoint keeps the outer transaction usable. */
-async function expectRefused(tx: Tx, fn: (sp: Tx) => Promise<unknown>, constraint: string): Promise<void> {
-  let error: unknown;
-  try {
-    await tx.transaction(async (sp) => {
-      await fn(sp);
-    });
-  } catch (e) {
-    error = e;
-  }
-  expect(error, `expected ${constraint} to refuse the statement`).toBeDefined();
-  const cause = (error as { cause?: { constraint?: string } }).cause;
-  expect(cause?.constraint ?? (error as { constraint?: string }).constraint).toBe(constraint);
-}
+const { db, pool, inRollback } = connectTestDb();
 
 const batch = (overrides: Partial<typeof importBatches.$inferInsert> = {}) => ({
   kind: 'expense',

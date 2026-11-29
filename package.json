@@ -16,16 +16,25 @@
     "db:import": "tsx scripts/import-raw.ts"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.10",
     "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.11",
+    "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
   },
   "dependencies": {
+    "bcryptjs": "3.0.3",
     "drizzle-orm": "0.45.4",
+    "next": "16.4.6",
     "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }
