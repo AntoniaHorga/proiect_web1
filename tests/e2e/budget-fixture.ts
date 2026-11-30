@@ -1,7 +1,9 @@
-// The 3 real years for DS-001 / DS-004 in the *_test database (PATTERN-007).
-import { createHash } from 'node:crypto';
+// The 3 real years for DS-001 / DS-004 in the *_test database (PATTERN-007). The returned
+// restore() leaves the database as it was: it deletes only the batches this fixture created,
+// puts back the status of every batch of those kinds and years, and removes the taxonomy
+// only when this fixture seeded it.
 import { readFileSync } from 'node:fs';
-import { inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../src/db/client';
 import { importBudgetFile } from '../../src/db/import';
 import { publishBatch } from '../../src/db/publish';
@@ -10,10 +12,19 @@ import { seedTaxonomy } from '../../src/db/taxonomy';
 import { EXPENSE_LAYOUT, REVENUE_LAYOUT } from '../../src/lib/budget/layout';
 import { RAW_FILES } from './fixtures';
 
-export async function installBudgetFixture(db: Db | Tx): Promise<() => Promise<void>> {
+const sameKindAndYear = or(...RAW_FILES.map((f) => and(eq(importBatches.kind, f.kind), eq(importBatches.fiscalYear, f.year))));
+
+/** `restore(target)` may get another connection to the same database (the setup's pool is closed by then). */
+export async function installBudgetFixture(db: Db | Tx): Promise<(target?: Db | Tx) => Promise<void>> {
   const [{ n }] = (await db.select({ n: sql<number>`count(*)::int` }).from(budgetCategories)) as [{ n: number }];
   const seeded = n === 0;
   if (seeded) await seedTaxonomy(db);
+
+  const before = await db
+    .select({ id: importBatches.id, status: importBatches.status, publishedAt: importBatches.publishedAt })
+    .from(importBatches)
+    .where(sameKindAndYear);
+  const created: number[] = [];
   for (const file of RAW_FILES) {
     const outcome = await importBudgetFile(db, {
       data: readFileSync(`data/raw/${file.filename}`),
@@ -22,17 +33,27 @@ export async function installBudgetFixture(db: Db | Tx): Promise<() => Promise<v
       fiscalYear: file.year,
       layout: file.kind === 'expense' ? EXPENSE_LAYOUT : REVENUE_LAYOUT,
     });
+    if (outcome.imported) created.push(outcome.importId);
     const result = await publishBatch(db, outcome.importId, '');
     if (!result.published && result.reason !== 'not_reconciled') {
       throw new Error(`${file.filename}: not published (${result.reason})`);
     }
   }
-  return async () => {
-    const hashes = RAW_FILES.map((f) => createHash('sha256').update(readFileSync(`data/raw/${f.filename}`)).digest('hex'));
-    await db.delete(importBatches).where(inArray(importBatches.sourceSha256, hashes));
+
+  return async (target = db) => {
+    // Lines and checks cascade.
+    if (created.length > 0) await target.delete(importBatches).where(inArray(importBatches.id, created));
+    // Unpublish first, then publish again: at most one published batch per kind and year.
+    for (const b of before.filter((b) => b.status !== 'published')) {
+      await target.update(importBatches).set({ status: b.status, publishedAt: b.publishedAt }).where(eq(importBatches.id, b.id));
+    }
+    for (const b of before.filter((b) => b.status === 'published')) {
+      await target.update(importBatches).set({ status: b.status, publishedAt: b.publishedAt }).where(eq(importBatches.id, b.id));
+    }
     if (seeded) {
-      await db.delete(budgetTaxonomyMapping);
-      await db.delete(budgetCategories);
+      // No foreign key points to the taxonomy (lines are matched at query time, D-009).
+      await target.delete(budgetTaxonomyMapping);
+      await target.delete(budgetCategories);
     }
   };
 }

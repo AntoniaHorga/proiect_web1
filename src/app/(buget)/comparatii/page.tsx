@@ -2,6 +2,7 @@
 // the URL: ?axa=domeniu|sectiune|sursa|capitol&unitate=lei|per-locuitor (PATTERN-004).
 import { notFound } from 'next/navigation';
 import { getComparison, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
+import { variationLabel } from '../../../lib/budget/variation-label';
 import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
@@ -90,7 +91,7 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {comparison.totaluri.map((t) => (
+            {comparison.totaluri.map((t, i) => (
               <div key={t.an} className={cardClass}>
                 <p className="text-xs font-bold tracking-wide text-fg-muted uppercase">
                   Anul {t.an} · {realizedLabel} totale{unitSuffix}
@@ -99,7 +100,7 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
                 <p className="text-sm text-fg-muted tabular-nums">
                   {approvedLabel}: {formatLei(t.aprobat)} · {pct(t.rataExecutie)} execuție
                 </p>
-                <Variation value={t} />
+                <Variation value={t} previous={comparison.totaluri[i - 1]?.realizat ?? null} />
               </div>
             ))}
           </div>
@@ -152,10 +153,10 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
                             </span>
                           </span>
                         </td>
-                        {r.ani.map((v) => (
+                        {r.ani.map((v, i) => (
                           <td key={v.an} className="px-3 py-2.5 text-right tabular-nums">
                             <span className="block whitespace-nowrap">{formatLei(v.realizat)}</span>
-                            <Variation value={v} compact />
+                            <Variation value={v} previous={r.ani[i - 1]?.realizat ?? null} compact />
                           </td>
                         ))}
                       </tr>
@@ -186,18 +187,15 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
 }
 
 /** Variation against the previous published year; colour always comes with the signed text. */
-function Variation({ value, compact = false }: { value: YearValue; compact?: boolean }) {
-  if (value.fataDeAn === null) return null;
+function Variation({ value, previous, compact = false }: { value: YearValue; previous: bigint | null; compact?: boolean }) {
+  const label = variationLabel(value, previous);
   const size = compact ? 'text-xs' : 'mt-2 text-sm';
-  if (value.variatie === null) {
-    return value.realizat > 0n ? (
-      <span className={`block ${size} text-fg-muted`}>nou față de {value.fataDeAn}</span>
-    ) : null;
-  }
-  const color = value.variatie > 5000 ? 'text-finance-critical' : value.variatie > 3000 ? 'text-finance-warning' : 'text-fg-muted';
+  if (label.kind === 'none') return null;
+  if (label.kind === 'nou') return <span className={`block ${size} text-fg-muted`}>nou față de {label.fataDeAn}</span>;
+  const color = label.bp > 5000 ? 'text-finance-critical' : label.bp > 3000 ? 'text-finance-warning' : 'text-fg-muted';
   return (
     <span className={`block ${size} whitespace-nowrap ${color}`}>
-      {formatBasisPoints(value.variatie, { signed: true })} față de {value.fataDeAn}
+      {formatBasisPoints(label.bp, { signed: true })} față de {label.fataDeAn}
     </span>
   );
 }

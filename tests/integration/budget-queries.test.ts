@@ -439,10 +439,10 @@ describe('review of PR #8', () => {
       await addExpense(tx, a.expense, { code: '65.02.03.01', credite: 1n, plati: 1n });
       await addExpense(tx, b.expense, { code: '65.02.03.01', credite: 3_000_000n, plati: 3_000_000n });
       const s = (await getSignals(tx, 2993))!;
-      expect(s.variatii.find((v) => v.cod === '65.02.03')).toMatchObject({ nivel: 'majora', variatie: 299_999_900 });
+      expect(s.variatii.find((v) => v.cod === '65.02.03')).toMatchObject({ nivel: 'majora', variatie: 29_999_990_000 });
       const c = await getComparison(tx, 'capitol', 'lei');
       if (c === 'populatie_lipsa') throw new Error('unexpected');
-      expect(c.randuri.find((r) => r.cheie === '65.02')!.ani.find((v) => v.an === 2993)!.variatie).toBe(299_999_900);
+      expect(c.randuri.find((r) => r.cheie === '65.02')!.ani.find((v) => v.an === 2993)!.variatie).toBe(29_999_990_000);
       expect((await getSummary(tx, 2993))!.kpi.plati).toBe(3_000_000n * LEI);
     });
   });

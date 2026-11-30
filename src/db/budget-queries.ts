@@ -154,18 +154,20 @@ type Row = {
   realizat: string;
   prev_y: number | null;
   prev_r: string | null;
-  rata: number | null;
-  pondere: number | null;
-  variatie: number | null;
+  /** Basis points as BIGINT (pg returns strings): a ratio can exceed the int range (review of PR #8). */
+  rata: string | null;
+  pondere: string | null;
+  variatie: string | null;
   note: string[];
 };
 
 /**
  * Every key in every published year (missing = 0, D-019), with LAG over the published years.
- * `perCapita` divides the amounts by the year's population before the comparison.
+ * `perCapita` divides the shown amounts by the year's population; rates, shares and variations
+ * are computed on the unrounded values, so they match the lei view (review of PR #8).
  */
 function comparisonSql(facts: SQL, perCapita = false): SQL {
-  const scale = (x: SQL) => (perCapita ? sql`round(${x}::numeric / s.population)::bigint` : x);
+  const population = perCapita ? sql`s.population::numeric` : sql`1::numeric`;
   return sql`WITH ${YEARS},
     facts AS (${facts}),
     agg AS (
@@ -175,19 +177,22 @@ function comparisonSql(facts: SQL, perCapita = false): SQL {
     keys AS (SELECT cheie, (array_agg(denumire ORDER BY y DESC))[1] AS denumire FROM facts GROUP BY cheie),
     grid AS (
       SELECT years.y, keys.cheie, keys.denumire,
-        ${scale(sql`coalesce(agg.a, 0)`)} AS a, ${scale(sql`coalesce(agg.r, 0)`)} AS r,
+        coalesce(agg.a, 0) AS a, coalesce(agg.r, 0) AS r, ${population} AS pop,
         coalesce(agg.note, '{}') AS note
       FROM years CROSS JOIN keys
       LEFT JOIN agg ON agg.y = years.y AND agg.cheie = keys.cheie
       LEFT JOIN locality_stats s ON s.year = years.y),
     lagged AS (
-      SELECT *, LAG(r) OVER w AS prev_r, LAG(y) OVER w AS prev_y,
+      SELECT *, LAG(r) OVER w AS prev_r, LAG(pop) OVER w AS prev_pop, LAG(y) OVER w AS prev_y,
         sum(r) OVER (PARTITION BY y) AS total_r
       FROM grid WINDOW w AS (PARTITION BY cheie ORDER BY y))
-    SELECT y, cheie, denumire, a::text AS aprobat, r::text AS realizat, prev_y, prev_r::text AS prev_r, note,
-      CASE WHEN a > 0 THEN round(r * 10000::numeric / a)::int END AS rata,
-      CASE WHEN total_r > 0 THEN round(r * 10000::numeric / total_r)::int END AS pondere,
-      CASE WHEN prev_r > 0 THEN round((r - prev_r) * 10000::numeric / prev_r)::int END AS variatie
+    SELECT y, cheie, denumire,
+      round(a / pop)::bigint::text AS aprobat, round(r / pop)::bigint::text AS realizat,
+      prev_y, round(prev_r / prev_pop)::bigint::text AS prev_r, note,
+      CASE WHEN a > 0 THEN round(r * 10000::numeric / a)::bigint END AS rata,
+      CASE WHEN total_r > 0 THEN round(r * 10000::numeric / total_r)::bigint END AS pondere,
+      -- (r/pop − prev_r/prev_pop) / (prev_r/prev_pop), exact; pop = 1 in lei
+      CASE WHEN prev_r > 0 THEN round((r * prev_pop - prev_r * pop) * 10000::numeric / (prev_r * pop))::bigint END AS variatie
     FROM lagged`;
 }
 
@@ -195,13 +200,16 @@ async function rows(db: Db | Tx, query: SQL): Promise<Row[]> {
   return (await db.execute<Row>(query)).rows;
 }
 
+/** Basis points fit a JS number exactly (below 2^53). */
+const bp = (x: string | null) => (x === null ? null : Number(x));
+
 const toYearValue = (r: Row): YearValue => ({
   an: r.y,
   aprobat: BigInt(r.aprobat),
   realizat: BigInt(r.realizat),
-  rataExecutie: r.rata,
-  pondere: r.pondere,
-  variatie: r.variatie,
+  rataExecutie: bp(r.rata),
+  pondere: bp(r.pondere),
+  variatie: bp(r.variatie),
   fataDeAn: r.prev_y,
   note: r.note,
 });
@@ -259,8 +267,8 @@ export async function getSummary(db: Db | Tx, year: number | null): Promise<Summ
       incasari,
       incasariPeSursa: sources.map(toKeyRow).sort(byRealizat),
       sold: incasari - plati,
-      rataExecutieCheltuieli: e?.rata ?? null,
-      rataExecutieVenituri: r?.rata ?? null,
+      rataExecutieCheltuieli: bp(e?.rata ?? null),
+      rataExecutieVenituri: bp(r?.rata ?? null),
     },
     perLocuitor: p ? { populatie: p.population, sursa: p.population_source, plati: BigInt(p.plati) } : null,
     domenii: domains.map(toKeyRow).sort(byRealizat),
@@ -306,7 +314,7 @@ export async function getSignals(db: Db | Tx, year: number | null): Promise<Sign
           platiAnterior: prev,
           plati: cur,
           diferenta: cur - prev,
-          variatie: r.nivel_v === 'nou' ? null : r.variatie,
+          variatie: r.nivel_v === 'nou' ? null : bp(r.variatie),
         };
       })
       .sort((a, b) => order[a.nivel] - order[b.nivel] || (b.diferenta > a.diferenta ? 1 : b.diferenta < a.diferenta ? -1 : 0)),
@@ -318,17 +326,20 @@ export async function getSignals(db: Db | Tx, year: number | null): Promise<Sign
         nivel: r.nivel_e as 'zero' | 'sub10',
         credite: BigInt(r.aprobat),
         plati: BigInt(r.realizat),
-        rataExecutie: r.rata ?? 0,
+        rataExecutie: bp(r.rata) ?? 0,
       }))
       .sort((a, b) => (b.credite > a.credite ? 1 : b.credite < a.credite ? -1 : 0)),
   };
 }
 
-/** Per capita is shown only when every published year has a population in locality_stats (D-008). */
+/**
+ * Per capita is possible when every published year has a population in locality_stats (D-008).
+ * With no published year there is nothing to divide: true, and the comparison is empty.
+ */
 export async function perCapitaAvailable(db: Db | Tx): Promise<boolean> {
   const result = await db.execute<{ ok: boolean }>(sql`
     WITH ${YEARS}
-    SELECT count(*) > 0 AND count(s.population) = count(*) AS ok
+    SELECT count(s.population) = count(*) AS ok
     FROM years LEFT JOIN locality_stats s ON s.year = years.y`);
   return result.rows[0]!.ok;
 }

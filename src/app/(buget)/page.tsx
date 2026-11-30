@@ -141,9 +141,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
 function Snapshot({ value, label }: { value: string; label: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-white/10 p-3">
-      <dd className="text-base font-extrabold break-words tabular-nums sm:text-lg">{value}</dd>
+    // dt before dd (HTML); flex-col-reverse keeps the value on top visually.
+    <div className="flex min-w-0 flex-col-reverse rounded-lg bg-white/10 p-3">
       <dt className="mt-0.5 text-xs text-white/80">{label}</dt>
+      <dd className="text-base font-extrabold break-words tabular-nums sm:text-lg">{value}</dd>
     </div>
   );
 }

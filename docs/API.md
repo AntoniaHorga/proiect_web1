@@ -25,6 +25,7 @@ The endpoints are public (visitor role), like the screens.
 | 400 | `{ "error": "parametru_invalid", "parametru": "an" }` | a parameter has a value not listed below |
 | 404 | `{ "error": "an_nepublicat" }` | the year has no published data |
 | 400 | `{ "error": "populatie_lipsa" }` | `unitate=per-locuitor` while a published year has no population (C-003) |
+| 500 | `{ "error": "eroare_interna" }` | an unexpected server error (for example, the database is unreachable); details go only to the server log |
 
 ## C-001 · `GET /api/sinteza?an=2025`
 
