@@ -85,7 +85,7 @@ Domain: P09, local budget explorer for Comuna Șura Mare (2022, 2024, 2025); see
 Node.js + TypeScript, Next.js (App Router) + React + Tailwind CSS v4, PostgreSQL 16 via
 `pg` + Drizzle ORM (Docker locally, Neon in production, D-015), SheetJS (`xlsx`, pinned
 CDN tarball) for parsing, bcryptjs for passwords, Vitest and Playwright for tests (D-002,
-D-006, D-007). ECharts is not installed yet. Copy `.env.example` to `.env` first.
+D-006, D-007), Apache ECharts (`echarts`, DS-002 treemap, D-002). Copy `.env.example` to `.env` first.
 
 ```bash
 npm ci                 # install

@@ -12,6 +12,9 @@
 - C-001 · GET /api/sinteza — yearly summary for DS-001 · provided
 - C-002 · GET /api/semnale — automatic signals (D-010, D-019) · provided
 - C-003 · GET /api/comparatii — year-over-year comparison by axis · provided
+- C-004 · GET /api/explorator — one level of the explorer (DS-002, Q-006) · provided
+- C-005 · GET /api/explorator/csv — CSV of the explorer's current node (Q-004, D-021) · provided
+- C-006 · GET /api/cautare — line-name search per published year (DS-003, D-021) · provided
 
 ---
 
@@ -40,6 +43,27 @@
 - **Interface:** `GET /api/comparatii?axa=domeniu|sectiune|sursa|capitol&unitate=lei|per-locuitor` (defaults `domeniu`, `lei`). 200: `{ axa, unitate, ani[], totaluri[], randuri[] }`; each row `{ cheie, denumire, ani: [{ an, aprobat, realizat, rataExecutie, variatie, fataDeAn, note[] }] }`, with `note[]` from the taxonomy mappings that matched lines of that year (D-009). `per-locuitor` divides by the population and answers 400 `{ error: "populatie_lipsa" }` when a published year has none. 400 `parametru_invalid` for a bad parameter. Full shape: `docs/API.md`.
 - **Evidence:** `src/app/api/comparatii/route.ts`, `src/db/budget-queries.ts` (`getComparison`), `tests/integration/budget-queries.test.ts`; plan approved 2026-11-30
 - **Confirmed:** 2026-11-30
+
+### C-004 · GET /api/explorator — one level of the explorer (DS-002, Q-006)
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Consumers:** `src/app/(buget)/explorator/page.tsx` (DS-002) calls `getExplorer` in `src/db/explorer-queries.ts`; outside clients use the HTTP route.
+- **Interface:** `GET /api/explorator?an=&view=functional|economic&domeniu=&cod=&titlu=&sectiune=` (all optional; `domeniu` and `cod` functional only, `cod` needs `domeniu`; `titlu` and `sectiune` economic only, `titlu` needs `cod`). 200: `{ an, aniPublicati, view, domeniu, cod, titlu, sectiune, nivel, cale[], total, totalAn, copii[], note[] }`; each child `{ cheie, cod, denumire, eticheta, culoare, aprobat, realizat, rataExecutie, pondere, ponderePlati, note[], detalii, linieUnica, subnivel }`. Amounts strings of bani, rates and shares basis points (D-019). 400 `parametru_invalid` (with `parametru`), 404 `an_nepublicat`, 404 `nivel_inexistent`. Full shape: `docs/API.md`.
+- **Evidence:** `src/app/api/explorator/route.ts`, `src/db/explorer-queries.ts`, `src/lib/budget/explorer.ts`, `tests/integration/explorer-queries.test.ts`, `tests/unit/explorer.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30
+
+### C-005 · GET /api/explorator/csv — CSV of the explorer's current node (Q-004, D-021)
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Consumers:** the "Export CSV" link of DS-002 (`src/app/(buget)/explorator/filter-bar.tsx`); users' spreadsheets.
+- **Interface:** same parameters and errors as C-004. 200 `text/csv; charset=utf-8`, attachment `buget-sura-mare-<an>-<view>-<cod>.csv`: UTF-8 with BOM, `;`, CRLF, decimal comma; header `An;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție`; one row per detail line under the node, in file order. Full description: `docs/API.md`.
+- **Evidence:** `src/app/api/explorator/csv/route.ts`, `src/lib/budget/csv.ts`, `tests/unit/csv.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30
+
+### C-006 · GET /api/cautare — line-name search per published year (DS-003, D-021)
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Consumers:** `src/app/(buget)/cautare/page.tsx` (DS-003) calls `searchLines` in `src/db/explorer-queries.ts`; outside clients use the HTTP route.
+- **Interface:** `GET /api/cautare?q=` (3–100 characters after trimming). 200: `{ q, ani: [{ an, total, rezultate: [{ tip: "cheltuieli"|"venituri", cod, denumire, aprobat, realizat, rataExecutie, explorator }] }] }`, every published year newest first, at most 50 results per year. 400 `parametru_invalid` (`q`). Full shape: `docs/API.md`.
+- **Evidence:** `src/app/api/cautare/route.ts`, `src/db/explorer-queries.ts`, `tests/integration/explorer-queries.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30
 
 ## Consumed
 

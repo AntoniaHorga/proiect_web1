@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DS-002 · Explorator de Buget (Treemap, Galerie Lightbox & Hartă) — Șura Mare</title>
+  <title>DS-002 · Explorator de Buget (Treemap, două vederi) — Șura Mare</title>
   <style>
     /* Design Tokens din docs/design/DESIGN.md */
     :root {
@@ -34,7 +34,7 @@
 
       --dual-operating: #334155;
       --dual-operating-bg: #F1F5F9;
-      --dual-investment: #0284C7;
+      --dual-investment: #0369A1;
       --dual-investment-bg: #E0F2FE;
 
       --domain-1: #2563EB;
@@ -45,8 +45,6 @@
       --domain-6: #475569;
       --domain-7: #16A34A;
 
-      --map-grid: #CBD5E1;
-      --map-road: #94A3B8;
 
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
@@ -107,8 +105,6 @@
       --dual-investment: #38BDF8;
       --dual-investment-bg: #082F49;
 
-      --map-grid: #334155;
-      --map-road: #475569;
 
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
@@ -133,8 +129,6 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .font-mono { font-family: var(--font-mono); }
 
-    body.mode-citizen .analytic-only { display: none !important; }
-    body.mode-analytic .citizen-only { display: none !important; }
 
     .icon {
       width: 16px;
@@ -300,6 +294,10 @@
       gap: 16px;
       box-shadow: var(--shadow-sm);
     }
+    /* The filter bar stays under the header while the page scrolls (top = the mock toolbar here, 0 in the app). */
+    .control-panel { position: sticky; top: var(--sticky-top, 0px); z-index: 50; box-shadow: var(--shadow-md); }
+    .compact-bar { display: none; }
+    .export-group { display: flex; gap: 8px; flex-wrap: wrap; }
     .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .filter-label { font-size: 13px; font-weight: 600; color: var(--fg-muted); }
     .segmented-control { display: flex; background: var(--bg-surface-subtle); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 2px; }
@@ -383,13 +381,64 @@
     .tree-name { font-size: 14px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
     .tree-value { font-size: 14px; font-weight: 800; margin-top: auto; }
 
-    .block-edu { grid-column: 1 / 7; grid-row: 1 / 8; background: var(--domain-4); }
-    .block-social { grid-column: 7 / 13; grid-row: 1 / 7; background: var(--domain-5); }
-    .block-apa { grid-column: 1 / 7; grid-row: 8 / 13; background: var(--domain-2); }
-    .block-admin { grid-column: 7 / 10; grid-row: 7 / 11; background: var(--domain-6); }
-    .block-iluminat { grid-column: 10 / 13; grid-row: 7 / 11; background: var(--domain-3); }
-    .block-drumuri { grid-column: 7 / 11; grid-row: 11 / 13; background: var(--domain-1); }
-    .block-agri { grid-column: 11 / 13; grid-row: 11 / 13; background: var(--domain-7); }
+    [hidden] { display: none !important; }
+
+    /* Tiles are placed by a squarified layout from the real amounts (ECharts treemap in the app, D-002). */
+    .treemap-grid { display: block; position: relative; }
+    .tree-block { position: absolute; border: none; font: inherit; text-align: left; }
+    .tree-block .tree-name { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .tree-block.small { padding: 0; }
+    .tree-block.small > * { display: none; }
+
+    /* Secțiune works only in the economic view (Q-006) */
+    .segment-btn:disabled { color: var(--fg-subtle); cursor: not-allowed; text-decoration: line-through; }
+    .filter-hint { flex-basis: 100%; font-size: 12px; color: var(--fg-subtle); }
+
+    /* Panel header in the domain colour (replaces the photo gallery; tokens only) */
+    /* Fixed height for every node; long text is cut with „…” and shown in full on hover/focus. */
+    .panel-hero { position: relative; height: 148px; border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .panel-hero .selected-code { color: inherit; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .panel-hero .selected-title, .panel-hero p { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+    .panel-hero .selected-title { color: inherit; font-size: 18px; line-height: 1.25; -webkit-line-clamp: 2; flex-shrink: 0; }
+    .panel-hero p { font-size: 13px; line-height: 1.45; -webkit-line-clamp: 2; }
+    .hero-full {
+      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20;
+      background: var(--bg-surface); color: var(--fg-default); border: 1px solid var(--border-default);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: 12px; font-size: 13px; line-height: 1.45;
+    }
+    .hero-full strong { display: block; font-size: 14px; }
+    .panel-hero:hover .hero-full, .panel-hero:focus .hero-full { display: block; }
+    .rate-neutral { background: var(--bg-surface); color: var(--fg-muted); border: 1px solid var(--border-default); }
+    .btn-drill {
+      background: var(--brand-primary-fixed); color: var(--color-white); border: none; width: 100%;
+      padding: 10px 14px; font-size: 14px; font-weight: 700; border-radius: var(--radius-md); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-drill:hover { background: var(--brand-primary-hover); }
+    .drill-hint { font-size: 12px; color: var(--fg-muted); text-align: center; }
+    .mapping-note {
+      border-left: 3px solid var(--brand-gold); background: var(--brand-gold-subtle); color: var(--fg-default);
+      border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; line-height: 1.45;
+    }
+    .mapping-note strong { color: var(--brand-gold); }
+    .treemap-note { margin-top: 12px; }
+    .treemap-foot { font-size: 12px; color: var(--fg-subtle); margin-top: 10px; }
+
+    /* Table under the treemap (accessibility: the same children, readable without the chart) */
+    .detail-card { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-xl); padding: 20px; box-shadow: var(--shadow-sm); }
+    .detail-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+    .table-wrap { overflow-x: auto; }
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .detail-table th { background: var(--bg-surface-subtle); color: var(--fg-muted); font-size: 12px; font-weight: 600; text-align: left; padding: 8px 12px; white-space: nowrap; }
+    .detail-table td { padding: 10px 12px; border-top: 1px solid var(--border-default); vertical-align: top; }
+    .detail-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+    .detail-table .code { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--fg-subtle); }
+    .detail-table a { color: var(--brand-primary); font-weight: 600; text-decoration: none; }
+    .detail-table a:hover { text-decoration: underline; }
+    .detail-table tfoot td { font-weight: 700; background: var(--bg-surface-subtle); }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+    .tag-hidden { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: var(--radius-sm); background: var(--finance-warning-bg); color: var(--finance-warning); }
+
 
     /* Panou Detalii, Galerie Foto cu Lightbox & Adnotari */
     .sidebar-panel {
@@ -407,111 +456,6 @@
     .sidebar-header { padding-bottom: 12px; border-bottom: 1px solid var(--border-default); }
     .selected-code { font-family: var(--font-mono); font-size: 12px; color: var(--brand-primary); font-weight: 700; }
     .selected-title { font-size: 18px; font-weight: 800; color: var(--fg-default); margin-top: 2px; }
-
-    /* Galerie Foto Context Local */
-    .sidebar-gallery {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-    }
-    .gallery-main-wrap {
-      position: relative;
-      height: 185px;
-      background: var(--fg-default);
-      cursor: zoom-in;
-      overflow: hidden;
-    }
-    .gallery-main-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 250ms ease;
-    }
-    .gallery-main-wrap:hover .gallery-main-img { transform: scale(1.03); }
-    .btn-zoom-photo {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(4px);
-      color: var(--color-white);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      border-radius: var(--radius-full);
-      padding: 4px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      z-index: 2;
-    }
-    .btn-zoom-photo:hover { background: var(--brand-primary-fixed); border-color: var(--brand-gold-fixed); }
-    .gallery-caption {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.88) 100%);
-      color: var(--color-white);
-      padding: 20px 12px 8px 12px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .gallery-thumbs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      padding: 8px;
-    }
-    .gallery-thumb {
-      width: 100%;
-      height: 50px;
-      border-radius: var(--radius-sm);
-      border: 2px solid transparent;
-      padding: 0;
-      cursor: pointer;
-      overflow: hidden;
-      opacity: 0.72;
-      transition: all 150ms ease;
-    }
-    .gallery-thumb.active, .gallery-thumb:hover { opacity: 1; border-color: var(--brand-primary-fixed); }
-    .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    /* Card Ilustrativ SVG Minimalist (pentru Asistenta Sociala & Sanatate) */
-    .svg-illustration-card {
-      background: linear-gradient(135deg, rgba(225, 29, 72, 0.08) 0%, rgba(15, 59, 157, 0.06) 100%);
-      border: 1px solid rgba(225, 29, 72, 0.25);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .svg-illus-top { display: flex; align-items: center; gap: 14px; }
-    .svg-illus-icon-box {
-      width: 56px;
-      height: 56px;
-      border-radius: 14px;
-      background: rgba(225, 29, 72, 0.14);
-      color: var(--finance-critical);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .svg-illus-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .svg-illus-pill {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-full);
-      padding: 3px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--fg-default);
-    }
 
     /* Stat Card Linia Selectata */
     .data-summary-box {
@@ -581,173 +525,6 @@
     }
     .form-hint { font-size: 11px; color: var(--fg-subtle); }
 
-    /* Harta Investitiilor (exclusiv in 02-explorator.html#harta) */
-    .map-section {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-xl);
-      padding: 24px;
-      box-shadow: var(--shadow-sm);
-    }
-    .map-section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-default);
-    }
-    .map-grid { display: grid; grid-template-columns: 1.48fr 1fr; gap: 20px; align-items: stretch; }
-    .map-canvas-wrap {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .owid-map-svg { width: 100%; height: auto; display: block; }
-    .map-pin-group { cursor: pointer; }
-    .map-pin-group .pin-halo { opacity: 0; }
-    .map-pin-group.active .pin-halo { opacity: 1; animation: pinPulse 2s infinite; }
-    @keyframes pinPulse {
-      0%, 100% { transform: scale(1); opacity: 0.45; }
-      50% { transform: scale(1.22); opacity: 0.12; }
-    }
-    .pin-detail-card {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .pin-photo-wrap { position: relative; height: 210px; background: var(--fg-default); cursor: zoom-in; }
-    .pin-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .pin-photo-overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.1) 40%, rgba(15, 23, 42, 0.85) 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 14px 16px;
-      color: var(--color-white);
-    }
-    .pin-card-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-    .pin-finance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .pin-finance-box { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 10px 12px; }
-    .map-quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .map-quick-pill {
-      border: 1px solid var(--border-default);
-      background: var(--bg-surface);
-      color: var(--fg-default);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: var(--radius-full);
-      cursor: pointer;
-    }
-    .map-quick-pill.active { background: var(--brand-primary-fixed); color: var(--color-white); border-color: var(--brand-primary-fixed); }
-
-    /* Modal Lightbox Interactiv */
-    .lightbox-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      background: rgba(8, 15, 34, 0.90);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-    .lightbox-backdrop.open { display: flex; }
-    .lightbox-dialog {
-      position: relative;
-      max-width: 1040px;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
-    .lightbox-topbar {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: var(--color-white);
-    }
-    .lightbox-counter {
-      background: rgba(255, 255, 255, 0.14);
-      padding: 4px 12px;
-      border-radius: var(--radius-full);
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .lightbox-close {
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--color-white);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: var(--radius-full);
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .lightbox-close:hover { background: var(--finance-critical); border-color: var(--finance-critical); }
-    .lightbox-stage {
-      position: relative;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .lightbox-img {
-      max-width: 100%;
-      max-height: 74vh;
-      border-radius: var(--radius-lg);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-      object-fit: contain;
-    }
-    .lightbox-nav {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      color: var(--color-white);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      font-weight: 700;
-      transition: background 150ms ease;
-    }
-    .lightbox-nav:hover { background: var(--brand-primary-fixed); border-color: var(--brand-gold-fixed); }
-    .lightbox-nav.prev { left: 12px; }
-    .lightbox-nav.next { right: 12px; }
-    .lightbox-caption-bar {
-      color: var(--fg-default);
-      font-size: 14px;
-      font-weight: 600;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.08);
-      padding: 8px 18px;
-      border-radius: var(--radius-full);
-    }
-
     /* States */
     .state-view { display: none; }
     .state-view.active { display: block; }
@@ -763,26 +540,61 @@
       .header-content { flex-wrap: wrap; padding: 10px 0; }
       .nav-link.active::after { bottom: -6px; }
       .explorer-layout { grid-template-columns: 1fr; }
-      .map-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 700px) {
-      .treemap-grid { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; }
-      .block-edu, .block-social, .block-apa, .block-admin, .block-iluminat, .block-drumuri, .block-agri {
-        grid-column: auto;
-        grid-row: auto;
-        min-height: 92px;
-      }
+      .treemap-card { min-height: 0; }
+      .treemap-grid { height: auto; display: flex; flex-direction: column; gap: 4px; }
+      .tree-block { position: static; width: auto !important; height: auto !important; min-height: 92px; }
+      .tree-block.small { padding: 12px; }
+      .tree-block.small > * { display: block; }
       .nav-links { flex-wrap: wrap; }
+      .container-wide { padding: 16px 16px 48px 16px; }
+      /* 360 px: one compact row; each pick shows its current value and opens a short menu. */
+      .control-panel { padding: 8px; gap: 6px; flex-wrap: nowrap; border-radius: var(--radius-lg); }
+      .control-panel > .filter-group, .control-panel > .export-group { display: none; }
+      .compact-bar { display: flex; gap: 6px; width: 100%; align-items: stretch; }
+      .compact-pick { position: relative; flex: 1 1 0; min-width: 0; }
+      .compact-pick.year { flex: 0 0 60px; }
+      .compact-pick summary {
+        list-style: none; display: flex; flex-direction: column; justify-content: center; min-height: 44px;
+        padding: 4px 8px; border: 1px solid var(--border-default); border-radius: var(--radius-md);
+        background: var(--bg-surface-subtle); cursor: pointer;
+      }
+      .compact-pick summary::-webkit-details-marker { display: none; }
+      .compact-pick[open] summary { border-color: var(--brand-primary); }
+      .pick-label { font-size: 10px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--fg-subtle); }
+      .pick-value { font-size: 12px; font-weight: 700; color: var(--fg-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pick-label::after { content: ' ▾'; }
+      .compact-pick summary { padding: 4px 6px; }
+      .pick-menu {
+        position: absolute; top: calc(100% + 4px); left: 0; min-width: 168px; z-index: 60; display: flex; flex-direction: column;
+        background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: 4px;
+      }
+      .compact-pick.end .pick-menu { left: auto; right: 0; }
+      .pick-menu button { text-align: left; padding: 10px 12px; border: none; background: transparent; font: inherit; font-size: 14px; color: var(--fg-default); border-radius: var(--radius-sm); cursor: pointer; }
+      .pick-menu button[aria-current="true"] { background: var(--brand-primary); color: var(--bg-surface); font-weight: 700; }
+      .pick-hint { font-size: 12px; color: var(--fg-subtle); padding: 8px 12px; max-width: 220px; }
+      .compact-csv {
+        flex: 0 0 40px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+        border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg-default);
+      }
+      .detail-table thead { display: none; }
+      .detail-table, .detail-table tbody, .detail-table tfoot, .detail-table tr, .detail-table td { display: block; width: 100%; }
+      .detail-table tr { border-top: 1px solid var(--border-default); padding: 8px 0; }
+      .detail-table td { border: none; padding: 2px 0; display: flex; justify-content: space-between; gap: 8px; text-align: left; }
+      .detail-table td::before { content: attr(data-label); color: var(--fg-subtle); font-size: 12px; }
+      .detail-table td.name { display: block; }
+      .detail-table td.name::before { content: none; }
     }
   </style>
 </head>
-<body class="mode-citizen">
+<body>
 
   <!-- Mockup Toolbar -->
   <div class="mock-toolbar">
     <div class="mock-toolbar-left">
-      <span class="badge-mock">DS-002 · APPROVED</span>
-      <strong>02-explorator.html</strong> — Explorator de Buget (<code>/explorator</code>)
+      <span class="badge-mock">DS-002 · DRAFT</span>
+      <strong>02-explorator.html</strong> — Explorator de Buget (<code>/explorator</code>) · Q-006: două vederi, starea în URL · Bara de filtre sticky; schimbările păstrează poziția paginii · Adnotări: ciclul următor (nu intră în build-ul curent)
     </div>
     <div class="mock-toolbar-right">
       <span>Stare:</span>
@@ -820,10 +632,6 @@
       </nav>
 
       <div class="header-actions">
-        <div class="pill-switch" role="group" aria-label="Mod vizualizare">
-          <button class="pill-btn mode-active" data-view-mode="citizen" onclick="setViewMode('citizen')">Mod Cetățean</button>
-          <button class="pill-btn" data-view-mode="analytic" onclick="setViewMode('analytic')">Mod Analitic</button>
-        </div>
         <div class="pill-switch" role="group" aria-label="Selectare an bugetar">
           <button class="pill-btn" data-year="2022" onclick="selectYear('2022')">2022</button>
           <button class="pill-btn" data-year="2024" onclick="selectYear('2024')">2024</button>
@@ -841,17 +649,11 @@
   <main id="state-normal" class="state-view active">
     <div class="container-wide">
 
-      <div class="breadcrumb-bar">
-        <span>Navigare:</span>
-        <span class="breadcrumb-item">Buget Total 2025</span>
-        <span class="breadcrumb-sep">/</span>
-        <span class="breadcrumb-item">Cheltuieli Efective</span>
-        <span class="breadcrumb-sep">/</span>
-        <span style="font-weight: 700; color: var(--fg-default);" id="breadcrumb-current">Educație și Cultură (Nivel 1)</span>
-      </div>
+      <nav class="breadcrumb-bar" aria-label="Nivel curent" id="breadcrumb"></nav>
 
       <!-- Bara de Filtre & Export -->
-      <div class="control-panel">
+      <div class="control-panel" id="control-panel">
+        <div class="compact-bar" id="compact-bar" aria-label="Selecție"></div>
         <div class="filter-group">
           <span class="filter-label">An:</span>
           <div class="segmented-control">
@@ -862,30 +664,27 @@
         </div>
 
         <div class="filter-group">
-          <span class="filter-label">Tip:</span>
+          <span class="filter-label">Vedere:</span>
           <div class="segmented-control">
-            <button class="segment-btn active" onclick="setSegmentActive(this)">Cheltuieli</button>
-            <button class="segment-btn" onclick="setSegmentActive(this)">Venituri</button>
+            <button class="segment-btn" data-view="functional" onclick="setView('functional')">Funcțională</button>
+            <button class="segment-btn" data-view="economic" onclick="setView('economic')">Economică</button>
           </div>
         </div>
 
         <div class="filter-group">
           <span class="filter-label">Secțiune:</span>
           <div class="segmented-control">
-            <button class="segment-btn active" onclick="setSegmentActive(this)">Toate (100%)</button>
-            <button class="segment-btn" onclick="setSegmentActive(this)">Investiții (Dezvoltare)</button>
-            <button class="segment-btn" onclick="setSegmentActive(this)">Funcționare (Curent)</button>
+            <button class="segment-btn" data-sec="" onclick="setSection('')">Toate (100%)</button>
+            <button class="segment-btn" data-sec="investitii" onclick="setSection('investitii')">Investiții</button>
+            <button class="segment-btn" data-sec="functionare" onclick="setSection('functionare')">Funcționare</button>
           </div>
+          <span class="filter-hint" id="section-hint"></span>
         </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn-export" onclick=\"showToast('Export CSV generat: executie_buget_sura_mare_2025.csv')\">
+        <div class="export-group">
+          <button class="btn-export" onclick="exportCsv()">
             <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Export CSV
-          </button>
-          <button class="btn-export analytic-only" onclick=\"showToast('Export JSON complet generat!')\">
-            <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            Export JSON
           </button>
         </div>
       </div>
@@ -899,104 +698,55 @@
             <div>
               <h1 class="treemap-title">
                 <svg class="icon" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-                Hartă Ierarhică a Cheltuielilor (Treemap 2025)
+                <span id="treemap-title">Hartă Ierarhică a Cheltuielilor (Treemap 2025)</span>
               </h1>
-              <p class="treemap-meta">Suprafața fiecărui dreptunghi reflectă proporția din plățile efectuate (Total: 21.940.279 lei)</p>
-            </div>
-            <a href="#harta" style="font-size: 12px; background: var(--bg-surface-subtle); padding: 5px 12px; border-radius: var(--radius-full); color: var(--brand-primary); border: 1px solid var(--border-default); text-decoration: none; font-weight: 700;">
-              Sari la Harta Teritorială ↓
-            </a>
-          </div>
-
-          <div class="treemap-grid">
-            <div class="tree-block block-edu selected" data-domain="educatie" onclick="selectDomain('educatie', this)">
-              <span class="tree-tag analytic-only">CAP. 65.02 / 67.02</span>
-              <span class="tree-tag citizen-only">Domeniu 1 · Școli &amp; Cultură</span>
-              <div class="tree-name">Educație și Cultură</div>
-              <div class="tree-value tabular-nums">6.990.775 lei <span style="font-size: 11px; opacity: 0.85;">(31,9%)</span></div>
-            </div>
-
-            <div class="tree-block block-social" data-domain="social" onclick="selectDomain('social', this)">
-              <span class="tree-tag analytic-only">CAP. 68.02 / 66.02</span>
-              <span class="tree-tag citizen-only">Domeniu 2 · Sprijin Social</span>
-              <div class="tree-name">Asistență Socială &amp; Sănătate</div>
-              <div class="tree-value tabular-nums">5.037.989 lei <span style="font-size: 11px; opacity: 0.85;">(23,0%)</span></div>
-            </div>
-
-            <div class="tree-block block-apa" data-domain="apa" onclick="selectDomain('apa', this)">
-              <span class="tree-tag analytic-only">CAP. 70.02.05 / 74.02</span>
-              <span class="tree-tag citizen-only">Domeniu 3 · Utilități</span>
-              <div class="tree-name">Apă, Canalizare și Mediu</div>
-              <div class="tree-value tabular-nums">4.815.990 lei <span style="font-size: 11px; opacity: 0.85;">(21,9%)</span></div>
-            </div>
-
-            <div class="tree-block block-admin" data-domain="administratie" onclick="selectDomain('administratie', this)">
-              <span class="tree-tag analytic-only">CAP. 51.02 / 61.02</span>
-              <span class="tree-tag citizen-only">Primărie &amp; Ordine</span>
-              <div class="tree-name">Administrație &amp; Ordine</div>
-              <div class="tree-value tabular-nums">3.899.865 lei</div>
-            </div>
-
-            <div class="tree-block block-iluminat" data-domain="iluminat" onclick="selectDomain('iluminat', this)">
-              <span class="tree-tag analytic-only">CAP. 70.02</span>
-              <span class="tree-tag citizen-only">Parc &amp; Iluminat LED</span>
-              <div class="tree-name">Iluminat &amp; Dezvoltare</div>
-              <div class="tree-value tabular-nums">3.097.047 lei</div>
-            </div>
-
-            <div class="tree-block block-drumuri" data-domain="drumuri" onclick="selectDomain('drumuri', this)">
-              <span class="tree-tag analytic-only">CAP. 84.02</span>
-              <span class="tree-tag citizen-only">Străzi &amp; Bus</span>
-              <div class="tree-name">Drumuri &amp; Poduri</div>
-              <div class="tree-value tabular-nums">1.384.807 lei</div>
-            </div>
-
-            <div class="tree-block block-agri" data-domain="agricultura" onclick="selectDomain('agricultura', this)">
-              <span class="tree-tag analytic-only">CAP. 83.02</span>
-              <span class="tree-tag citizen-only">Agri</span>
-              <div class="tree-name">Agricultură</div>
-              <div class="tree-value tabular-nums">127.783 lei</div>
+              <p class="treemap-meta" id="treemap-meta"></p>
             </div>
           </div>
+
+          <div class="treemap-grid" id="treemap" role="group" aria-label="Treemap"></div>
+          <p class="treemap-foot" id="treemap-foot"></p>
+          <p class="mapping-note treemap-note" id="treemap-note" hidden></p>
         </section>
 
-        <!-- Panou Lateral: Detalii Linie, Galerie cu Lightbox / Card SVG & Adnotari -->
-        <aside class="sidebar-panel">
-          <div class="sidebar-header">
-            <span class="selected-code analytic-only" id="panel-code">CAP. 65.02 / 67.02</span>
-            <h2 class="selected-title" id="panel-title">Educație și Cultură</h2>
-            <p style="font-size: 12px; color: var(--fg-muted); margin-top: 4px;" id="panel-desc">
-              Învățământ gimnazial, școli Șura Mare &amp; Hamba, activități sportive, cămin cultural și evenimente comunitare.
-            </p>
+        <!-- Panou Lateral: Detalii & Adnotări -->
+        <aside class="sidebar-panel" aria-live="polite">
+          <div class="panel-hero" id="panel-hero" tabindex="0">
+            <span class="selected-code" id="panel-code"></span>
+            <h2 class="selected-title" id="panel-title"></h2>
+            <p id="panel-desc"></p>
+            <div class="hero-full" id="panel-full" aria-hidden="true"></div>
           </div>
-
-          <!-- Container dinamic: Galerie Foto SAU Card Ilustrativ SVG Minimalist -->
-          <div id="sidebar-media-container"></div>
 
           <!-- Sinteza Liniei Selectate -->
           <div class="data-summary-box">
             <div class="summary-row">
-              <span style="color: var(--fg-muted);">Plăți efectuate (2025):</span>
-              <strong class="tabular-nums" id="panel-plati">6.990.775 lei</strong>
+              <span style="color: var(--fg-muted);" id="panel-plati-label">Plăți efectuate (2025):</span>
+              <strong class="tabular-nums" id="panel-plati"></strong>
             </div>
             <div class="summary-row">
               <span style="color: var(--fg-muted);">Pondere în plăți totale:</span>
-              <span class="tabular-nums" id="panel-pondere" style="font-weight: 700;">31,9%</span>
+              <span class="tabular-nums" id="panel-pondere" style="font-weight: 700;"></span>
             </div>
             <div class="summary-row">
               <span style="color: var(--fg-muted);">Buget aprobat definitiv:</span>
-              <span class="tabular-nums" id="panel-prevazut">8.747.770 lei</span>
+              <span class="tabular-nums" id="panel-prevazut"></span>
             </div>
             <div class="summary-row">
               <span style="color: var(--fg-muted);">Rată de execuție:</span>
-              <span class="rate-badge rate-good tabular-nums" id="panel-rata">
-                <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                79,9%
-              </span>
+              <span class="rate-badge tabular-nums" id="panel-rata"></span>
             </div>
           </div>
 
-          <!-- Modul Adnotări Cetățenești -->
+          <p class="mapping-note" id="panel-note" hidden></p>
+
+          <button class="btn-drill" id="btn-drill" onclick="drillSelected()">
+            Vezi detaliile
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <p class="drill-hint" id="drill-hint" hidden></p>
+
+          <!-- Modul Adnotări Cetățenești (ciclul următor) -->
           <div class="annotations-section">
             <div class="annotations-title">
               <span style="display: flex; align-items: center; gap: 6px;">
@@ -1008,7 +758,7 @@
 
             <div class="comment-card">
               <div class="comment-header">
-                <span class="comment-author">Elena Popescu (Jurnalist)</span>
+                <span class="comment-author">Elena Popescu</span>
                 <span class="tabular-nums">17 Nov 2026</span>
               </div>
               <p class="comment-text">
@@ -1018,11 +768,11 @@
 
             <div class="comment-card">
               <div class="comment-header">
-                <span class="comment-author">Dan M. (Cetățean Hamba)</span>
+                <span class="comment-author">Dan M.</span>
                 <span class="tabular-nums">12 Oct 2026</span>
               </div>
               <p class="comment-text">
-                Rata de execuție de 79,9% pe școli este un semnal foarte bun comparativ cu drumurile.
+                Rata de execuție de 80,2% pe educație este un semnal foarte bun comparativ cu drumurile.
               </p>
             </div>
 
@@ -1031,7 +781,7 @@
               <textarea class="annotation-input" placeholder="Scrie o întrebare sau un comentariu referitor la sumele din acest capitol..."></textarea>
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span class="form-hint">Apare public după moderare</span>
-                <button class="btn-submit" onclick=\"showToast('Adnotarea a fost trimisă în coada de moderare a administratorului!')\">
+                <button class="btn-submit" onclick="showToast('Adnotarea a fost trimisă în coada de moderare a administratorului!')">
                   <svg class="icon" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                   Trimite
                 </button>
@@ -1042,208 +792,27 @@
 
       </div>
 
-      <!-- HARTA TERITORIALĂ A INVESTIȚIILOR (#harta) — EXCLUSIV ÎN EXPLORATOR -->
-      <section class="map-section" id="harta">
-        <div class="map-section-header">
-          <div>
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--brand-primary); margin-bottom: 4px;">
-              HARTĂ TERITORIALĂ INTERACTIVĂ · COMUNA ȘURA MARE &amp; SATUL HAMBA
-            </div>
-            <h2 style="font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-              <svg class="icon icon-lg" viewBox="0 0 24 24" style="color: var(--brand-primary);"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              Harta Investițiilor în Comuna Șura Mare (Șura Mare &amp; Hamba)
-            </h2>
-          </div>
-          <span style="font-size: 13px; color: var(--fg-muted);">Click pe orice obiectiv pentru sincronizare cu Treemap și galerie Lightbox</span>
-        </div>
-
-        <div class="map-grid">
-          <div class="map-canvas-wrap">
-            <!-- SVG cu etichete complet degajate, zero suprapuneri -->
-            <svg class="owid-map-svg" viewBox="0 0 760 440" role="img" aria-label="Harta interactivă Comuna Șura Mare și Satul Hamba">
-              <defs>
-                <linearGradient id="uatGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="var(--brand-primary-fixed)" stop-opacity="0.15"/>
-                  <stop offset="100%" stop-color="var(--dual-investment)" stop-opacity="0.06"/>
-                </linearGradient>
-                <pattern id="contourPattern2" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--map-grid)" stroke-width="0.6" opacity="0.45"/>
-                </pattern>
-                <filter id="pinShadow2" x="-30%" y="-30%" width="160%" height="160%">
-                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="var(--fg-default)" flood-opacity="0.28"/>
-                </filter>
-              </defs>
-
-              <rect x="0" y="0" width="760" height="440" rx="10" fill="url(#contourPattern2)"/>
-
-              <!-- Curbe de relief -->
-              <path d="M510,40 Q600,65 690,140" fill="none" stroke="var(--map-grid)" stroke-width="1.2" stroke-dasharray="4 4"/>
-              <path d="M535,75 Q620,100 700,175" fill="none" stroke="var(--map-grid)" stroke-width="1" stroke-dasharray="4 4"/>
-              <text x="615" y="54" fill="var(--fg-subtle)" font-size="10" font-style="italic">Dealurile Târnavelor</text>
-
-              <!-- Contur UAT Comuna Sura Mare -->
-              <path d="M90,82 L270,38 L470,54 L645,112 L685,248 L595,368 L415,392 L215,372 L95,275 L65,165 Z"
-                    fill="url(#uatGrad2)" stroke="#0F3B9D" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M108,96 L272,54 L462,70 L628,125 L664,244 L582,352 L412,374 L224,355 L112,268 L84,170 Z"
-                    fill="none" stroke="#0F3B9D" stroke-width="1" stroke-dasharray="6 4" opacity="0.4"/>
-
-              <!-- Curs de apa local -->
-              <path d="M145,70 C175,135 200,190 245,250 C285,305 255,355 235,402"
-                    fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
-
-              <!-- Axa DN14 (Medias - Sura Mare - Sibiu) -->
-              <path d="M210,12 L245,132 L268,242 L286,352 L298,425" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
-              <path d="M210,12 L245,132 L268,242 L286,352 L298,425" fill="none" stroke="#0F3B9D" stroke-width="4.5" stroke-linecap="round"/>
-              <path d="M210,12 L245,132 L268,242 L286,352 L298,425" fill="none" stroke="#DFD400" stroke-width="1.3" stroke-dasharray="8 6"/>
-
-              <!-- Indicatoare DN14 complet degajate -->
-              <g transform="translate(172, 16)">
-                <rect x="0" y="0" width="84" height="20" rx="4" fill="#0F3B9D"/>
-                <text x="42" y="13.5" text-anchor="middle" fill="#DFD400" font-size="10" font-weight="800">↑ DN14 Mediaș</text>
-              </g>
-              <g transform="translate(256, 404)">
-                <rect x="0" y="0" width="86" height="22" rx="4" fill="#0F3B9D"/>
-                <text x="43" y="14.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800">DN14 Sibiu ↓</text>
-              </g>
-
-              <!-- Drum Comunal spre Satul Hamba -->
-              <path d="M266,216 C355,214 435,198 515,176 C540,170 562,168 585,172" fill="none" stroke="var(--map-road)" stroke-width="4" stroke-linecap="round"/>
-              <path d="M266,216 C355,214 435,198 515,176 C540,170 562,168 585,172" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="5 4"/>
-              <text x="415" y="188" text-anchor="middle" fill="var(--fg-muted)" font-size="10.5" font-weight="600">DC 54 spre Hamba</text>
-
-              <!-- Vatra localitatii Comuna Sura Mare -->
-              <path d="M168,154 C215,136 284,146 296,196 C306,240 278,288 225,292 C174,295 142,240 150,190 Z"
-                    fill="#0F3B9D" fill-opacity="0.14" stroke="#0F3B9D" stroke-width="1.5"/>
-              <text x="190" y="316" text-anchor="middle" fill="var(--fg-default)" font-size="13.5" font-weight="800">Comuna Șura Mare</text>
-              <text x="190" y="331" text-anchor="middle" fill="var(--fg-muted)" font-size="10">Reședință UAT · ~3.750 loc.</text>
-
-              <!-- Vatra Satului Hamba -->
-              <path d="M518,136 C560,120 622,132 634,172 C644,212 610,242 560,238 C515,235 498,186 508,154 Z"
-                    fill="#0284C7" fill-opacity="0.16" stroke="#0284C7" stroke-width="1.5"/>
-              <text x="572" y="258" text-anchor="middle" fill="var(--fg-default)" font-size="13.5" font-weight="800">Satul Hamba</text>
-              <text x="572" y="273" text-anchor="middle" fill="var(--fg-muted)" font-size="10">Sat aparținător · ~1.490 loc.</text>
-
-              <!-- PIN 1: Scoala Gimnaziala (eticheta plasata la STANGA, fara suprapunere) -->
-              <g class="map-pin-group active" id="exp-pin-1" transform="translate(205, 174)" onclick="selectExplorerMapPin(1)">
-                <circle class="pin-halo" cx="0" cy="0" r="24" fill="#7C3AED"/>
-                <circle cx="0" cy="0" r="15" fill="#7C3AED" stroke="#FFFFFF" stroke-width="2.5" filter="url(#pinShadow2)"/>
-                <text x="0" y="4.5" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">1</text>
-                <g transform="translate(-172, -11)">
-                  <rect x="0" y="0" width="152" height="22" rx="5" fill="#0F172A" opacity="0.92"/>
-                  <text x="76" y="14.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Școala Gimnazială · 6,99M</text>
-                </g>
-              </g>
-
-              <!-- PIN 2: Parc Hamba (eticheta plasata DEASUPRA, departe de "Satul Hamba") -->
-              <g class="map-pin-group" id="exp-pin-2" transform="translate(572, 168)" onclick="selectExplorerMapPin(2)">
-                <circle class="pin-halo" cx="0" cy="0" r="24" fill="#D97706"/>
-                <circle cx="0" cy="0" r="15" fill="#D97706" stroke="#FFFFFF" stroke-width="2.5" filter="url(#pinShadow2)"/>
-                <text x="0" y="4.5" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">2</text>
-                <g transform="translate(-70, -45)">
-                  <rect x="0" y="0" width="140" height="22" rx="5" fill="#0F172A" opacity="0.92"/>
-                  <text x="70" y="14.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Parc Hamba · 3,10M</text>
-                </g>
-              </g>
-
-              <!-- PIN 3: Drumuri & Transport (eticheta la DREAPTA, "Comuna Sura Mare" e la STANGA) -->
-              <g class="map-pin-group" id="exp-pin-3" transform="translate(280, 316)" onclick="selectExplorerMapPin(3)">
-                <circle class="pin-halo" cx="0" cy="0" r="24" fill="#2563EB"/>
-                <circle cx="0" cy="0" r="15" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5" filter="url(#pinShadow2)"/>
-                <text x="0" y="4.5" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">3</text>
-                <g transform="translate(22, -11)">
-                  <rect x="0" y="0" width="170" height="22" rx="5" fill="#B91C1C"/>
-                  <text x="85" y="14.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Drumuri &amp; Bus · +367% alocat</text>
-                </g>
-              </g>
-
-              <!-- PIN 4: Sediul Primariei (eticheta la DREAPTA, intre Sura Mare si DC54) -->
-              <g class="map-pin-group" id="exp-pin-4" transform="translate(262, 224)" onclick="selectExplorerMapPin(4)">
-                <circle class="pin-halo" cx="0" cy="0" r="24" fill="#475569"/>
-                <circle cx="0" cy="0" r="15" fill="#0F3B9D" stroke="#DFD400" stroke-width="2.5" filter="url(#pinShadow2)"/>
-                <text x="0" y="4.5" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">4</text>
-                <g transform="translate(22, -11)">
-                  <rect x="0" y="0" width="136" height="22" rx="5" fill="#0F172A" opacity="0.92"/>
-                  <text x="68" y="14.5" text-anchor="middle" fill="#DFD400" font-size="10.5" font-weight="700">Primăria · 3,90M lei</text>
-                </g>
-              </g>
-
-              <!-- Busola -->
-              <g transform="translate(715, 392)">
-                <circle cx="0" cy="0" r="18" fill="var(--bg-surface)" stroke="var(--border-default)" stroke-width="1"/>
-                <polygon points="0,-12 4,2 0,-1 -4,2" fill="#0F3B9D"/>
-                <text x="0" y="13" text-anchor="middle" fill="var(--fg-muted)" font-size="9" font-weight="700">N</text>
-              </g>
-            </svg>
-
-            <div class="map-quick-pills">
-              <button class="map-quick-pill active" id="exp-pill-1" onclick="selectExplorerMapPin(1)">1. Școala Gimnazială</button>
-              <button class="map-quick-pill" id="exp-pill-2" onclick="selectExplorerMapPin(2)">2. Parc Hamba</button>
-              <button class="map-quick-pill" id="exp-pill-3" onclick="selectExplorerMapPin(3)">3. Drumuri &amp; Transport</button>
-              <button class="map-quick-pill" id="exp-pill-4" onclick="selectExplorerMapPin(4)">4. Sediul Primăriei</button>
-            </div>
-          </div>
-
-          <article class="pin-detail-card">
-            <div class="pin-photo-wrap" onclick="openLightboxForCurrentDomain()">
-              <img src="../assets/scoala3.jpeg" alt="Obiectiv local Comuna Șura Mare" class="pin-photo" id="exp-pin-img">
-              <button type="button" class="btn-zoom-photo" onclick="event.stopPropagation(); openLightboxForCurrentDomain();">
-                <svg class="icon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                Mărește poza
-              </button>
-              <div class="pin-photo-overlay">
-                <span style="font-size: 11px; color: var(--brand-gold-fixed); font-weight: 700;" id="exp-pin-loc">Comuna Șura Mare</span>
-                <h3 style="font-size: 17px; font-weight: 800;" id="exp-pin-title">Școala Gimnazială &amp; Grădinița Șura Mare</h3>
-              </div>
-            </div>
-            <div class="pin-card-body">
-              <p style="font-size: 13px; color: var(--fg-muted);" id="exp-pin-desc">
-                Finanțare pentru învățământul preșcolar și gimnazial din Șura Mare și Hamba, dotări școlare și activități culturale.
-              </p>
-              <div class="pin-finance-grid">
-                <div class="pin-finance-box">
-                  <div style="font-size: 11px; color: var(--fg-muted); font-weight: 600;">Plătit efectiv</div>
-                  <div style="font-size: 16px; font-weight: 800;" class="tabular-nums" id="exp-pin-paid">6.990.775 lei</div>
-                </div>
-                <div class="pin-finance-box">
-                  <div style="font-size: 11px; color: var(--fg-muted); font-weight: 600;">Alocat definitiv</div>
-                  <div style="font-size: 16px; font-weight: 800; color: var(--fg-muted);" class="tabular-nums" id="exp-pin-alloc">8.747.770 lei</div>
-                </div>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-                <span style="color: var(--fg-muted); font-weight: 600;">Execuție bugetară:</span>
-                <span class="rate-badge rate-good tabular-nums" id="exp-pin-rate">79,9% Executat</span>
-              </div>
-            </div>
-          </article>
+      <!-- Tabelul de sub treemap (accesibilitate) -->
+      <section class="detail-card" aria-labelledby="detail-title">
+        <h2 id="detail-title"></h2>
+        <div class="table-wrap">
+          <table class="detail-table">
+            <thead>
+              <tr><th id="detail-col">Denumire</th><th class="r">Buget aprobat definitiv</th><th class="r">Plăți efectuate</th><th class="r">Rată de execuție</th><th class="r">Pondere în nivel</th></tr>
+            </thead>
+            <tbody id="detail-rows"></tbody>
+            <tfoot id="detail-foot"></tfoot>
+          </table>
         </div>
       </section>
 
     </div>
   </main>
 
-  <!-- MODAL LIGHTBOX INTERACTIV -->
-  <div class="lightbox-backdrop" id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Galerie foto mărită" onclick="if(event.target===this) closeLightbox()">
-    <div class="lightbox-dialog">
-      <div class="lightbox-topbar">
-        <span class="lightbox-counter tabular-nums" id="lightbox-counter">1 / 8</span>
-        <button type="button" class="lightbox-close" onclick="closeLightbox()">
-          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          Închide (Esc)
-        </button>
-      </div>
-      <div class="lightbox-stage">
-        <button type="button" class="lightbox-nav prev" onclick="stepLightbox(-1)" aria-label="Fotografia anterioară">←</button>
-        <img src="" alt="" class="lightbox-img" id="lightbox-img">
-        <button type="button" class="lightbox-nav next" onclick="stepLightbox(1)" aria-label="Fotografia următoare">→</button>
-      </div>
-      <div class="lightbox-caption-bar" id="lightbox-caption"></div>
-    </div>
-  </div>
-
   <!-- STAREA LOADING -->
   <main id="state-loading" class="state-view">
     <div class="container-wide">
-      <div class="skeleton" style="width: 300px; height: 24px; margin-bottom: 20px;"></div>
+      <div class="skeleton" style="width: 300px; max-width: 100%; height: 24px; margin-bottom: 20px;"></div>
       <div class="skeleton" style="width: 100%; height: 64px; margin-bottom: 20px;"></div>
       <div class="explorer-layout">
         <div class="treemap-card"><div class="skeleton" style="height: 540px;"></div></div>
@@ -1289,7 +858,7 @@
         'padding:12px 20px;border-radius:var(--radius-lg,8px)',
         'font-size:14px;font-weight:600;max-width:380px',
         'box-shadow:var(--shadow-lg);transition:opacity 300ms ease',
-        'font-family:var(--font-sans)'
+        'font-family:var(--font-sans);white-space:pre-wrap'
       ].join(';');
       t.style.background = type === 'success' ? 'var(--finance-positive)'
                          : type === 'warn'    ? 'var(--finance-warning)'
@@ -1300,293 +869,364 @@
       setTimeout(function() {
         t.style.opacity = '0';
         setTimeout(function() { if (t.parentNode) t.remove(); }, 350);
-      }, 3200);
+      }, 4200);
     }
 
-    const domainData = {
-      educatie: {
-        name: 'Educație și Cultură',
-        code: 'CAP. 65.02 / 67.02',
-        plati: '6.990.775 lei',
-        pondere: '31,9%',
-        prevazut: '8.747.770 lei',
-        rata: '79,9%',
-        rateClass: 'rate-good',
-        desc: 'Învățământ gimnazial, școli Șura Mare & Hamba, activități sportive, cămin cultural și evenimente comunitare.',
-        photos: [
-          { src: '../assets/scoala3.jpeg', caption: 'Școala Gimnazială Șura Mare · Corp nou & dotări educaționale' },
-          { src: '../assets/scoala.jpg', caption: 'Clădirea unității de învățământ Șura Mare' },
-          { src: '../assets/scoala2.jpg', caption: 'Curtea și infrastructura școlară din comună' },
-          { src: '../assets/cultura.jpg', caption: 'Viața culturală și activități la Căminul Cultural' },
-          { src: '../assets/festival.jpg', caption: 'Festival comunitar în Comuna Șura Mare' },
-          { src: '../assets/festival2.jpg', caption: 'Manifestări culturale și spectacole locale' },
-          { src: '../assets/targ.jpg', caption: 'Târgul comunitar și tradiții din Șura Mare' },
-          { src: '../assets/biserica.jpg', caption: 'Patrimoniu local și culte religioase (Cap. 67.02)' }
-        ]
-      },
-      social: {
-        name: 'Asistență Socială & Sănătate',
-        code: 'CAP. 68.02 / 66.02',
-        plati: '5.037.989 lei',
-        pondere: '23,0%',
-        prevazut: '5.093.640 lei',
-        rata: '98,9%',
-        rateClass: 'rate-good',
-        desc: 'Indemnizații persoane cu dizabilități, asistenți personali, ajutoare sociale și servicii medicale locale.',
-        photos: [],
-        svgCard: {
-          title: 'Protecție Socială & Servicii de Sănătate',
-          subtitle: 'Execuție aproape integrală (98,9%) pentru persoanele vulnerabile din Șura Mare și Hamba.',
-          pills: ['Asistenți personali', 'Indemnizații dizabilitate', 'Ajutoare de urgență', 'Dispensar comunal']
+    /* ── Real 2025 data (cheltuieli2025.xlsx), lei. Names as in the file. ── */
+    const YEAR_TOTAL = 21940279;
+    const DOMAINS = {
+      educatie_cultura:           ['Educație și Cultură', '--domain-4', 6776890, 5433444, ['65.02', '67.02']],
+      apa_canalizare_mediu:       ['Apă, Canalizare și Mediu', '--domain-2', 16223870, 4860258, ['70.02.05', '74.02']],
+      administratie:              ['Administrație, Ordine Publică și Datorie', '--domain-6', 4804020, 4429402, ['51.02', '54.02', '55.02', '61.02']],
+      iluminat_dezvoltare:        ['Iluminat Public și Dezvoltare Locală', '--domain-3', 11090510, 3052779, ['70.02']],
+      asistenta_sociala_sanatate: ['Asistență Socială și Sănătate', '--domain-5', 2702950, 2651806, ['66.02', '68.02']],
+      drumuri_transport:          ['Drumuri și Transport', '--domain-1', 6454560, 1384807, ['84.02']],
+      agricultura:                ['Agricultură și Alte Acțiuni Economice', '--domain-7', 205690, 127783, ['83.02']],
+    };
+    const CAP_DOMAIN = { '51.02': 'administratie', '54.02': 'administratie', '55.02': 'administratie', '61.02': 'administratie', '65.02': 'educatie_cultura', '67.02': 'educatie_cultura', '66.02': 'asistenta_sociala_sanatate', '68.02': 'asistenta_sociala_sanatate', '70.02': 'iluminat_dezvoltare', '74.02': 'apa_canalizare_mediu', '83.02': 'agricultura', '84.02': 'drumuri_transport' };
+    const CAP_NAME = { '51.02': 'AUTORITATI PUBLICE SI ACTIUNI EXTERNE', '54.02': 'ALTE SERVICII PUBLICE GENERALE', '55.02': 'TRANZACTII PRIVIND DATORIA PUBLICA SI IMPRUMUTURI', '61.02': 'ORDINE PUBLICA SI SIGURANTA NATIONALA', '65.02': 'INVATAMANT', '66.02': 'SANATATE', '67.02': 'CULTURA, RECREERE SI RELIGIE', '68.02': 'ASIGURARI SI ASISTENTA SOCIALA', '70.02': 'LOCUINTE, SERVICII SI DEZVOLTARE PUBLICA', '74.02': 'PROTECTIA MEDIULUI', '83.02': 'AGRICULTURA, SILVICULTURA, SI VANATOARE', '84.02': 'TRANSPORTURI' };
+    const INVESTITII = ['56', '58', '60', '61', '71', '72'];
+    const NOTE_7002 = 'Alimentarea cu apă (70.02.05) este numărată la „Apă, Canalizare și Mediu”; restul capitolului 70.02 la „Iluminat Public și Dezvoltare Locală”.';
+    const NOTE_ECON = 'În vederea economică, alimentarea cu apă (70.02.05) nu poate fi separată de restul capitolului 70.02: fișierul dă titlurile economice doar pe capitol.';
+
+    /* Children per node: [code, name, aprobat, plati]. A node with no entry is a leaf; MOCK = not drawn in this mock. */
+    const CH = {
+      'F|educatie_cultura|': [['65.02', CAP_NAME['65.02'], 5836790, 4522323], ['67.02', CAP_NAME['67.02'], 940100, 911121]],
+      'F|apa_canalizare_mediu|': [['74.02', CAP_NAME['74.02'], 16069870, 4815990], ['70.02', CAP_NAME['70.02'], 154000, 44268]],
+      'F|iluminat_dezvoltare|': [['70.02', CAP_NAME['70.02'], 11090510, 3052779]],
+      'F|educatie_cultura|65.02': [['65.02.04', 'Invatamant secundar', 4110270, 3373085], ['65.02.11', 'Servicii auxiliare pentru educatie', 1488520, 1088381], ['65.02.03', 'Invatamant prescolar si primar', 238000, 60857]],
+      'F|educatie_cultura|65.02.03': [['65.02.03.01', 'Invatamant prescolar', 196000, 44119], ['65.02.03.02', 'Invatamant primar', 42000, 16738]],
+      'F|educatie_cultura|65.02.04': [['65.02.04.01', 'Invatamant secundar inferior', 4110270, 3373085]],
+      'F|educatie_cultura|65.02.11': [['65.02.11.30', 'Alte servicii auxiliare', 1488520, 1088381]],
+      'F|educatie_cultura|67.02': [['67.02.03', 'Servicii culturale', 581320, 565288], ['67.02.50', 'Alte servicii in domeniile culturii, recreerii si religiei', 245020, 236618], ['67.02.05', 'Servicii recreative si sportive', 113760, 109215]],
+      'F|educatie_cultura|67.02.03': [['67.02.03.07', 'Camine culturale', 482360, 468950], ['67.02.03.02', 'Biblioteci publice comunale, orasenesti, municipale', 98960, 96338]],
+      'F|educatie_cultura|67.02.05': [['67.02.05.01', 'Sport', 104760, 100313], ['67.02.05.03', 'Intretinere gradini publice, parcuri zone verzi, baze sportive si de agrement', 9000, 8902]],
+      'F|apa_canalizare_mediu|74.02': [['74.02.05', 'Salubritate si gestiunea deseurilor', 15225920, 4067049], ['74.02.06', 'Canalizarea si tratarea apelor reziduale', 843950, 748941]],
+      'F|apa_canalizare_mediu|74.02.05': [['74.02.05.01', 'Salubritate', 15225920, 4067049]],
+      'F|apa_canalizare_mediu|70.02': [['70.02.05', 'Alimentare cu apa si amenajari hidrotehnice', 154000, 44268]],
+      'F|apa_canalizare_mediu|70.02.05': [['70.02.05.01', 'Alimentare cu apa', 154000, 44268]],
+      'F|iluminat_dezvoltare|70.02': [['70.02.50', 'Alte servicii in domeniile locuintelor, serviciilor si dezvoltarii comunale', 3663320, 2532652], ['70.02.06', 'Iluminat public si electrificari', 345490, 341034], ['70.02.07', 'Alimentare cu gaze naturale in localitati', 7081700, 179093]],
+      'E|65.02|': [['60', 'Titlul XII PROIECTE CU FINANTARE DIN SUMELE REPREZENTAND ASISTENTA FINANCIARA NERAMBURSABILA AFERENTA PNRR', 1516130, 1440978], ['71', 'TITLUL XV ACTIVE NEFINANCIARE', 1921340, 1392565], ['57', 'TITLUL VIII ASISTENTA SOCIALA', 1549800, 1125466], ['20', 'TITLUL II BUNURI SI SERVICII', 810020, 523978], ['10', 'TITLUL I CHELTUIELI DE PERSONAL', 39500, 39336]],
+      'E|65.02|20': [['20.01', 'Bunuri si servicii', 472000, 214858], ['20.02', 'Reparatii curente', 106000, 104764], ['20.03', 'Hrana', 116720, 100520], ['20.05', 'Bunuri de natura obiectelor de inventar', 76100, 74164], ['20.11', 'Carti, publicatii si materiale documentare', 10000, 9998], ['20.30', 'Alte cheltuieli', 11700, 8747], ['20.14', 'Protectia muncii', 8500, 7125], ['20.13', 'Pregatire profesionala', 6000, 2866], ['20.06', 'Deplasari, detasari, transferari', 3000, 936]],
+      'E|65.02|71': [['71.01', 'Active fixe', 1921340, 1392565]],
+      'E|65.02|57': [['57.02', 'Ajutoare sociale', 1549800, 1125466]],
+      'E|65.02|10': [['10.01', 'Cheltuieli salariale in bani', 39500, 39336]],
+      'E|51.02|': [['10', 'TITLUL I CHELTUIELI DE PERSONAL', 2498270, 2494020], ['20', 'TITLUL II BUNURI SI SERVICII', 707990, 636862], ['71', 'TITLUL XV ACTIVE NEFINANCIARE', 147030, 143048], ['72', 'TITLUL XVI ACTIVE FINANCIARE', 250000, 0], ['85', 'Titlul XXI PLATI EFECTUATE IN ANII PRECEDENTI SI RECUPERATE IN ANUL CURENT', -22000, -33069]],
+    };
+    const ECON_ROOT = {
+      '': { '74.02': [16069870, 4815990], '65.02': [5836790, 4522323], '51.02': [3581290, 3240861], '70.02': [11244510, 3097047], '68.02': [2702950, 2651806], '84.02': [6454560, 1384807], '67.02': [940100, 911121], '55.02': [532000, 529537], '61.02': [378780, 361599], '54.02': [311950, 297405], '83.02': [205690, 127783], '66.02': [0, 0] },
+      functionare: { '51.02': [3184260, 3097813], '68.02': [2702950, 2651806], '70.02': [2285660, 2022245], '65.02': [2399320, 1688780], '84.02': [1361780, 1361032], '74.02': [1406710, 1219812], '67.02': [933100, 904137], '55.02': [532000, 529537], '61.02': [305780, 288868], '54.02': [270950, 265028], '83.02': [65070, 56017], '66.02': [0, 0] },
+      investitii: { '74.02': [14663160, 3596178], '65.02': [3437470, 2833543], '70.02': [8958850, 1074802], '51.02': [397030, 143048], '61.02': [73000, 72731], '83.02': [140620, 71766], '54.02': [41000, 32377], '84.02': [5092780, 23775], '67.02': [7000, 6984], '66.02': [0, 0] },
+    };
+    /* Branches the app drills into but this mock does not draw. */
+    const MOCK = new Set(['F|administratie|', 'F|asistenta_sociala_sanatate|', 'F|drumuri_transport|', 'F|agricultura|', 'E|74.02|', 'E|70.02|', 'E|68.02|', 'E|84.02|', 'E|67.02|', 'E|55.02|', 'E|61.02|', 'E|54.02|', 'E|83.02|', 'E|51.02|10', 'E|51.02|20', 'E|51.02|71', 'E|51.02|72', 'E|65.02|60']);
+
+    /* ── View state = the URL's search parameters (PATTERN-004). ── */
+    const state = { an: '2025', view: 'functional', domeniu: '', cod: '', titlu: '', sectiune: '', sel: '' };
+
+    function readUrl() {
+      const p = new URLSearchParams(location.search);
+      state.an = p.get('an') || '2025';
+      state.view = p.get('view') === 'economic' ? 'economic' : 'functional';
+      state.domeniu = state.view === 'functional' && DOMAINS[p.get('domeniu')] ? p.get('domeniu') : '';
+      state.cod = p.get('cod') || '';
+      state.titlu = state.view === 'economic' ? (p.get('titlu') || '') : '';
+      state.sectiune = state.view === 'economic' && ['functionare', 'investitii'].includes(p.get('sectiune')) ? p.get('sectiune') : '';
+      state.sel = p.get('sel') || '';
+    }
+    function query(s) {
+      const p = new URLSearchParams();
+      p.set('an', s.an);
+      if (s.view === 'economic') p.set('view', 'economic');
+      if (s.view === 'functional' && s.domeniu) p.set('domeniu', s.domeniu);
+      if (s.cod) p.set('cod', s.cod);
+      if (s.view === 'economic' && s.titlu) p.set('titlu', s.titlu);
+      if (s.view === 'economic' && s.sectiune) p.set('sectiune', s.sectiune);
+      if (s.sel) p.set('sel', s.sel);
+      return '?' + p.toString();
+    }
+    /* Drill-down and filters add a history entry; selecting a tile only replaces the URL. */
+    function go(patch, replace) {
+      Object.assign(state, patch);
+      history[replace ? 'replaceState' : 'pushState'](null, '', query(state));
+      render();
+    }
+    window.addEventListener('popstate', () => { readUrl(); render(); });
+
+    /* ── Helpers ── */
+    const lei = (n) => n.toLocaleString('ro-RO') + ' lei';
+    const pct = (num, den) => (Math.round((num * 1000) / den) / 10).toLocaleString('ro-RO', { minimumFractionDigits: 1 }) + '%';
+    const rate = (a, r) => (a > 0 ? pct(r, a) : '—');
+    const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const isInvest = (titlu) => INVESTITII.includes(titlu.slice(0, 2));
+    const LEVEL = { Domeniu: 'Domeniu', Capitol: 'Capitol', Subcapitol: 'Subcapitol', Paragraf: 'Paragraf', Titlul: 'Titlu', Articol: 'Articol' };
+    const PLURAL = { Domeniu: 'domenii', Capitol: 'capitole', Subcapitol: 'subcapitole', Paragraf: 'paragrafe', Titlu: 'titluri', Articol: 'articole' };
+    const levelOf = (k) => LEVEL[k.tag.split(' ')[0]];
+    const nodeKey = (s) => (s.view === 'functional' ? 'F|' + s.domeniu + '|' + s.cod : 'E|' + s.cod + '|' + s.titlu);
+
+    /* Children of the current level, with colour, tag and the key of each child's own level. */
+    function levelChildren(s) {
+      if (s.view === 'functional') {
+        if (!s.domeniu) {
+          return Object.entries(DOMAINS).map(([k, d]) => ({
+            id: k, code: '', name: d[0], a: d[2], r: d[3], color: css(d[1]),
+            tag: 'Domeniu · ' + d[4].join(', '), key: 'F|' + k + '|', patch: { domeniu: k, cod: '' },
+          }));
         }
-      },
-      apa: {
-        name: 'Apă, Canalizare și Mediu',
-        code: 'CAP. 70.02.05 / 74.02',
-        plati: '4.815.990 lei',
-        pondere: '21,9%',
-        prevazut: '16.069.870 lei',
-        rata: '30,0%',
-        rateClass: 'rate-low',
-        desc: 'Proiecte rețele de canalizare și alimentare cu apă în Șura Mare și Hamba, salubrizare și colectare selectivă.',
-        photos: [
-          { src: '../assets/sura_mare_de_sus.jpg', caption: 'Infrastructură de apă și canalizare în Comuna Șura Mare' }
-        ]
-      },
-      administratie: {
-        name: 'Administrație & Ordine Publică',
-        code: 'CAP. 51.02 / 61.02',
-        plati: '3.899.865 lei',
-        pondere: '17,8%',
-        prevazut: '4.280.020 lei',
-        rata: '91,1%',
-        rateClass: 'rate-good',
-        desc: 'Funcționare primărie, consiliu local, ordine publică și situații de urgență.',
-        photos: [
-          { src: '../assets/primarie.jpg', caption: 'Sediul Primăriei Comunei Șura Mare' }
-        ]
-      },
-      iluminat: {
-        name: 'Iluminat Public & Servicii Comunale',
-        code: 'CAP. 70.02 (fără 05)',
-        plati: '3.097.047 lei',
-        pondere: '14,1%',
-        prevazut: '11.244.510 lei',
-        rata: '27,5%',
-        rateClass: 'rate-low',
-        desc: 'Amenajare parc în satul Hamba, modernizare rețea iluminat stradal LED și dezvoltare urbanistică.',
-        photos: [
-          { src: '../assets/parc.jpg', caption: 'Parcul amenajat din satul Hamba · Servicii comunale' }
-        ]
-      },
-      drumuri: {
-        name: 'Drumuri și Transporturi',
-        code: 'CAP. 84.02',
-        plati: '1.384.807 lei',
-        pondere: '6,3%',
-        prevazut: '6.454.560 lei',
-        rata: '21,5%',
-        rateClass: 'rate-low',
-        desc: 'Modernizare străzi în Șura Mare și Hamba, transport metropolitan și reparații drumuri comunale.',
-        photos: [
-          { src: '../assets/buz.jpg', caption: 'Transport metropolitan și infrastructură rutieră DN14' }
-        ]
-      },
-      agricultura: {
-        name: 'Agricultură & Producători Locali',
-        code: 'CAP. 83.02 / 87.02',
-        plati: '127.783 lei',
-        pondere: '0,6%',
-        prevazut: '205.690 lei',
-        rata: '62,1%',
-        rateClass: 'rate-good',
-        desc: 'Cadastru funciar, parcele agricole, servicii de pășunat comunal și sprijin pentru târgul de producători locali.',
-        photos: [
-          { src: '../assets/teren2.jpeg', caption: 'Parcele agricole și cadastru funciar în Comuna Șura Mare' },
-          { src: '../assets/targ_flori.jpg', caption: 'Târg de flori și producători locali din comună' }
-        ]
+        const color = css(DOMAINS[s.domeniu][1]);
+        const depth = s.cod ? s.cod.split('.').length : 1;
+        const label = ['', 'Capitol', 'Subcapitol', 'Paragraf'][depth];
+        return (CH[nodeKey(s)] || []).map(([c, n, a, r]) => ({
+          id: c, code: c, name: n, a, r, color, tag: label + ' ' + c, key: 'F|' + s.domeniu + '|' + c, patch: { cod: c },
+        }));
       }
-    };
-
-    const explorerMapPins = {
-      1: { domain: 'educatie', title: 'Școala Gimnazială & Grădinița Șura Mare', loc: 'Comuna Șura Mare', img: '../assets/scoala3.jpeg', desc: 'Finanțare pentru învățământul preșcolar și gimnazial din Șura Mare și Hamba, dotări școlare și activități culturale.', paid: '6.990.775 lei', alloc: '8.747.770 lei', rate: '79,9% Executat', cls: 'rate-good' },
-      2: { domain: 'iluminat', title: 'Parcul Amenajat & Servicii Comunale Hamba', loc: 'Satul Hamba', img: '../assets/parc.jpg', desc: 'Amenajare parc recreativ în Satul Hamba, iluminat stradal LED și lucrări edilitare.', paid: '3.097.047 lei', alloc: '11.244.510 lei', rate: '27,5% Executat', cls: 'rate-low' },
-      3: { domain: 'drumuri', title: 'Infrastructură Rutieră & Transport Metropolitan', loc: 'Axa DN14 · Comuna Șura Mare', img: '../assets/buz.jpg', desc: 'Modernizare rețea stradală și transport metropolitan spre Sibiu (Alertă +367% alocare).', paid: '1.384.807 lei', alloc: '6.454.560 lei', rate: '21,5% Executat', cls: 'rate-low' },
-      4: { domain: 'administratie', title: 'Sediul Primăriei & Administrație Publică', loc: 'Centru · Comuna Șura Mare', img: '../assets/primarie.jpg', desc: 'Funcționarea aparatului administrativ al Primăriei, Consiliul Local și ordine publică.', paid: '3.899.865 lei', alloc: '4.280.020 lei', rate: '91,1% Executat', cls: 'rate-good' }
-    };
-
-    let currentDomainKey = 'educatie';
-    let currentPhotoIdx = 0;
-
-    function selectDomain(key, blockEl) {
-      const d = domainData[key];
-      if (!d) return;
-      currentDomainKey = key;
-      currentPhotoIdx = 0;
-
-      document.querySelectorAll('.tree-block').forEach(b => b.classList.remove('selected'));
-      const targetBlock = blockEl || document.querySelector(`.tree-block[data-domain="${key}"]`);
-      if (targetBlock) targetBlock.classList.add('selected');
-
-      document.getElementById('breadcrumb-current').textContent = d.name + ' (Nivel 1)';
-      document.getElementById('panel-title').textContent = d.name;
-      document.getElementById('panel-code').textContent = d.code;
-      document.getElementById('panel-plati').textContent = d.plati;
-      document.getElementById('panel-pondere').textContent = d.pondere;
-      document.getElementById('panel-prevazut').textContent = d.prevazut;
-      document.getElementById('panel-desc').textContent = d.desc;
-
-      const rataEl = document.getElementById('panel-rata');
-      rataEl.className = 'rate-badge tabular-nums ' + d.rateClass;
-      rataEl.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> ` + d.rata;
-
-      renderSidebarMedia(d);
-    }
-
-    function renderSidebarMedia(d) {
-      const box = document.getElementById('sidebar-media-container');
-      if (d.svgCard) {
-        box.innerHTML = `
-          <div class="svg-illustration-card">
-            <div class="svg-illus-top">
-              <div class="svg-illus-icon-box">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                  <path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/>
-                </svg>
-              </div>
-              <div>
-                <div style="font-size: 14px; font-weight: 800; color: var(--fg-default);">${d.svgCard.title}</div>
-                <div style="font-size: 12px; color: var(--fg-muted); margin-top: 2px;">${d.svgCard.subtitle}</div>
-              </div>
-            </div>
-            <div class="svg-illus-pills">
-              ${d.svgCard.pills.map(p => `<span class="svg-illus-pill">${p}</span>`).join('')}
-            </div>
-          </div>
-        `;
-        return;
+      if (!s.cod) {
+        return Object.entries(ECON_ROOT[s.sectiune]).map(([c, [a, r]]) => ({
+          id: c, code: c, name: CAP_NAME[c], a, r, color: css(DOMAINS[CAP_DOMAIN[c]][1]), tag: 'Capitol ' + c,
+          key: 'E|' + c + '|', patch: { cod: c, titlu: '' },
+        }));
       }
-
-      const first = d.photos[0];
-      const thumbsHtml = d.photos.length > 1
-        ? `<div class="gallery-thumbs">
-            ${d.photos.map((p, i) => `
-              <button class="gallery-thumb ${i === 0 ? 'active' : ''}" onclick="swapSidebarPhoto(${i}, this)" title="${p.caption}">
-                <img src="${p.src}" alt="${p.caption}">
-              </button>
-            `).join('')}
-           </div>`
-        : '';
-
-      box.innerHTML = `
-        <div class="sidebar-gallery">
-          <div class="gallery-main-wrap" onclick="openLightbox(${currentPhotoIdx})">
-            <img src="${first.src}" alt="${first.caption}" class="gallery-main-img" id="sidebar-main-img">
-            <button type="button" class="btn-zoom-photo" onclick="event.stopPropagation(); openLightbox(currentPhotoIdx);">
-              <svg class="icon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-              Mărește poza (${d.photos.length})
-            </button>
-            <div class="gallery-caption" id="sidebar-img-caption">${first.caption}</div>
-          </div>
-          ${thumbsHtml}
-        </div>
-      `;
-    }
-
-    function swapSidebarPhoto(idx, btnEl) {
-      const photos = domainData[currentDomainKey].photos;
-      if (!photos[idx]) return;
-      currentPhotoIdx = idx;
-      document.getElementById('sidebar-main-img').src = photos[idx].src;
-      document.getElementById('sidebar-img-caption').textContent = photos[idx].caption;
-      document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
-    }
-
-    /* Lightbox Modal */
-    function openLightbox(idx) {
-      _prevFocusLB = document.activeElement;
-      const photos = domainData[currentDomainKey].photos;
-      if (!photos || photos.length === 0) return;
-      currentPhotoIdx = ((idx % photos.length) + photos.length) % photos.length;
-      updateLightboxView();
-      document.getElementById('lightbox-modal').classList.add('open');
-      setTimeout(function() { var c = document.querySelector('.lightbox-close'); if (c) c.focus(); }, 50);
-    }
-
-    function openLightboxForCurrentDomain() {
-      openLightbox(0);
-    }
-
-    function closeLightbox() {
-document.getElementById('lightbox-modal').classList.remove('open');
-if (typeof _prevFocusLB !== 'undefined' && _prevFocusLB && _prevFocusLB.focus) _prevFocusLB.focus();
-    }
-
-    function stepLightbox(delta) {
-      const photos = domainData[currentDomainKey].photos;
-      if (!photos || photos.length === 0) return;
-      currentPhotoIdx = (currentPhotoIdx + delta + photos.length) % photos.length;
-      updateLightboxView();
-    }
-
-    function updateLightboxView() {
-      const photos = domainData[currentDomainKey].photos;
-      const p = photos[currentPhotoIdx];
-      document.getElementById('lightbox-img').src = p.src;
-      document.getElementById('lightbox-img').alt = p.caption;
-      document.getElementById('lightbox-caption').textContent = p.caption;
-      document.getElementById('lightbox-counter').textContent = `${currentPhotoIdx + 1} / ${photos.length}`;
-      const navBtns = document.querySelectorAll('.lightbox-nav');
-      navBtns.forEach(b => b.style.display = photos.length > 1 ? 'flex' : 'none');
-    }
-
-    document.addEventListener('keydown', (e) => {
-      const modal = document.getElementById('lightbox-modal');
-      if (!modal.classList.contains('open')) return;
-      if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowLeft') stepLightbox(-1);
-      if (e.key === 'ArrowRight') stepLightbox(1);
-    });
-
-    function selectExplorerMapPin(pinId) {
-      const p = explorerMapPins[pinId];
-      if (!p) return;
-      document.querySelectorAll('#exp-pin-1, #exp-pin-2, #exp-pin-3, #exp-pin-4').forEach(g => g.classList.remove('active'));
-      document.getElementById('exp-pin-' + pinId).classList.add('active');
-      document.querySelectorAll('#exp-pill-1, #exp-pill-2, #exp-pill-3, #exp-pill-4').forEach(b => b.classList.remove('active'));
-      document.getElementById('exp-pill-' + pinId).classList.add('active');
-
-      document.getElementById('exp-pin-img').src = p.img;
-      document.getElementById('exp-pin-loc').textContent = p.loc;
-      document.getElementById('exp-pin-title').textContent = p.title;
-      document.getElementById('exp-pin-desc').textContent = p.desc;
-      document.getElementById('exp-pin-paid').textContent = p.paid;
-      document.getElementById('exp-pin-alloc').textContent = p.alloc;
-      const rEl = document.getElementById('exp-pin-rate');
-      rEl.textContent = p.rate;
-      rEl.className = 'rate-badge tabular-nums ' + p.cls;
-
-      selectDomain(p.domain);
-    }
-
-    function setViewMode(mode) {
-      document.body.classList.toggle('mode-citizen', mode === 'citizen');
-      document.body.classList.toggle('mode-analytic', mode === 'analytic');
-      document.querySelectorAll('[data-view-mode]').forEach(b => {
-        b.classList.toggle('mode-active', b.dataset.viewMode === mode);
+      const rows = (CH[nodeKey(s)] || []).filter(([c]) => !s.sectiune || (s.sectiune === 'investitii') === isInvest(s.titlu || c));
+      return rows.map(([c, n, a, r]) => {
+        const inv = isInvest(s.titlu || c);
+        return {
+          id: c, code: c, name: n, a, r, color: css(inv ? '--dual-investment' : '--dual-operating'),
+          tag: (s.titlu ? 'Articol ' : 'Titlul ') + c + ' · ' + (inv ? 'Investiții' : 'Funcționare'),
+          key: s.titlu ? null : 'E|' + s.cod + '|' + c, patch: { titlu: c },
+        };
       });
+    }
+
+    /* Where "Vezi detaliile" leads: one level down, skipping levels that have a single child. */
+    function drillTarget(child) {
+      if (!child.key) return { leaf: true };
+      if (MOCK.has(child.key)) return { mock: true };
+      let s = { ...state, ...child.patch, sel: '' };
+      let kids = levelChildren(s);
+      if (!kids.length) return { leaf: true };
+      while (kids.length === 1) {
+        const only = kids[0];
+        if (!only.key || !CH[only.key]) return { single: only };
+        s = { ...s, ...only.patch };
+        kids = levelChildren(s);
+      }
+      return { state: s };
+    }
+
+    /* Label colour: white or the darker text token, whichever contrasts more with the fill (≥ 4.5:1). */
+    function lum(hex) {
+      const c = hex.replace('#', '').match(/../g).map((p) => parseInt(p, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    function labelColor(fill) {
+      const dark = [css('--fg-default'), css('--bg-app')].sort((a, b) => lum(a) - lum(b))[0];
+      const white = css('--color-white');
+      return contrast(fill, white) >= contrast(fill, dark) ? white : dark;
+    }
+
+    /* Squarified layout (stands in for the ECharts treemap of the app). */
+    function squarify(items, x, y, w, h, out) {
+      if (!items.length) return;
+      const scale = (w * h) / items.reduce((s, i) => s + i.r, 0);
+      const side = Math.min(w, h);
+      const worst = (row) => {
+        const s = row.reduce((t, i) => t + i.r * scale, 0);
+        return Math.max(...row.map((i) => Math.max((side * side * i.r * scale) / (s * s), (s * s) / (side * side * i.r * scale))));
+      };
+      const row = [], rest = items.slice();
+      while (rest.length && (!row.length || worst(row.concat(rest[0])) <= worst(row))) row.push(rest.shift());
+      const s = row.reduce((t, i) => t + i.r * scale, 0);
+      if (w >= h) {
+        const cw = s / h; let cy = y;
+        row.forEach((i) => { const ch = (i.r * scale) / cw; out.push({ ...i, x, y: cy, w: cw, h: ch }); cy += ch; });
+        squarify(rest, x + cw, y, w - cw, h, out);
+      } else {
+        const ch = s / w; let cx = x;
+        row.forEach((i) => { const cw = (i.r * scale) / ch; out.push({ ...i, x: cx, y, w: cw, h: ch }); cx += cw; });
+        squarify(rest, x, y + ch, w, h - ch, out);
+      }
+    }
+
+    function crumbs() {
+      const list = [{ text: 'Plăți efectuate ' + state.an, patch: { domeniu: '', cod: '', titlu: '' } }];
+      if (state.view === 'functional') {
+        if (state.domeniu) list.push({ text: DOMAINS[state.domeniu][0], patch: { cod: '' } });
+        const parts = state.cod ? state.cod.split('.') : [];
+        for (let i = 2; i <= parts.length; i++) {
+          const c = parts.slice(0, i).join('.');
+          const parent = i === 2 ? '' : parts.slice(0, i - 1).join('.');
+          const n = (CH['F|' + state.domeniu + '|' + parent] || []).find((x) => x[0] === c);
+          list.push({ text: c + ' ' + (n ? n[1] : ''), patch: { cod: c } });
+        }
+      } else {
+        if (state.cod) list.push({ text: state.cod + ' ' + CAP_NAME[state.cod], patch: { titlu: '' } });
+        if (state.titlu) list.push({ text: 'Titlul ' + state.titlu, patch: {} });
+      }
+      return list;
+    }
+
+    /* 360 px: the compact bar (year, view, section, CSV) with the current values. */
+    function renderCompactBar() {
+      const functional = state.view === 'functional';
+      const pick = (label, value, items, end, hint) => `
+        <details class="compact-pick ${end ? 'end' : ''} ${label === 'An' ? 'year' : ''}">
+          <summary aria-label="${label}: ${value}"><span class="pick-label">${label}</span><span class="pick-value">${value}</span></summary>
+          <div class="pick-menu">
+            ${items.map((i) => `<button type="button" aria-current="${i.current}" data-pick='${JSON.stringify(i.patch)}'>${i.text}</button>`).join('')}
+            ${hint ? `<p class="pick-hint">${hint}</p>` : ''}
+          </div>
+        </details>`;
+      const secLabel = { '': 'Toate', investitii: 'Investiții', functionare: 'Funcționare' };
+      document.getElementById('compact-bar').innerHTML =
+        pick('An', state.an, ['2022', '2024', '2025'].map((y) => ({ text: y, current: y === state.an, patch: { an: y } })))
+        + pick('Vedere', functional ? 'Funcțională' : 'Economică', [['functional', 'Funcțională'], ['economic', 'Economică']].map(([v, t]) => ({ text: t, current: v === state.view, patch: { view: v } })))
+        + pick('Secțiune', functional ? '—' : secLabel[state.sectiune], functional ? [] : Object.entries(secLabel).map(([v, t]) => ({ text: t, current: v === state.sectiune, patch: { sectiune: v } })), true,
+          functional ? 'Secțiunea se alege doar în vederea economică.' : '')
+        + `<button type="button" class="compact-csv" aria-label="Export CSV" title="Export CSV" onclick="exportCsv()"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`;
+      document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => {
+        const patch = JSON.parse(b.dataset.pick);
+        if (patch.an) selectYear(patch.an);
+        else if (patch.view) setView(patch.view);
+        else setSection(patch.sectiune);
+      });
+    }
+
+    function render() {
+      renderCompactBar();
+      document.documentElement.style.setProperty('--sticky-top', document.querySelector('.mock-toolbar').offsetHeight + 'px');
+      document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
+      const functional = state.view === 'functional';
+      document.querySelectorAll('[data-sec]').forEach((b) => {
+        b.disabled = functional;
+        b.classList.toggle('active', !functional && b.dataset.sec === state.sectiune);
+      });
+      document.getElementById('section-hint').textContent = functional
+        ? 'Secțiunea se alege doar în vederea economică: blocul funcțional al fișierului nu are titluri economice.'
+        : 'Funcționare = titlurile 10, 20, 30, 40, 55, 57, 59, 81, 85 · Investiții = titlurile 56, 58, 60, 61, 71, 72.';
+
+      const cr = crumbs();
+      document.getElementById('breadcrumb').innerHTML = '<span>Navigare:</span>' + cr.map((c, i) => (i === cr.length - 1
+        ? `<span style="font-weight: 700; color: var(--fg-default);" aria-current="location">${c.text}</span>`
+        : `<a class="breadcrumb-item" href="#" data-crumb="${i}" style="text-decoration: none;">${c.text}</a><span class="breadcrumb-sep">/</span>`)).join('');
+      document.querySelectorAll('[data-crumb]').forEach((a) => a.onclick = (e) => { e.preventDefault(); go({ ...cr[a.dataset.crumb].patch, sel: '' }); });
+
+      const kids = levelChildren(state);
+      const total = kids.reduce((s, k) => s + k.r, 0);
+      const totalA = kids.reduce((s, k) => s + k.a, 0);
+      const drawn = kids.filter((k) => k.r > 0).sort((a, b) => b.r - a.r);
+      if (!kids.find((k) => k.id === state.sel)) state.sel = drawn[0] ? drawn[0].id : (kids[0] ? kids[0].id : '');
+      history.replaceState(null, '', query(state));
+
+      const level = !kids.length ? '' : levelOf(kids[0]);
+      document.getElementById('treemap-title').textContent = 'Hartă Ierarhică a Cheltuielilor (Treemap ' + state.an + ') · ' + (functional ? 'Vederea funcțională' : 'Vederea economică');
+      document.getElementById('treemap-meta').textContent = 'Suprafața fiecărui dreptunghi reflectă proporția din plățile efectuate (Total nivel: ' + lei(total) + ')';
+
+      const box = document.getElementById('treemap');
+      const W = box.clientWidth - 8, H = box.clientHeight - 8;
+      const out = [];
+      squarify(drawn, 4, 4, W, H, out);
+      box.innerHTML = out.map((t) => {
+        const small = t.w < 96 || t.h < 64;
+        return `<button class="tree-block ${t.id === state.sel ? 'selected' : ''} ${small ? 'small' : ''}" data-id="${t.id}"
+            aria-pressed="${t.id === state.sel}" title="${t.name} · ${lei(t.r)} · execuție ${rate(t.a, t.r)}"
+            style="left:${t.x + 2}px;top:${t.y + 2}px;width:${t.w - 4}px;height:${t.h - 4}px;background:${t.color};color:${labelColor(t.color)};">
+          <span class="tree-tag">${t.tag}</span>
+          <div class="tree-name">${t.name}</div>
+          <div class="tree-value tabular-nums">${lei(t.r)} <span style="font-size: 11px; opacity: 0.85;">(${pct(t.r, total)})</span></div>
+        </button>`;
+      }).join('');
+      box.querySelectorAll('.tree-block').forEach((b) => b.onclick = () => go({ sel: b.dataset.id }, true));
+
+      const hidden = kids.length - drawn.length;
+      document.getElementById('treemap-foot').textContent = 'Click pe un dreptunghi îl selectează; „Vezi detaliile” coboară un nivel.'
+        + (hidden ? ` ${hidden} ${hidden === 1 ? 'linie cu plăți 0 sau negative apare' : 'linii cu plăți 0 sau negative apar'} doar în tabelul de mai jos.` : '');
+      const tn = document.getElementById('treemap-note');
+      tn.hidden = functional;
+      tn.innerHTML = `<strong>Notă:</strong> ${NOTE_ECON}`;
+
+      renderPanel(kids.find((k) => k.id === state.sel));
+      renderTable(kids, level, total, totalA);
+    }
+
+    function renderPanel(n) {
+      if (!n) return;
+      const hero = document.getElementById('panel-hero');
+      hero.style.background = n.color;
+      hero.style.color = labelColor(n.color);
+      document.getElementById('panel-code').textContent = n.tag;
+      document.getElementById('panel-title').textContent = n.name;
+      const target = drillTarget(n);
+      let desc;
+      if (target.leaf) desc = 'Linie de detaliu din fișierul oficial de cheltuieli ' + state.an + '.';
+      else if (target.single) desc = 'Un singur rând de detaliu: ' + target.single.code + ' ' + target.single.name + '.';
+      else if (target.mock) desc = 'Detaliul acestei ramuri nu este desenat în mock.';
+      else {
+        const sub = levelChildren(target.state).sort((a, b) => b.r - a.r);
+        const names = sub.slice(0, 2).map((k) => (k.code ? k.code + ' ' : '') + k.name);
+        desc = 'Cuprinde ' + sub.length + ' ' + PLURAL[levelOf(sub[0])] + ': ' + names.join('; ') + (sub.length > 2 ? ' și încă ' + (sub.length - 2) + '.' : '.');
+      }
+      document.getElementById('panel-desc').textContent = desc;
+      const full = document.getElementById('panel-full');
+      full.innerHTML = '<strong></strong><span></span>';
+      full.firstChild.textContent = n.name;
+      full.lastChild.textContent = desc;
+      document.getElementById('panel-plati-label').textContent = 'Plăți efectuate (' + state.an + '):';
+      document.getElementById('panel-plati').textContent = lei(n.r);
+      document.getElementById('panel-pondere').textContent = n.r > 0 ? pct(n.r, YEAR_TOTAL) : '—';
+      document.getElementById('panel-prevazut').textContent = lei(n.a);
+      const rEl = document.getElementById('panel-rata');
+      const ratio = n.a > 0 ? n.r / n.a : null;
+      rEl.className = 'rate-badge tabular-nums ' + (ratio === null ? 'rate-neutral' : ratio >= 0.8 ? 'rate-good' : ratio < 0.1 ? 'rate-low' : 'rate-neutral');
+      rEl.innerHTML = (ratio !== null && ratio >= 0.8 ? '<svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> ' : ratio !== null && ratio < 0.1 ? '<svg class="icon" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg> ' : '') + rate(n.a, n.r);
+
+      const note = document.getElementById('panel-note');
+      const has7002 = state.view === 'functional' && ((n.code || '').startsWith('70.02') || state.cod.startsWith('70.02') || ['apa_canalizare_mediu', 'iluminat_dezvoltare'].includes(n.id));
+      note.hidden = !has7002;
+      note.innerHTML = `<strong>Notă:</strong> ${NOTE_7002}`;
+
+      const btn = document.getElementById('btn-drill');
+      const hint = document.getElementById('drill-hint');
+      btn.hidden = !!(target.leaf || target.single);
+      hint.hidden = !btn.hidden;
+      hint.textContent = target.single ? 'Nu există un nivel mai detaliat: acesta este singurul rând din fișier.' : 'Acesta este ultimul nivel din fișier.';
+      btn.onclick = () => (target.mock ? showToast('Mock: această ramură nu este desenată. În aplicație coboară un nivel.', 'info') : go({ ...target.state, sel: '' }));
+    }
+
+    function renderTable(kids, level, total, totalA) {
+      document.getElementById('detail-title').textContent = 'Tabel: ' + (level || 'Detaliu') + ' (' + kids.length + ')';
+      document.getElementById('detail-col').textContent = level || 'Denumire';
+      document.getElementById('detail-rows').innerHTML = kids.slice().sort((a, b) => b.r - a.r).map((k) => {
+        const t = drillTarget(k);
+        const name = t.state ? `<a href="${query({ ...t.state, sel: '' })}" data-go="${k.id}">${k.name}</a>` : k.name;
+        return `<tr>
+          <td class="name"><span class="swatch" style="background:${k.color}" aria-hidden="true"></span>${name}${k.code ? `<span class="code">${k.code}</span>` : ''}${k.r <= 0 ? '<span class="tag-hidden">nu apare în treemap</span>' : ''}</td>
+          <td class="r" data-label="Buget aprobat definitiv">${lei(k.a)}</td>
+          <td class="r" data-label="Plăți efectuate">${lei(k.r)}</td>
+          <td class="r" data-label="Rată de execuție">${rate(k.a, k.r)}</td>
+          <td class="r" data-label="Pondere în nivel">${k.r > 0 && total > 0 ? pct(k.r, total) : '—'}</td>
+        </tr>`;
+      }).join('');
+      document.querySelectorAll('[data-go]').forEach((a) => a.onclick = (e) => {
+        e.preventDefault();
+        go({ ...drillTarget(kids.find((k) => k.id === a.dataset.go)).state, sel: '' });
+      });
+      document.getElementById('detail-foot').innerHTML = `<tr><td class="name">Total</td><td class="r" data-label="Buget aprobat definitiv">${lei(totalA)}</td><td class="r" data-label="Plăți efectuate">${lei(total)}</td><td class="r" data-label="Rată de execuție">${rate(totalA, total)}</td><td class="r" data-label="Pondere în nivel">100,0%</td></tr>`;
+    }
+
+    function setView(v) { if (v !== state.view) go({ view: v, domeniu: '', cod: '', titlu: '', sectiune: '', sel: '' }); }
+    function setSection(s) { if (state.view === 'economic') go({ sectiune: s, titlu: '', sel: '' }); }
+
+    function exportCsv() {
+      const cod = state.cod || state.domeniu || 'toate';
+      showToast(`Export CSV: buget-sura-mare-${state.an}-${state.view}-${cod}.csv\nO linie pentru fiecare linie de detaliu de sub nivelul curent (separator „;”, zecimale cu virgulă, UTF-8 cu BOM).`);
     }
 
     function selectYear(yr) {
       document.querySelectorAll('[data-year]').forEach(b => b.classList.toggle('active', b.dataset.year === yr));
       document.querySelectorAll('[data-seg-year]').forEach(b => b.classList.toggle('active', b.dataset.segYear === yr));
-    }
-
-    function setSegmentActive(btn) {
-      btn.parentElement.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      go({ an: yr });
+      if (yr !== '2025') showToast('Mock: cifrele sunt cele din 2025. În aplicație anul schimbă datele și păstrează vederea și nivelul.', 'info');
     }
 
     function switchState(stateName) {
@@ -1595,6 +1235,7 @@ if (typeof _prevFocusLB !== 'undefined' && _prevFocusLB && _prevFocusLB.focus) _
       document.querySelectorAll('.mock-toolbar .btn-toggle[data-state]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.state === stateName);
       });
+      if (stateName === 'normal') render();
     }
 
     function toggleTheme() {
@@ -1603,16 +1244,15 @@ if (typeof _prevFocusLB !== 'undefined' && _prevFocusLB && _prevFocusLB.focus) _
       btn.innerHTML = isDark
         ? '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light Mode'
         : '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg> Dark Mode';
+      render();
     }
 
+    window.addEventListener('resize', render);
     (function init() {
-      const params = new URLSearchParams(window.location.search);
-      const dom = params.get('domeniu');
-      if (dom && domainData[dom]) {
-        selectDomain(dom);
-      } else {
-        selectDomain('educatie');
-      }
+      readUrl();
+      document.querySelectorAll('[data-year]').forEach(b => b.classList.toggle('active', b.dataset.year === state.an));
+      document.querySelectorAll('[data-seg-year]').forEach(b => b.classList.toggle('active', b.dataset.segYear === state.an));
+      render();
     })();
   </script>
 </body>

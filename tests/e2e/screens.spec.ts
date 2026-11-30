@@ -96,3 +96,30 @@ test('DS-001 and DS-004 per capita (D-020)', async ({ browser }) => {
     await pool.end();
   }
 });
+
+test('DS-002 and DS-003', async ({ browser }) => {
+  const views = [
+    ['DS-002', '/explorator'],
+    ['DS-002.iluminat', '/explorator?an=2025&domeniu=iluminat_dezvoltare&cod=70.02'],
+    ['DS-002.economic', '/explorator?an=2025&view=economic&cod=51.02'],
+    ['DS-003', '/cautare?q=iluminat'],
+  ] as const;
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    for (const theme of THEMES) {
+      const context = await browser.newContext({ viewport, colorScheme: theme });
+      const page = await context.newPage();
+      for (const [name, path] of views) {
+        await page.goto(path);
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        // The treemap is drawn after hydration; its animation takes 400 ms (DESIGN.md duration-slow).
+        if (size === 'desktop' && name.startsWith('DS-002')) {
+          await expect(page.locator('canvas')).toBeVisible();
+          await page.waitForTimeout(800);
+        }
+        await page.screenshot({ path: shot(name, theme, size), fullPage: true });
+      }
+      await context.close();
+    }
+  }
+});

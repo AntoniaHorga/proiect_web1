@@ -80,12 +80,12 @@ export interface Comparison {
 }
 
 /** Years with both an expense and a revenue batch published. */
-const YEARS = sql`
+export const YEARS = sql`
   pub AS (SELECT id, kind, fiscal_year FROM import_batches WHERE status = 'published'),
   years AS (SELECT fiscal_year AS y FROM pub GROUP BY fiscal_year HAVING count(DISTINCT kind) = 2)`;
 
-/** D-009 matching of `code` in `year` on one axis, as a LATERAL join named `cat`. */
-const matchCategory = (axis: Axis, code: SQL, year: SQL) => sql`
+/** D-009 matching of `code` in `year` on one axis, as a LATERAL join named `cat` (or `alias`). */
+export const matchCategory = (axis: Axis, code: SQL, year: SQL, alias = 'cat') => sql`
   LEFT JOIN LATERAL (
     SELECT c.key, c.label, m.note
     FROM budget_taxonomy_mapping m JOIN budget_categories c ON c.id = m.category_id
@@ -95,7 +95,7 @@ const matchCategory = (axis: Axis, code: SQL, year: SQL) => sql`
       AND (m.valid_to_year IS NULL OR ${year} <= m.valid_to_year)
     ORDER BY length(m.code_prefix) DESC
     LIMIT 1
-  ) cat ON true`;
+  ) ${sql.raw(alias)} ON true`;
 
 const byCategory = sql`coalesce(cat.key, ${NECATEGORISIT}) AS cheie, coalesce(cat.label, ${NECATEGORISIT_LABEL}) AS denumire, cat.note`;
 
@@ -226,7 +226,7 @@ export async function listPublishedYears(db: Db | Tx): Promise<number[]> {
 }
 
 /** The requested year if published; with null, the latest published year (D-019). */
-async function resolveYear(db: Db | Tx, year: number | null): Promise<{ year: number; years: number[] } | null> {
+export async function resolveYear(db: Db | Tx, year: number | null): Promise<{ year: number; years: number[] } | null> {
   const years = await listPublishedYears(db);
   const chosen = year ?? years.at(-1);
   return chosen !== undefined && years.includes(chosen) ? { year: chosen, years } : null;

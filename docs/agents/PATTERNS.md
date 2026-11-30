@@ -15,6 +15,7 @@
 - PATTERN-007 · E2E tests write only rows they can name, on the *_test database · candidate
 - PATTERN-008 · A Server Action reads its form through one read*Form function that names every accepted field · candidate
 - PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises · candidate
+- PATTERN-010 · View changes are links with scroll={false}; a selection inside a view is written with history.replaceState · candidate
 
 ---
 
@@ -96,3 +97,13 @@
 - **Example:** `src/app/api/sinteza/route.ts` and `src/app/(buget)/page.tsx` over `getSummary` in `src/db/budget-queries.ts`.
 - **Why:** One SQL definition per indicator (D-011) behind both the screen and the contract; the contract cannot drift from what the screen shows.
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-30
+
+## PATTERN-010 · View changes are links with scroll={false}; a selection inside a view is written with history.replaceState
+- **Status:** candidate
+- **Use when:** A screen whose state is in the URL (PATTERN-004) has controls that change the view (year, view, filter, drill-down) or select an item without changing the data.
+- **How:** A control that changes the data is a `next/link` `<Link href={…} scroll={false}>` built by one href function (e.g. `explorerHref`), so the server renders the new view and the page does not jump to the top. A selection that only changes what the page highlights is client state, written to the URL with `window.history.replaceState` (no new history entry, no server round trip); the server reads it on load (`sel`). Read the parameters with one `read*Params` function that names the bad parameter.
+- **Example:** `src/app/(buget)/explorator/filter-bar.tsx`, `explorer-view.tsx` (`select`), `src/lib/budget/view-params.ts` (`readExplorerParams`); E2E: `tests/e2e/explorer.spec.ts` (scroll kept after a year change, `sel=` after a tile click).
+- **Why:** Every view is reproducible from its URL, and the user asked that changing the year, view, section or level keeps the scroll position (DS-002, 2026-11-30).
+- **Source:** build session 2026-11-30 · confidence medium (one implementation)
+
