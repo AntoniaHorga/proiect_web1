@@ -21,6 +21,7 @@
 - Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare? · _answered_
 - Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
 - Q-012 · Spunem la înregistrare că emailul are deja cont?
+- Q-013 · Ce mărime decomprimată maximă acceptăm pentru foile unui XLSX încărcat?
 
 ---
 
@@ -128,3 +129,10 @@
 - **Who answers:** Utilizatorul.
 - **Evidence:** Review-ul de securitate al PR #4 (constatarea 3): mesajul „Există deja un cont cu acest email.” (`src/app/auth-actions.ts`) permite oricui să afle dacă o adresă are cont. Loginul nu are această problemă (același mesaj și aceeași durată pentru email necunoscut și parolă greșită). Fără trimitere de email (SMTP în afara ariei, D-013), un mesaj neutru ar lăsa un utilizator real fără explicație.
 
+## Q-013 · Ce mărime decomprimată maximă acceptăm pentru foile unui XLSX încărcat?
+- **Status:** open
+- **Date:** 2026-12-01
+- **Blocks:** Protecția completă a upload-ului (D-024) împotriva unui XLSX „bombă ZIP”.
+- **Who answers:** Utilizatorul (valoarea).
+- **Evidence:** Review-ul de performanță și securitate al PR #14: SheetJS citește toate celulele înainte de verificarea intervalului declarat; un XLSX de 138 KB a cerut 19,8 s și 1,1 GB. Reparat pe PR #14: celulele foilor se numără în timpul decomprimării și fișierul e refuzat peste 5000 × 30 de celule (`src/lib/budget/xlsx-cells.ts`, valoare derivată din D-024). Rămâne neacoperit: puține celule, dar cu texte uriașe (în foaie sau în `xl/sharedStrings.xml`), care se decomprimă la sute de MB dintr-un fișier sub 2 MB. Cele 6 fișiere reale: foaia are cel mult 284 KB decomprimată, `sharedStrings.xml` cel mult 11 KB.
+- **Proposed answer:** O limită pe mărimea decomprimată a tuturor părților XML ale registrului, verificată din directorul ZIP și apoi în timpul decomprimării (directorul poate minți), de exemplu 20 MB (de ~70 de ori cea mai mare foaie reală). Valoarea o alege utilizatorul.
