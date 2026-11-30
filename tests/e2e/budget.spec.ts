@@ -53,6 +53,14 @@ test.describe('DS-001 and DS-004', () => {
     await expect(page.getByText('/ locuitor')).toHaveCount(0);
   });
 
+  test('the quick summary puts each term before its value (review of PR #8, finding 8)', async ({ page }) => {
+    await page.goto('/');
+    const groups = page.locator('aside dl > div');
+    await expect(groups).toHaveCount(4);
+    const order = await groups.evaluateAll((divs) => divs.map((d) => [...d.children].map((c) => c.tagName).join(',')));
+    expect(order).toEqual(['DT,DD', 'DT,DD', 'DT,DD', 'DT,DD']);
+  });
+
   test('an unpublished year shows the empty state', async ({ page }) => {
     await page.goto('/?an=2023');
     await expect(page.getByText('Nu există date bugetare publicate')).toBeVisible();

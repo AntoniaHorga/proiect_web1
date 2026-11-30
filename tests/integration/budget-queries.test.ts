@@ -429,3 +429,52 @@ describe('real files (data/raw)', () => {
     });
   });
 });
+
+describe('review of PR #8', () => {
+  it('finding 1: a variation above 2^31 basis points does not fail the query', async () => {
+    await inRollback(async (tx) => {
+      await seedTaxonomy(tx);
+      const a = await addYear(tx, 2990);
+      const b = await addYear(tx, 2993);
+      await addExpense(tx, a.expense, { code: '65.02.03.01', credite: 1n, plati: 1n });
+      await addExpense(tx, b.expense, { code: '65.02.03.01', credite: 3_000_000n, plati: 3_000_000n });
+      const s = (await getSignals(tx, 2993))!;
+      expect(s.variatii.find((v) => v.cod === '65.02.03')).toMatchObject({ nivel: 'majora', variatie: 299_999_900 });
+      const c = await getComparison(tx, 'capitol', 'lei');
+      if (c === 'populatie_lipsa') throw new Error('unexpected');
+      expect(c.randuri.find((r) => r.cheie === '65.02')!.ani.find((v) => v.an === 2993)!.variatie).toBe(299_999_900);
+      expect((await getSummary(tx, 2993))!.kpi.plati).toBe(3_000_000n * LEI);
+    });
+  });
+
+  it('finding 2: per capita keeps the rates of the lei view and compares unrounded values', async () => {
+    await inRollback(async (tx) => {
+      await seedTaxonomy(tx);
+      const a = await addYear(tx, 2990);
+      const b = await addYear(tx, 2993);
+      await addExpense(tx, a.expense, { code: '65.02.03.01', credite: 20n, plati: 20n });
+      await addExpense(tx, b.expense, { code: '65.02.03.01', credite: 80n, plati: 40n });
+      for (const year of await listPublishedYears(tx)) {
+        await tx.insert(localityStats).values({ year, population: 5000, populationSource: 'test' }).onConflictDoNothing();
+      }
+      const c = await getComparison(tx, 'domeniu', 'per-locuitor');
+      if (c === 'populatie_lipsa') throw new Error('unexpected');
+      const y = c.randuri.find((r) => r.cheie === 'educatie_cultura')!.ani.find((v) => v.an === 2993)!;
+      expect(y.realizat).toBe(1n); // 4000 bani / 5000 people, rounded for display
+      expect(y.variatie).toBe(10000); // +100%, as in lei (20 → 40 lei, same population)
+      expect(y.rataExecutie).toBe(5000); // 40 / 80, as in lei
+    });
+  });
+
+  it('finding 6: with no published year, per capita is an empty comparison, not populatie_lipsa', async () => {
+    await inRollback(async (tx) => {
+      await tx.update(importBatches).set({ status: 'reconciled', publishedAt: null }).where(eq(importBatches.status, 'published'));
+      expect(await listPublishedYears(tx)).toEqual([]);
+      const c = await getComparison(tx, 'domeniu', 'per-locuitor');
+      expect(c).not.toBe('populatie_lipsa');
+      if (c === 'populatie_lipsa') return;
+      expect(c.ani).toEqual([]);
+      expect(c.randuri).toEqual([]);
+    });
+  });
+});
