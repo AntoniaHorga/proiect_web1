@@ -106,4 +106,5 @@
 - **Example:** `src/app/(buget)/explorator/filter-bar.tsx`, `explorer-view.tsx` (`select`), `src/lib/budget/view-params.ts` (`readExplorerParams`); E2E: `tests/e2e/explorer.spec.ts` (scroll kept after a year change, `sel=` after a tile click).
 - **Why:** Every view is reproducible from its URL, and the user asked that changing the year, view, section or level keeps the scroll position (DS-002, 2026-11-30).
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-30
 

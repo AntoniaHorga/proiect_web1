@@ -27,6 +27,7 @@
 - D-019 · Year-over-year comparison base, new lines and the dashboard's totals
 - D-020 · Population: Census 2021 for every published year until annual INS data
 - D-021 · Explorer treemap area, CSV export format and search scope
+- D-022 · Light theme by default, toggle in the header, choice in a cookie
 
 ---
 
@@ -49,7 +50,8 @@
 - **Rejected:** Separate backend services / microservices (unnecessary complexity for coursework), client-side only aggregation, or non-relational database.
 - **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23; production database changed by the user, 2026-11-29 (D-015); charts on DS-001/DS-004 as tables with CSS bars until ECharts is added, user approval 2026-11-30 (plan "Data API, DS-001 and DS-004")
 - **Source:** user · confidence high
-- **Owner note:** DS-001 and DS-004 may use tables with CSS bars (widths from the SQL percentages, DESIGN.md tokens) until they are redrawn with charts. ECharts is installed since 2026-11-30 (`echarts` 6.0.0, pinned) for the DS-002 treemap (plan "Explorer and search").
+- **Owner note:** DS-001 and DS-004 may use tables with CSS bars (widths from the SQL percentages, DESIGN.md tokens) until they are redrawn with charts. ECharts is installed since 2026-11-30 (`echarts` 6.0.0, pinned) for the DS-002 treemap (plan "Explorer and search"). DS-004 has the ECharts line chart of payments by domain and the 100% stacked bars Funcționare vs Investiții since 2026-11-30 (plan "Polish after the live check"); the tables stay below them as the accessible version.
+- **Confirmed:** 2026-11-30
 
 ## D-003 · Exact numeric representation for monetary values
 - **Status:** approved
@@ -247,10 +249,20 @@
 - **Date:** 2026-11-30
 - **Rule:** Narrows D-014 and Q-004.
   - Explorer (DS-002): the treemap area is `plati_efectuate`; lines with 0 or negative payments appear only in the table under the treemap.
-  - CSV export: one row per detail line under the explorer's current node, with the Q-004 columns; separator `;`, decimal comma (`1234,00` lei, `45,46` percent), UTF-8 with BOM; file name `buget-sura-mare-<an>-<view>-<cod>.csv`.
+  - CSV export: one row per detail line under the explorer's current node, with the Q-004 columns; UTF-8 with BOM, then a first line `sep=;`, separator `;`, CRLF; amounts as whole lei without decimals (`1234`; a non-whole amount is an error, never rounded); the execution rate as a whole percent, rounded half away from zero (`82`); file name `buget-sura-mare-<an>-<view>-<cod>.csv`. No decimal separator anywhere, so the file opens in columns in Excel in any language.
   - Search (DS-003): the names of functional-block expense lines and of revenue lines, at every level, in every published year (the mixed block is excluded); the query has 3 to 100 characters and ignores case and diacritics; at most 50 results per year, with the total count.
-- **Why:** Answers given by the user to the plan "Explorer and search"; the CSV opens correctly in Excel with Romanian settings; mixed-block names repeat under every chapter.
-- **Rejected:** treemap area by credite definitive; CSV of the visible children only; `,` separator with decimal point.
-- **Evidence:** user answers and approval 2026-11-30, plan "Explorer and search"; Q-004; D-014
+- **Why:** Answers given by the user to the plan "Explorer and search"; mixed-block names repeat under every chapter. CSV changed 2026-11-30 (plan "Polish after the live check"): with `;` and a decimal comma, Excel in English put everything in column A and split the amounts.
+- **Rejected:** treemap area by credite definitive; CSV of the visible children only; `,` separator with decimal point; `;` with a decimal comma and no `sep=` line (works only in Excel with Romanian settings); a tab-separated UTF-16 file (not CSV, D-014).
+- **Evidence:** user answers and approval 2026-11-30, plan "Explorer and search"; CSV format: user's check on Excel (Windows, English) and approval 2026-11-30, plan "Polish after the live check"; Q-004; D-014
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-022 · Light theme by default, toggle in the header, choice in a cookie
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** The site is light by default, whatever the system setting. A button in the header („Temă întunecată” / „Temă luminoasă”, only the icon at 360 px) switches between light and dark. The choice is stored in a `tema` cookie (`light` or `dark`, 1 year, `Path=/`, `SameSite=Lax`, not HttpOnly, no personal data). The root layout reads the cookie on the server and renders `<html class="dark">` only for `dark`, so the first HTML already has the right theme (no flash). Dark tokens apply under `html.dark`; any other or missing value is light.
+- **Why:** The user's request after the live check; the mocks have a visible theme toggle.
+- **Rejected:** following the system setting; an inline script in `<head>` (the cookie read on the server is enough); `localStorage` (the server cannot read it, so the first paint could flash).
+- **Evidence:** user approval 2026-11-30, plan "Polish after the live check"; docs/design/mocks/01-dashboard.html (theme button)
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30

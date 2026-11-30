@@ -53,7 +53,7 @@
 - **Who answers:** Utilizatorul / Cerințele de raportare civică.
 - **Proposed answer:** Exportul CSV reflectă selecția curentă a utilizatorului (anul selectat, filtrele de Funcționare/Dezvoltare, capitolele filtrate), conținând coloanele: An, Cod Capitol, Denumire, Titlu Economic, Sumă Aprobată, Sumă Executată, Procent Execuție.
 - **Answer:** The proposed answer is confirmed (user, 2026-11-26): the export reflects the current selection, with the columns An, Cod Capitol, Denumire, Titlu Economic, Sumă Aprobată, Sumă Executată, Procent Execuție. CSV only (D-014).
-- **Format (user, 2026-11-30, plan "Explorer and search"):** one row per detail line under the explorer's current node; separator `;`, decimal comma (`1234,00` lei, `45,46` percent), UTF-8 with BOM; file name `buget-sura-mare-<an>-<view>-<cod>.csv`.
+- **Format (user, 2026-11-30, plan "Polish after the live check", replaces the format of the plan "Explorer and search"):** one row per detail line under the explorer's current node; UTF-8 with BOM, first line `sep=;`, separator `;`, CRLF; amounts as whole lei without decimals; execution rate as a whole percent, rounded; file name `buget-sura-mare-<an>-<view>-<cod>.csv` (D-021).
 - **Confirmed:** 2026-11-30
 
 ## Q-005 · Cum gestionăm eventualele encoding-uri non-UTF-8 sau denumiri fragmentate la importul de fișiere noi?
@@ -71,7 +71,7 @@
 - **Who answers:** Utilizatorul.
 - **Evidence:** În cele 3 fișiere de cheltuieli, blocul funcțional are Capitol → Subcapitol → Paragraf fără titluri economice, iar blocul mixt are Capitol × Titlu/Articol/Alineat fără subcapitole (0 rânduri cu subcapitol sau paragraf în blocul mixt, verificat 2026-11-25).
 - **Proposed answer:** Două vederi separate: funcțională (Capitol → Subcapitol → Paragraf) și economică (Capitol → Titlu → Articol). Detalii în propunerea din sesiunea 2026-11-25.
-- **Answer:** Exploratorul are două vederi, salvate în URL (`?view=`): `functional` (Domeniu → Capitol → Subcapitol → Paragraf, blocul funcțional) și `economic` (Capitol → Titlu → Articol, blocul mixt). Comutatorul Funcționare/Investiții funcționează doar în vederea economică; în vederea funcțională e dezactivat, cu explicație text. Vederea economică afișează o notă: `70.02.05` nu poate fi separat de `70.02`. Actualizarea mock-ului DS-002 este un pas separat. Aprobat 2026-11-25.
+- **Answer:** Exploratorul are două vederi, salvate în URL (`?view=`): `functional` (Domeniu → Capitol → Subcapitol → Paragraf, blocul funcțional) și `economic` (Capitol → Titlu → Articol, blocul mixt). Comutatorul Funcționare/Investiții funcționează doar în vederea economică; în vederea funcțională nu este afișat deloc (schimbat de utilizator 2026-11-30, planul „Polish after the live check”; înainte: dezactivat, cu explicație text). Vederea economică afișează o notă: `70.02.05` nu poate fi separat de `70.02`. Actualizarea mock-ului DS-002 este un pas separat. Aprobat 2026-11-25.
 - **Confirmed:** 2026-11-30
 
 ## Q-007 · Cum lipim fragmentele de denumire care se termină cu cratimă?
@@ -80,6 +80,7 @@
 - **Blocks:** Afișarea corectă a denumirilor lungi (căutare DS-003, explorator DS-002). Nu afectează sumele sau reconcilierea.
 - **Who answers:** Utilizatorul.
 - **Evidence:** Regula 3 (DATA.md §4.2) lipește fragmentele cu un spațiu. Rezultă `cheltuie- lilor`, `dezvol- tare`, `intercomuni- tare` (cuvinte despărțite la capăt de rând), dar și `administrativ- teritoriale` (cratimă reală). O regulă automată nu le poate deosebi pe toate fără un dicționar.
+- **Partly answered (2026-11-30, plan "Polish after the live check"):** search (DS-003, C-006) also matches a name with `"- "` removed, so „dezvoltare” finds „dezvol- tare”; the names are shown as in the file. Still open: joining the fragments for display.
 
 ## Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload?
 - **Status:** open
