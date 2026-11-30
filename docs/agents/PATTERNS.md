@@ -91,6 +91,7 @@
 - **Example:** `readPublishForm` and `publishBatch` in `src/db/publish.ts`; `tests/integration/publish.test.ts` ("readPublishForm (Q-009)").
 - **Why:** Q-009: the client must never be able to set the state the gate checks.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises
 - **Status:** candidate

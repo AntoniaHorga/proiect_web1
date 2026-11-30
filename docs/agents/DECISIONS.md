@@ -29,6 +29,8 @@
 - D-021 · Explorer treemap area, CSV export format and search scope
 - D-022 · Light theme by default, toggle in the header, choice in a cookie
 - D-023 · Official names in capitals are displayed in sentence case
+- D-024 · Upload limits and the two-step upload with saved column layouts
+- D-025 · Annotations on an explorer node, moderated before they are public
 
 ---
 
@@ -193,7 +195,7 @@
 - **Rejected:** A public Blob store with direct URLs (bypasses `/audit`); storing files in PostgreSQL as BLOBs.
 - **Evidence:** user approval 2026-11-29; D-005; D-015
 - **Source:** user · confidence high
-- **Owner note:** No code yet: the interface and both implementations come with the upload plan (Q-008).
+- **Owner note:** The interface and both implementations are in `src/server/file-storage.ts` since 2026-11-30 (plan "Upload with mapping assistant", `@vercel/blob` pinned); the Blob implementation is chosen when `BLOB_READ_WRITE_TOKEN` is set. `/audit` (serving the files) is not built yet.
 - **Confirmed:** 2026-11-29
 
 ## D-017 · Authentication details
@@ -250,9 +252,9 @@
 - **Date:** 2026-11-30
 - **Rule:** Narrows D-014 and Q-004.
   - Explorer (DS-002): the treemap area is `plati_efectuate`; lines with 0 or negative payments appear only in the table under the treemap.
-  - CSV export: one row per detail line under the explorer's current node, with the Q-004 columns; UTF-8 with BOM, then a first line `sep=;`, separator `;`, CRLF; amounts as whole lei without decimals (`1234`; a non-whole amount is an error, never rounded); the execution rate as a whole percent, rounded half away from zero (`82`); an ASCII header (`Suma Aprobata`, `Suma Executata`, `Procent Executie`), because Excel ignores the BOM after `sep=;` (the line names of the six files are ASCII); a code with no dot or one dot (`55.02`, `20.30`, `01`) or shaped like a date (day ≤ 31 . month 1–12 . 2 or 4 digits, e.g. `20.01.30`) written as `="<code>"` so Excel keeps it as text, other codes unchanged; file name `buget-sura-mare-<an>-<view>-<cod>.csv`. No decimal separator anywhere, so the file opens in columns in Excel in any language.
+  - CSV export: one row per detail line under the explorer's current node, with the Q-004 columns; UTF-8 with BOM, then a first line `sep=;`, separator `;`, CRLF; amounts as whole lei without decimals (`1234`; a non-whole amount is an error, never rounded); the execution rate as a whole percent, rounded half away from zero (`82`); an ASCII header (`Suma Aprobata`, `Suma Executata`, `Procent Executie`), because Excel ignores the BOM after `sep=;` (the line names of the six files are ASCII); a code with no dot or one dot (`55.02`, `20.30`, `01`) or shaped like a date (day ≤ 31 . month 1–12 . 2 or 4 digits, e.g. `20.01.30`) written as `="<code>"` so Excel keeps it as text, other codes unchanged; file name `buget-sura-mare-<an>-<view>-<cod>.csv`; the `Denumire` column transliterated to ASCII (ș ş → s, ț ţ → t, ă â → a, î → i, upper case too; the database, the API and the screens keep the diacritics). No decimal separator anywhere, so the file opens in columns in Excel in any language.
   - Search (DS-003): the names of functional-block expense lines and of revenue lines, at every level, in every published year (the mixed block is excluded); the query has 3 to 100 characters and ignores case and diacritics; at most 50 results per year, with the total count.
-- **Why:** Answers given by the user to the plan "Explorer and search"; mixed-block names repeat under every chapter. CSV changed 2026-11-30 (plan "Polish after the live check"): with `;` and a decimal comma, Excel in English put everything in column A and split the amounts. Then, in the same plan: the BOM was ignored after `sep=;` (garbled header) and `55.02` became a number; ASCII header and `="<code>"` approved by the user after checking both files in Excel. Date-shaped codes added after the code review of PR #12 (Excel with Romanian settings would read `20.01.30` as a date), approved by the user.
+- **Why:** Answers given by the user to the plan "Explorer and search"; mixed-block names repeat under every chapter. CSV changed 2026-11-30 (plan "Polish after the live check"): with `;` and a decimal comma, Excel in English put everything in column A and split the amounts. Then, in the same plan: the BOM was ignored after `sep=;` (garbled header) and `55.02` became a number; ASCII header and `="<code>"` approved by the user after checking both files in Excel. Date-shaped codes added after the code review of PR #12 (Excel with Romanian settings would read `20.01.30` as a date), approved by the user. Names transliterated in the CSV approved by the user 2026-11-30 (plan "Upload with mapping assistant"): an uploaded file may have names with diacritics, which Excel would garble after `sep=;` (Q-008).
 - **Rejected:** treemap area by credite definitive; CSV of the visible children only; `,` separator with decimal point; `;` with a decimal comma and no `sep=` line (works only in Excel with Romanian settings); a tab-separated UTF-16 file (not CSV, D-014).
 - **Evidence:** user answers and approval 2026-11-30, plan "Explorer and search"; CSV format: user's check on Excel (Windows, English) and approval 2026-11-30, plan "Polish after the live check"; Q-004; D-014
 - **Source:** user · confidence high
@@ -275,5 +277,28 @@
 - **Why:** The user's live check: names in capitals are hard to read next to the mixed-case names. Extended by the user after the code review of PR #13 (2026-11-30): prefixed names (`Titlul XII`, `Titlul XIII`, `Titlul XXI`) and PNRR.
 - **Rejected:** only the first letter capital with no exceptions (`Titlul viii`, `din tva`).
 - **Evidence:** user approval 2026-11-30, plan "Polish after the second live check"; extension requested by the user 2026-11-30 (PR #13); `tests/unit/display-name.test.ts`
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-024 · Upload limits and the two-step upload with saved column layouts
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Answers Q-008.
+  - Limits, checked by the parser for every file (upload and `db:import`): file at most 2 MB; an XLSX must start with the ZIP signature `PK\x03\x04` (anything else is refused before SheetJS reads it); a CSV must be valid UTF-8 (Q-005); the sheet's declared range (`!fullref`, else `!ref`) at most 5000 rows and 30 columns, checked before the cells are turned into rows; only the layout's columns are read; at most 5000 parsed lines before reconciliation.
+  - Upload in /admin in two steps. Step 1: file, kind and fiscal year (2000–2100); the server checks the limits and stores the original through `FileStorageService` (D-016) under `original_files/<sha256>.<xlsx|csv>`, then shows the first rows. Step 2: one column per code level, the name and each amount (the `ColumnLayout` of the parser), pre-filled from a saved layout; the server reads the stored file again by its sha256, checks the limits again, parses, reconciles and imports with status `reconciled`. Publication stays the D-004 gate.
+  - Layouts are saved by a unique name (1–100 characters) in `column_layouts` and reused; a name already used is refused, a saved layout is never overwritten.
+- **Why:** The parser built the whole declared range (a 15.8 KB XLSX cost 22 s and 356 MB in the review of PR #1); the project sheet asks for a mapping assistant whose mapping is saved and reused. Values chosen by the user; the six real files are at most 64 KB, 606 rows and 16 columns.
+- **Rejected:** a one-step form with column letters (no preview); keeping the upload in a session between the steps; looser (4 MB) or tighter (1 MB) limits.
+- **Evidence:** user answers 2026-11-30, plan "Upload with mapping assistant"; Q-008; D-016
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-025 · Annotations on an explorer node, moderated before they are public
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** A logged-in user (role `user` or `admin`) adds an annotation (CONTEXT.md, „Adnotare”) on the node selected in the DS-002 panel: fiscal year + view + the node's own `domeniu`/`cod`/`titlu` (PATTERN-004, no database ids); it is shown only on that node in that year. One text of 10 to 1000 characters after trimming, checked on the server and by a database constraint; no type field. It starts `pending`; an admin approves or rejects it once in /admin. Only `approved` annotations are public, shown with the account name as registered and the date; a rejected one stays stored and is never shown. Text is rendered as text only (React escaping, never raw HTML).
+- **Why:** The project sheet's annotations with moderation; answers given by the user to the plan.
+- **Rejected:** anonymous public cards; one annotation shown on the same code in every year.
+- **Evidence:** user answers 2026-11-30, plan "Upload with mapping assistant"; docs/brief.md; docs/SCOPE.md §4; docs/design/mocks/02-explorator.html, 07-admin.html
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
