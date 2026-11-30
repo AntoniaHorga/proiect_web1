@@ -173,7 +173,7 @@ export function MappingForm({ stored, saved }: { stored: StoredUpload; saved: La
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a href="/admin" className="text-sm font-bold text-brand-primary no-underline">← Alege alt fișier</a>
         <button type="submit" disabled={pending}
-          className="flex items-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+          className="flex items-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app disabled:cursor-not-allowed disabled:opacity-50">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
           Importă și reconciliază
         </button>

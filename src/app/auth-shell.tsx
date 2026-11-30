@@ -72,7 +72,7 @@ export const inputClass =
   'rounded-md border border-border-default bg-bg-surface px-3.5 py-2.5 text-sm text-fg-default placeholder:text-fg-subtle focus:border-brand-primary-fixed';
 export const labelClass = 'text-sm font-semibold text-fg-default';
 export const submitClass =
-  'mt-2 w-full rounded-md bg-brand-primary-fixed p-3 text-sm font-bold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50';
+  'mt-2 w-full rounded-md bg-brand-primary-fixed p-3 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app disabled:cursor-not-allowed disabled:opacity-50';
 
 export function FormError({ message }: { message?: string }) {
   if (!message) return null;

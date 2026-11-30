@@ -376,6 +376,8 @@
       transition: background 150ms ease;
     }
     .btn-csv-export:hover { background: var(--brand-primary-hover); }
+    /* --brand-primary-hover is light in the dark theme: dark text there (contrast ≥ 4.5:1, 2026-12-01). */
+    html.dark .btn-csv-export:hover { color: var(--bg-app); }
     .btn-json-export {
       background: var(--bg-surface);
       color: var(--fg-default);

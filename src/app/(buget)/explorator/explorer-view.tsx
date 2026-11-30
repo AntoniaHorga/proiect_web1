@@ -257,7 +257,7 @@ export function ExplorerView({
             <Link
               href={current.href}
               scroll={false}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white no-underline hover:bg-brand-primary-hover"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white no-underline hover:bg-brand-primary-hover dark:hover:text-bg-app"
             >
               Vezi detaliile <span aria-hidden="true">▾</span>
             </Link>

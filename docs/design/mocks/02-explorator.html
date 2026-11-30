@@ -415,6 +415,8 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-drill:hover { background: var(--brand-primary-hover); }
+    /* --brand-primary-hover is light in the dark theme: dark text there (contrast ≥ 4.5:1, 2026-12-01). */
+    html.dark .btn-drill:hover { color: var(--bg-app); }
     .drill-hint { font-size: 12px; color: var(--fg-muted); text-align: center; }
     .mapping-note {
       border-left: 3px solid var(--brand-gold); background: var(--brand-gold-subtle); color: var(--fg-default);

@@ -30,7 +30,7 @@ export function PublishForm({ importId, label, needsJustification }: { importId:
       )}
       <div>
         <button type="submit" disabled={pending || !enough} aria-label={`Publică ${label}`}
-          className="rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+          className="rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app disabled:cursor-not-allowed disabled:opacity-50">
           Publică
         </button>
       </div>

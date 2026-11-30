@@ -44,7 +44,7 @@ export function UploadForm({ saved }: { saved: LayoutChoice[] }) {
             <input type="number" name="fiscalYear" required min={2000} max={2100} step={1} className={`${field} w-28`} />
           </label>
           <button type="submit" disabled={pending}
-            className="rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+            className="rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app disabled:cursor-not-allowed disabled:opacity-50">
             Încarcă și verifică
           </button>
         </div>

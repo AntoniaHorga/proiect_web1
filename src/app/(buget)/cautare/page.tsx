@@ -105,7 +105,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             placeholder="Exemplu: iluminat, școală, canalizare, drumuri…"
             className="min-w-0 flex-1 rounded-md border border-border-default bg-bg-surface px-3 py-2.5 text-base text-fg-default"
           />
-          <button type="submit" className="rounded-md bg-brand-primary-fixed px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-primary-hover">
+          <button type="submit" className="rounded-md bg-brand-primary-fixed px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app">
             Caută
           </button>
         </form>

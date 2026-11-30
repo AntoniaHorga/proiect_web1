@@ -112,7 +112,7 @@ investment map and „proiecte” (SCOPE.md §7), JSON export (D-014), „Ai uit
 | Token | Light Theme | Dark Theme | Usage |
 |---|---|---|---|
 | `brand-primary` | `#0F3B9D` (Albastru Heraldic) | `#60A5FA` (Blue 400) | Culoare primară, butoane principale, accente de brand |
-| `brand-primary-hover` | `#0C2F7D` | `#93C5FD` (Blue 300) | Stare hover buton primar |
+| `brand-primary-hover` | `#0C2F7D` | `#93C5FD` (Blue 300) | Stare hover buton primar; în tema întunecată textul butonului devine `bg-app` (alb pe `#93C5FD` are sub 4,5:1) |
 | `brand-gold` | `#A16207` (Gold/Amber 700 text) | `#FACC15` (Yellow 400) | Text și badge-uri de accent auriu (contrast ≥ 4.8:1) |
 | `brand-gold-bg` | `#DFD400` (Auriu Stemă) | `#854D0E` (Amber 800) | Element vizual decorativ / stemă (text închis asociat) |
 | `brand-gold-subtle` | `#FEF9C3` (Yellow 100) | `#422006` (Amber 950) | Fundal badge de accent auriu |

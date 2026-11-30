@@ -79,7 +79,7 @@ function AnnotationForm({ node }: { node: AnnotationNode }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-fg-muted">Apare public după moderare</span>
         <button type="submit" disabled={pending}
-          className="flex items-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+          className="flex items-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app disabled:cursor-not-allowed disabled:opacity-50">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="22" y1="2" x2="11" y2="13" />
             <polygon points="22 2 15 22 11 13 2 9 22 2" />
