@@ -70,7 +70,7 @@ function AnnotationForm({ node }: { node: AnnotationNode }) {
       {node.articol && <input type="hidden" name="articol" value={node.articol} />}
       <label htmlFor={inputId} className="flex flex-wrap justify-between gap-2 text-xs font-semibold text-fg-default">
         <span>Adaugă o întrebare sau un comentariu</span>
-        <span className="font-normal text-fg-muted tabular-nums">{text.trim().length}/{ANNOTATION_MAX_LENGTH}</span>
+        <span className="font-normal text-fg-muted tabular-nums">{[...text.trim()].length}/{ANNOTATION_MAX_LENGTH}</span>
       </label>
       <textarea id={inputId} name="text" required minLength={ANNOTATION_MIN_LENGTH} maxLength={ANNOTATION_MAX_LENGTH}
         value={text} onChange={(e) => setText(e.target.value)}

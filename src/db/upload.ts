@@ -2,6 +2,7 @@
 // (D-016); step 2 reads it back by its sha256, imports it with the admin's layout (status
 // `reconciled`, never published) and saves the layout when it is named.
 import { createHash } from 'node:crypto';
+import { TransactionRollbackError } from 'drizzle-orm';
 import { previewFile, type FilePreview, type FileFormat } from '../lib/budget/parse';
 import type { MappingInput } from '../lib/budget/upload-form';
 import { CONTENT_TYPE, originalFileKey, type FileStorageService } from '../server/file-storage';
@@ -21,16 +22,27 @@ export type StoredImportOutcome = ImportOutcome | { imported: false; reason: 'fi
 
 /**
  * Parse errors throw (BudgetParseError, UploadLimitError); the layout is saved in the same
- * transaction as the import, so a file that does not parse with it saves nothing.
+ * transaction as the import, so a file that does not parse with it, or was already imported, saves nothing.
  */
 export async function importStoredFile(db: Db | Tx, storage: FileStorageService, input: MappingInput): Promise<StoredImportOutcome> {
   const data = await storage.get(originalFileKey(input.sha256, input.format));
   if (data === null) return { imported: false, reason: 'file_missing' };
-  return db.transaction(async (tx) => {
-    if (input.layoutName !== null) {
-      const saved = await saveLayout(tx, input.layoutName, input.layout);
-      if (!saved.saved) return { imported: false, reason: 'name_taken' } as const;
-    }
-    return importBudgetFile(tx, { data, filename: input.filename, format: input.format, fiscalYear: input.fiscalYear, layout: input.layout });
-  });
+  let outcome: StoredImportOutcome | undefined;
+  try {
+    await db.transaction(async (tx) => {
+      if (input.layoutName !== null) {
+        const saved = await saveLayout(tx, input.layoutName, input.layout);
+        if (!saved.saved) {
+          outcome = { imported: false, reason: 'name_taken' };
+          return;
+        }
+      }
+      outcome = await importBudgetFile(tx, { data, filename: input.filename, format: input.format, fiscalYear: input.fiscalYear, layout: input.layout });
+      // A file already imported saves no layout either (security review of PR #14).
+      if (!outcome.imported) tx.rollback();
+    });
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  }
+  return outcome!;
 }

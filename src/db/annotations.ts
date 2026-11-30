@@ -48,8 +48,10 @@ async function nodeExists(db: Db | Tx, node: AnnotationNode): Promise<boolean> {
 
 export async function addAnnotation(db: Db | Tx, userId: number, node: AnnotationNode, text: string): Promise<AddOutcome> {
   const body = text.trim();
-  if (body.length < ANNOTATION_MIN_LENGTH) return { added: false, reason: 'too_short' };
-  if (body.length > ANNOTATION_MAX_LENGTH) return { added: false, reason: 'too_long' };
+  // Code points, as PostgreSQL's char_length counts them (an emoji is 2 UTF-16 units in .length).
+  const length = [...body].length;
+  if (length < ANNOTATION_MIN_LENGTH) return { added: false, reason: 'too_short' };
+  if (length > ANNOTATION_MAX_LENGTH) return { added: false, reason: 'too_long' };
   if (!(await nodeExists(db, node))) return { added: false, reason: 'node_not_found' };
   const [row] = await db
     .insert(annotations)
