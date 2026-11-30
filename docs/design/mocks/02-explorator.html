@@ -294,6 +294,10 @@
       gap: 16px;
       box-shadow: var(--shadow-sm);
     }
+    /* The filter bar stays under the header while the page scrolls (top = the mock toolbar here, 0 in the app). */
+    .control-panel { position: sticky; top: var(--sticky-top, 0px); z-index: 50; box-shadow: var(--shadow-md); }
+    .compact-bar { display: none; }
+    .export-group { display: flex; gap: 8px; flex-wrap: wrap; }
     .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .filter-label { font-size: 13px; font-weight: 600; color: var(--fg-muted); }
     .segmented-control { display: flex; background: var(--bg-surface-subtle); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 2px; }
@@ -545,6 +549,35 @@
       .tree-block.small > * { display: block; }
       .nav-links { flex-wrap: wrap; }
       .container-wide { padding: 16px 16px 48px 16px; }
+      /* 360 px: one compact row; each pick shows its current value and opens a short menu. */
+      .control-panel { padding: 8px; gap: 6px; flex-wrap: nowrap; border-radius: var(--radius-lg); }
+      .control-panel > .filter-group, .control-panel > .export-group { display: none; }
+      .compact-bar { display: flex; gap: 6px; width: 100%; align-items: stretch; }
+      .compact-pick { position: relative; flex: 1 1 0; min-width: 0; }
+      .compact-pick.year { flex: 0 0 60px; }
+      .compact-pick summary {
+        list-style: none; display: flex; flex-direction: column; justify-content: center; min-height: 44px;
+        padding: 4px 8px; border: 1px solid var(--border-default); border-radius: var(--radius-md);
+        background: var(--bg-surface-subtle); cursor: pointer;
+      }
+      .compact-pick summary::-webkit-details-marker { display: none; }
+      .compact-pick[open] summary { border-color: var(--brand-primary); }
+      .pick-label { font-size: 10px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--fg-subtle); }
+      .pick-value { font-size: 12px; font-weight: 700; color: var(--fg-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pick-label::after { content: ' ▾'; }
+      .compact-pick summary { padding: 4px 6px; }
+      .pick-menu {
+        position: absolute; top: calc(100% + 4px); left: 0; min-width: 168px; z-index: 60; display: flex; flex-direction: column;
+        background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: 4px;
+      }
+      .compact-pick.end .pick-menu { left: auto; right: 0; }
+      .pick-menu button { text-align: left; padding: 10px 12px; border: none; background: transparent; font: inherit; font-size: 14px; color: var(--fg-default); border-radius: var(--radius-sm); cursor: pointer; }
+      .pick-menu button[aria-current="true"] { background: var(--brand-primary); color: var(--bg-surface); font-weight: 700; }
+      .pick-hint { font-size: 12px; color: var(--fg-subtle); padding: 8px 12px; max-width: 220px; }
+      .compact-csv {
+        flex: 0 0 40px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+        border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg-default);
+      }
       .detail-table thead { display: none; }
       .detail-table, .detail-table tbody, .detail-table tfoot, .detail-table tr, .detail-table td { display: block; width: 100%; }
       .detail-table tr { border-top: 1px solid var(--border-default); padding: 8px 0; }
@@ -561,7 +594,7 @@
   <div class="mock-toolbar">
     <div class="mock-toolbar-left">
       <span class="badge-mock">DS-002 · DRAFT</span>
-      <strong>02-explorator.html</strong> — Explorator de Buget (<code>/explorator</code>) · Q-006: două vederi, starea în URL · Adnotări: ciclul următor (nu intră în build-ul curent)
+      <strong>02-explorator.html</strong> — Explorator de Buget (<code>/explorator</code>) · Q-006: două vederi, starea în URL · Bara de filtre sticky; schimbările păstrează poziția paginii · Adnotări: ciclul următor (nu intră în build-ul curent)
     </div>
     <div class="mock-toolbar-right">
       <span>Stare:</span>
@@ -619,7 +652,8 @@
       <nav class="breadcrumb-bar" aria-label="Nivel curent" id="breadcrumb"></nav>
 
       <!-- Bara de Filtre & Export -->
-      <div class="control-panel">
+      <div class="control-panel" id="control-panel">
+        <div class="compact-bar" id="compact-bar" aria-label="Selecție"></div>
         <div class="filter-group">
           <span class="filter-label">An:</span>
           <div class="segmented-control">
@@ -647,7 +681,7 @@
           <span class="filter-hint" id="section-hint"></span>
         </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <div class="export-group">
           <button class="btn-export" onclick="exportCsv()">
             <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Export CSV
@@ -1032,7 +1066,35 @@
       return list;
     }
 
+    /* 360 px: the compact bar (year, view, section, CSV) with the current values. */
+    function renderCompactBar() {
+      const functional = state.view === 'functional';
+      const pick = (label, value, items, end, hint) => `
+        <details class="compact-pick ${end ? 'end' : ''} ${label === 'An' ? 'year' : ''}">
+          <summary aria-label="${label}: ${value}"><span class="pick-label">${label}</span><span class="pick-value">${value}</span></summary>
+          <div class="pick-menu">
+            ${items.map((i) => `<button type="button" aria-current="${i.current}" data-pick='${JSON.stringify(i.patch)}'>${i.text}</button>`).join('')}
+            ${hint ? `<p class="pick-hint">${hint}</p>` : ''}
+          </div>
+        </details>`;
+      const secLabel = { '': 'Toate', investitii: 'Investiții', functionare: 'Funcționare' };
+      document.getElementById('compact-bar').innerHTML =
+        pick('An', state.an, ['2022', '2024', '2025'].map((y) => ({ text: y, current: y === state.an, patch: { an: y } })))
+        + pick('Vedere', functional ? 'Funcțională' : 'Economică', [['functional', 'Funcțională'], ['economic', 'Economică']].map(([v, t]) => ({ text: t, current: v === state.view, patch: { view: v } })))
+        + pick('Secțiune', functional ? '—' : secLabel[state.sectiune], functional ? [] : Object.entries(secLabel).map(([v, t]) => ({ text: t, current: v === state.sectiune, patch: { sectiune: v } })), true,
+          functional ? 'Secțiunea se alege doar în vederea economică.' : '')
+        + `<button type="button" class="compact-csv" aria-label="Export CSV" title="Export CSV" onclick="exportCsv()"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`;
+      document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => {
+        const patch = JSON.parse(b.dataset.pick);
+        if (patch.an) selectYear(patch.an);
+        else if (patch.view) setView(patch.view);
+        else setSection(patch.sectiune);
+      });
+    }
+
     function render() {
+      renderCompactBar();
+      document.documentElement.style.setProperty('--sticky-top', document.querySelector('.mock-toolbar').offsetHeight + 'px');
       document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
       const functional = state.view === 'functional';
       document.querySelectorAll('[data-sec]').forEach((b) => {

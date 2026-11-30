@@ -14,7 +14,7 @@ designs:
     kind: screen
     title: Explorator de Buget (Treemap & Adnotări)
     route: /explorator
-    status: approved  # 2026-11-30: mock redrawn from the approved version, only the Q-006 changes (two views, state in the URL), real 2025 figures, photos replaced by a fixed-height token header, „Vezi detaliile” drill-down (single-child levels skipped), table under the treemap; map, Mod Cetățean/Analitic and JSON removed; annotations kept in the mock (next cycle). Confirmed by the user 2026-11-30
+    status: approved  # 2026-11-30: mock redrawn from the approved version, only the Q-006 changes (two views, state in the URL), real 2025 figures, photos replaced by a fixed-height token header, „Vezi detaliile” drill-down (single-child levels skipped), table under the treemap; map, Mod Cetățean/Analitic and JSON removed; annotations kept in the mock (next cycle). Confirmed by the user 2026-11-30. Added 2026-11-30: the filter bar (an, vedere, secțiune, Export CSV) is sticky under the header; at 360 px it is one compact row of picks showing the current values; changing year, view or section, or drilling down, keeps the scroll position
     mock: docs/design/mocks/02-explorator.html
   - id: DS-003
     kind: screen
