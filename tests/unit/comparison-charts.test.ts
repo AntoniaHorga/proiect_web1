@@ -2,7 +2,7 @@
 // it is; a year with no published data (2023) stays empty, never estimated (SCOPE §2.1).
 import { describe, expect, it } from 'vitest';
 import type { Comparison, YearValue } from '../../src/db/budget-queries';
-import { chartYears, domainLines, sectionShares } from '../../src/lib/budget/comparison-charts';
+import { chartYears, domainLines, sectionShares, tooltipValues } from '../../src/lib/budget/comparison-charts';
 
 const v = (an: number, realizat: bigint, pondere: number | null = null): YearValue => ({
   an, aprobat: 0n, realizat, rataExecutie: null, pondere, variatie: null, fataDeAn: null, note: [],
@@ -44,5 +44,13 @@ describe('sectionShares', () => {
       { cheie: 'functionare', denumire: 'Funcționare', values: [43.9, null, 39.9, 53.5] },
       { cheie: 'investitii', denumire: 'Investiții', values: [56.1, null, 60.1, 46.5] },
     ]);
+  });
+});
+
+describe('tooltipValues (review of PR #12)', () => {
+  it('keeps only finite numbers: ECharts may pass null, undefined or NaN for an empty point', () => {
+    const p = (seriesId: string, value: unknown) => ({ seriesId, seriesName: seriesId, marker: '', axisValue: '2022', value });
+    const kept = tooltipValues([p('linie-a', 10), p('linie-b', undefined), p('linie-c', Number.NaN), p('linie-d', null), p('linie-e', '-'), p('linie-f', 0)]);
+    expect(kept.map((x) => [x.seriesId, x.value])).toEqual([['linie-a', 10], ['linie-f', 0]]);
   });
 });

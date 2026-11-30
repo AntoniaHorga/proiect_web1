@@ -40,6 +40,18 @@ describe('explorerCsv', () => {
     expect(row(null, -2200000n, -3306900n)).toBe('2025;51.02.01.03;Plati;85.01.01;-22000;-33069;');
   });
 
+  it('also writes a code shaped like a date (day.month.year) as ="…", so Excel ro-RO keeps it (review of PR #12)', () => {
+    const row = (cod: string, titluEconomic: string | null) =>
+      explorerCsv([{ an: 2025, cod, denumire: 'X', titluEconomic, aprobat: 0n, realizat: 0n, rataExecutie: null }]).split('\r\n')[2];
+    expect(row('51.02', '20.01.30')).toBe('2025;"=""51.02""";X;"=""20.01.30""";0;0;');
+    expect(row('51.02', '10.01.01')).toBe('2025;"=""51.02""";X;"=""10.01.01""";0;0;');
+    expect(row('51.02', '31.12.2025')).toBe('2025;"=""51.02""";X;"=""31.12.2025""";0;0;');
+    // Not a date: day above 31, month 00 or above 12, a fourth part.
+    expect(row('65.02.04', '20.13.01')).toBe('2025;65.02.04;X;20.13.01;0;0;');
+    expect(row('51.02.01.03', '20.00.01')).toBe('2025;51.02.01.03;X;20.00.01;0;0;');
+    expect(row('70.02.05', '20.01.30.01')).toBe('2025;70.02.05;X;20.01.30.01;0;0;');
+  });
+
   it('refuses an amount that is not whole lei instead of rounding it', () => {
     expect(() => explorerCsv([{ an: 2025, cod: '51.02', denumire: 'Plati', titluEconomic: null, aprobat: -2200005n, realizat: 0n, rataExecutie: null }])).toThrow(
       /whole lei/,
