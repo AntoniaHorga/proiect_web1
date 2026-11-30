@@ -1,6 +1,6 @@
 // npm run screenshots: DS screens in light and dark, mobile and desktop (DESIGN.md step 5).
 // Skipped in a normal `npm run test:e2e`.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 import { inArray } from 'drizzle-orm';
 import { localityStats } from '../../src/db/schema';
 import { CENSUS_2021 } from '../../src/lib/budget/population';
@@ -10,6 +10,12 @@ test.skip(!process.env.SCREENSHOTS, 'run with npm run screenshots');
 
 const SIZES = { desktop: { width: 1440, height: 900 }, mobile: { width: 360, height: 780 } } as const;
 const THEMES = ['light', 'dark'] as const;
+/** D-022: the theme comes from the "tema" cookie, not from the system setting. */
+async function themedContext(browser: Browser, viewport: { width: number; height: number }, theme: (typeof THEMES)[number]) {
+  const context = await browser.newContext({ viewport });
+  await context.addCookies([{ name: 'tema', value: theme, url: test.info().project.use.baseURL! }]);
+  return context;
+}
 const shot = (name: string, theme: string, size: string) =>
   `docs/design/screens/${name}.${theme}${size === 'mobile' ? '.mobile' : ''}.png`;
 
@@ -25,7 +31,7 @@ test('DS-006 and DS-007', async ({ browser }) => {
 
   for (const [size, viewport] of Object.entries(SIZES)) {
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport, colorScheme: theme });
+      const context = await themedContext(browser, viewport, theme);
       const page = await context.newPage();
       await page.goto('/login');
       await page.screenshot({ path: shot('DS-006', theme, size), fullPage: true });
@@ -53,7 +59,7 @@ test('DS-001 and DS-004', async ({ browser }) => {
   ] as const;
   for (const [size, viewport] of Object.entries(SIZES)) {
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport, colorScheme: theme });
+      const context = await themedContext(browser, viewport, theme);
       const page = await context.newPage();
       for (const [name, path] of views) {
         await page.goto(path);
@@ -80,7 +86,7 @@ test('DS-001 and DS-004 per capita (D-020)', async ({ browser }) => {
     ).map((r) => r.year);
     for (const [size, viewport] of Object.entries(SIZES)) {
       for (const theme of THEMES) {
-        const context = await browser.newContext({ viewport, colorScheme: theme });
+        const context = await themedContext(browser, viewport, theme);
         const page = await context.newPage();
         for (const [name, path] of [['DS-001.per-locuitor', '/'], ['DS-004.per-locuitor', '/comparatii?unitate=per-locuitor']] as const) {
           await page.goto(path);
@@ -106,7 +112,7 @@ test('DS-002 and DS-003', async ({ browser }) => {
   ] as const;
   for (const [size, viewport] of Object.entries(SIZES)) {
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport, colorScheme: theme });
+      const context = await themedContext(browser, viewport, theme);
       const page = await context.newPage();
       for (const [name, path] of views) {
         await page.goto(path);

@@ -142,9 +142,10 @@ test.describe('sticky switches and DS-004 charts (plan "Polish after the live ch
     test(`${path}: the switches stay at the top while scrolling and a change keeps the scroll`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 700 });
       await page.goto(path);
-      await page.mouse.wheel(0, 1200);
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
       const nav = page.getByRole('navigation', { name: bar });
+      await expect(nav).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
       await expect(nav).toBeInViewport();
       await nav.getByRole('link', { name: link }).click();
       await expect(page).toHaveURL(url);
@@ -156,6 +157,7 @@ test.describe('sticky switches and DS-004 charts (plan "Polish after the live ch
       await page.setViewportSize({ width: 360, height: 780 });
       await page.goto(path);
       const bar = page.getByTestId('bara-comutatoare');
+      await expect(bar).toBeVisible();
       const box = (await bar.boundingBox())!;
       expect(box.height).toBeLessThanOrEqual(64);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

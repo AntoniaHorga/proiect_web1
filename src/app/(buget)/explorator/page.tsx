@@ -9,25 +9,13 @@ import { describeNode, explorerHref, filterBarState, type ExplorerChild, type Ex
 import { readExplorerParams } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
-import { cardClass, EmptyState } from '../budget-ui';
+import { cardClass, EmptyState, TOKEN_VAR } from '../budget-ui';
 import { ExplorerView, type Tile } from './explorer-view';
 import { FilterBar } from './filter-bar';
 
 export const dynamic = 'force-dynamic';
 
-/** Tile colours: DESIGN.md tokens (7 domains, Funcționare / Investiții). */
-const COLOR_VAR: Record<string, string> = {
-  drumuri_transport: '--domain-drumuri',
-  apa_canalizare_mediu: '--domain-apa',
-  iluminat_dezvoltare: '--domain-iluminat',
-  educatie_cultura: '--domain-educatie',
-  asistenta_sociala_sanatate: '--domain-social',
-  administratie: '--domain-administratie',
-  agricultura: '--domain-agricultura',
-  functionare: '--dual-operating',
-  investitii: '--dual-investment',
-};
-const colorVar = (key: string) => COLOR_VAR[key] ?? '--fg-subtle';
+const colorVar = (key: string) => TOKEN_VAR[key] ?? '--fg-subtle';
 
 const LEVEL_TITLE: Record<Explorer['nivel'], string> = {
   domeniu: 'Domeniu',
@@ -157,6 +145,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
           initial={initial}
           hiddenCount={tiles.length - drawn.length}
           lastLevel={tiles.every((t) => t.href === null)}
+          backHref={e.cale.length > 1 ? href({ ...e.cale.at(-2)!.selectie }) : null}
         />
       </div>
 

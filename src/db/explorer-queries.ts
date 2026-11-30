@@ -229,7 +229,7 @@ const folded = (text: SQL) => sql`lower(translate(${text}, ${FOLD_FROM}, ${FOLD_
 
 /**
  * C-006 (D-021): line names of the functional expense block and of the revenue files that contain
- * `q`, ignoring case and diacritics, per published year. `q` is a bound parameter; its % and _
+ * `q`, ignoring case and diacritics and the "- " of a word split across lines (Q-007), per published year. `q` is a bound parameter; its % and _
  * are escaped, so they match themselves.
  */
 /**
@@ -244,7 +244,10 @@ function explorerLink(domeniu: string, parts: string[]): NonNullable<SearchResul
 
 export async function searchLines(db: Db | Tx, q: string): Promise<Search> {
   const escaped = q.normalize('NFC').replace(/[\\%_]/g, (c) => `\\${c}`);
-  const match = (name: SQL) => sql`${folded(name)} LIKE '%' || ${folded(sql`${escaped}::text`)} || '%' ESCAPE '\\'`;
+  const pattern = sql`'%' || ${folded(sql`${escaped}::text`)} || '%'`;
+  // Also without "- ": a word split across lines in the file („dezvol- tare”) is found whole (Q-007).
+  const match = (name: SQL) =>
+    sql`(${folded(name)} LIKE ${pattern} ESCAPE '\\' OR replace(${folded(name)}, '- ', '') LIKE ${pattern} ESCAPE '\\')`;
   const [years, result] = await Promise.all([
     db.execute<{ y: number }>(sql`WITH ${YEARS} SELECT y FROM years ORDER BY y DESC`),
     db.execute<{ y: number; tip: SearchResult['tip']; cod: string; denumire: string; a: string; r: string; rata: string | null; dom: string | null; total: string }>(sql`

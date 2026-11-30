@@ -133,25 +133,29 @@ test.describe('plan "Polish after the live check"', () => {
   test('the functional view has no Secțiune control at all (Q-006); the economic view keeps it', async ({ page }) => {
     for (const width of [1440, 360]) {
       await page.setViewportSize({ width, height: 800 });
+      const bar = page.getByRole('navigation', { name: 'Filtre' });
       await page.goto('/explorator?an=2025');
+      await expect(bar.getByText(/^Vedere/)).toBeVisible();
       await expect(page.getByText('Secțiune', { exact: false })).toHaveCount(0);
       await page.goto('/explorator?an=2025&view=economic');
-      await expect(page.getByText('Secțiune', { exact: false }).first()).toBeVisible();
+      await expect(bar.getByText(/^Secțiune/)).toBeVisible();
     }
   });
 
   test('„← Înapoi un nivel” goes to the parent level and keeps the scroll; there is none at the root', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 700 });
     await page.goto('/explorator?an=2025');
+    await expect(page.getByRole('link', { name: /Vezi detaliile/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /Înapoi un nivel/ })).toHaveCount(0);
-    await page.goto('/explorator?an=2025&domeniu=educatie_cultura&cod=65.02');
+    await page.goto('/explorator?an=2025&domeniu=educatie_cultura');
     const back = page.getByRole('link', { name: /Înapoi un nivel/ });
     await expect(back).toBeVisible();
     await expect(page.getByRole('link', { name: /Vezi detaliile/ })).toBeVisible();
     await page.mouse.wheel(0, 400);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
     await back.click();
-    await expect(page).toHaveURL(/\/explorator\?an=2025&domeniu=educatie_cultura$/);
+    await expect(page).toHaveURL(/\/explorator\?an=2025$/);
+    await expect(back).toHaveCount(0);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
   });
 

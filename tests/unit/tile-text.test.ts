@@ -9,7 +9,7 @@ import { TILE_TEXT, tileTextStyle } from '../../src/lib/budget/tile-text';
 const css = readFileSync(new URL('../../src/app/globals.css', import.meta.url), 'utf8');
 const block = (start: string) => css.slice(css.indexOf(start), css.indexOf('}', css.indexOf(start)));
 const light = block(':root {');
-const dark = block('@media (prefers-color-scheme: dark)');
+const dark = block('html.dark {'); // D-022: dark tokens under html.dark
 const value = (name: string, theme: 'light' | 'dark') => {
   const re = new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`);
   return ((theme === 'dark' ? re.exec(dark) : null) ?? re.exec(light))![1]!;

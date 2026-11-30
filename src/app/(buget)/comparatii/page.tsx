@@ -2,11 +2,13 @@
 // the URL: ?axa=domeniu|sectiune|sursa|capitol&unitate=lei|per-locuitor (PATTERN-004).
 import { notFound } from 'next/navigation';
 import { getComparison, listPopulation, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
+import { chartYears, domainLines, sectionShares, type ChartSeries } from '../../../lib/budget/comparison-charts';
 import { variationLabel } from '../../../lib/budget/variation-label';
 import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
-import { cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, PillLinks, pct, SECTION_COLOR } from '../budget-ui';
+import { cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, SECTION_COLOR, SwitchBar, TOKEN_VAR } from '../budget-ui';
+import { ComparisonCharts } from './comparison-charts';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,8 +33,12 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
   const unit = readUnit(params.unitate);
   if (!axis.ok || !unit.ok) notFound();
   const db = getDb();
-  const [comparison, perCapita, population] = await Promise.all([
+  // The charts always show the domains (in the selected unit) and the sections (shares); the page's own
+  // comparison is reused when its axis is one of them.
+  const [comparison, byDomain, bySection, perCapita, population] = await Promise.all([
     getComparison(db, axis.value, unit.value),
+    axis.value === 'domeniu' ? null : getComparison(db, 'domeniu', unit.value),
+    axis.value === 'sectiune' && unit.value === 'lei' ? null : getComparison(db, 'sectiune', 'lei'),
     perCapitaAvailable(db),
     listPopulation(db),
   ]);
@@ -40,6 +46,10 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
   if (comparison === 'populatie_lipsa') notFound();
 
   const { axa, unitate, ani } = comparison;
+  const domains = byDomain ?? comparison;
+  const sections = bySection ?? comparison;
+  const withColor = (series: ChartSeries[]) => series.map((x) => ({ ...x, culoare: TOKEN_VAR[x.cheie] ?? '--fg-subtle' }));
+  const chartAxis = chartYears(ani);
   const revenue = axa === 'sursa';
   const realizedLabel = revenue ? 'Încasări' : 'Plăți';
   const approvedLabel = revenue ? 'prevederi definitive' : 'buget definitiv';
@@ -74,25 +84,28 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
         <EmptyState years={[]} hrefFor={() => '/comparatii'} />
       ) : (
         <>
-          <div className="flex flex-col gap-3">
-            <PillLinks
-              label="Axa de comparație"
-              items={(Object.keys(AXIS_LABEL) as ComparisonAxis[]).map((a) => ({
-                href: hrefFor(a, unitate),
-                text: AXIS_LABEL[a],
-                current: a === axa,
-              }))}
-            />
-            {perCapita && (
-              <PillLinks
-                label="Unitate"
-                items={[
-                  { href: hrefFor(axa, 'lei'), text: 'Lei nominali', current: unitate === 'lei' },
-                  { href: hrefFor(axa, 'per-locuitor'), text: 'Per locuitor', current: unitate === 'per-locuitor' },
-                ]}
-              />
-            )}
-          </div>
+          <SwitchBar
+            urlKey={hrefFor(axa, unitate)}
+            groups={[
+              {
+                label: 'Axa de comparație',
+                short: 'Axă',
+                choices: (Object.keys(AXIS_LABEL) as ComparisonAxis[]).map((a) => ({ href: hrefFor(a, unitate), text: AXIS_LABEL[a], current: a === axa })),
+              },
+              ...(perCapita
+                ? [
+                    {
+                      label: 'Unitate',
+                      short: 'Unitate',
+                      choices: [
+                        { href: hrefFor(axa, 'lei'), text: 'Lei nominali', current: unitate === 'lei' },
+                        { href: hrefFor(axa, 'per-locuitor'), text: 'Per locuitor', current: unitate === 'per-locuitor' },
+                      ],
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
           {unitate === 'per-locuitor' && (
             <p className="rounded-lg border border-border-default bg-bg-surface px-4 py-3 text-sm text-fg-default">
@@ -114,6 +127,15 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
               </div>
             ))}
           </div>
+
+          {domains !== 'populatie_lipsa' && sections !== 'populatie_lipsa' && (
+            <ComparisonCharts
+              {...chartAxis}
+              lines={withColor(domainLines(domains))}
+              shares={withColor(sectionShares(sections))}
+              unitLabel={unitate === 'per-locuitor' ? 'lei / locuitor' : 'lei nominali'}
+            />
+          )}
 
           <section className={cardClass}>
             <h2 className="mb-1 text-lg font-bold">

@@ -6,7 +6,7 @@ import { investmentSummary, negativeBalanceNote } from '../../lib/budget/dashboa
 import { readYear } from '../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../lib/money';
 import { getDb } from '../../server/db';
-import { Bar, cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, PillLinks, pct, Section, SECTION_COLOR } from './budget-ui';
+import { Bar, cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, Section, SECTION_COLOR, SwitchBar } from './budget-ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,15 +75,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </section>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <PillLinks
-            label="Anul afișat"
-            items={summary.aniPublicati.map((y) => ({ href: hrefFor(y), text: String(y), current: y === an }))}
-          />
-          <a href="/comparatii" className="text-sm font-semibold text-brand-primary">
-            Comparații an/an →
-          </a>
-        </div>
+        <SwitchBar
+          urlKey={hrefFor(an)}
+          groups={[{ label: 'Anul afișat', short: 'An', choices: summary.aniPublicati.map((y) => ({ href: hrefFor(y), text: String(y), current: y === an })) }]}
+          aside={
+            <a href="/comparatii" className="text-sm font-semibold text-brand-primary">
+              Comparații an/an →
+            </a>
+          }
+        />
 
         <Section title={`Investiții ${range}: credite aprobate și plăți efectuate`} aside="Titlurile 56, 58, 60, 61, 71, 72">
           <div className="grid gap-4 md:grid-cols-3">

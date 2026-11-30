@@ -109,8 +109,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </button>
         </form>
         <p className="mt-3 text-xs text-fg-subtle">
-          Căutarea nu ține cont de majuscule și diacritice. Unele denumiri lungi sunt despărțite în fișier pe mai multe rânduri (de
-          exemplu „dezvol- tare”); un astfel de cuvânt poate să nu fie găsit întreg.
+          Căutarea nu ține cont de majuscule și diacritice.
         </p>
       </section>
 
