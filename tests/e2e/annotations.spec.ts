@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { E2E_ADMIN, E2E_EMAIL_DOMAIN } from './fixtures';
 
 const uniqueEmail = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}${E2E_EMAIL_DOMAIN}`;
-const NODE = '/explorator?an=2025&view=functional&domeniu=educatie_cultura&sel=65.02';
+const NODE = '/explorator?an=2025&domeniu=educatie_cultura&sel=65.02';
 
 async function register(page: Page, name: string, email: string, password: string) {
   await page.goto('/register');
@@ -66,9 +66,12 @@ test('pending until approved; shown as text; a user cannot moderate', async ({ b
   await anon.goto(NODE);
   await expect(section(anon)).not.toContainText(marker);
 
-  // The admin approves it: public, with the author's name, as text, no script run.
-  await item.getByRole('button', { name: /Aprobă/ }).click();
+  // Control: the same request from the admin approves it (the request shape is valid).
+  await admin.request.post('/admin', { multipart: fields, headers: { Origin: origin }, maxRedirects: 0 });
+  await admin.reload();
   await expect(admin.getByRole('listitem').filter({ hasText: marker })).toHaveCount(0);
+
+  // Public, with the author's name, as text, no script run.
   await anon.goto(NODE);
   await expect(section(anon)).toContainText(`<script>window.__xss = 1</script><b>${marker}</b>`);
   await expect(section(anon)).toContainText('Ioana Adnotare');
@@ -87,4 +90,21 @@ test('the server refuses a text under 10 characters', async ({ browser }) => {
   await box.fill('prea  ');
   await section(user).getByRole('button', { name: 'Trimite' }).click();
   await expect(section(user).getByRole('alert')).toHaveText(/cel puțin 10 caractere/);
+});
+
+test('the admin rejects from the queue: it leaves the queue and is never public', async ({ browser }) => {
+  const email = uniqueEmail('respins');
+  const anon = await browser.newPage();
+  await register(anon, 'Respins Test', email, 'parola-respins-1');
+  const marker = `r${Date.now()}`;
+  const user = await loggedIn(browser, email, 'parola-respins-1', NODE);
+  await section(user).getByLabel('Adaugă o întrebare sau un comentariu').fill(`${marker} o întrebare care va fi respinsă`);
+  await section(user).getByRole('button', { name: 'Trimite' }).click();
+  await expect(section(user).getByRole('status')).toHaveText(/trimisă spre moderare/);
+
+  const admin = await loggedIn(browser, E2E_ADMIN.email, E2E_ADMIN.password, '/admin');
+  await admin.getByRole('listitem').filter({ hasText: marker }).getByRole('button', { name: 'Respinge' }).click();
+  await expect(admin.getByRole('listitem').filter({ hasText: marker })).toHaveCount(0);
+  await anon.goto(NODE);
+  await expect(section(anon)).not.toContainText(marker);
 });

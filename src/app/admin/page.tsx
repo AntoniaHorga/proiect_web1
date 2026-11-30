@@ -1,5 +1,6 @@
-// DS-007: sections "Importuri & reconciliere" (D-004, D-018) and "Utilizatori"; upload,
-// moderation, taxonomy editing and locality_stats come with later plans.
+// DS-007: upload (D-024), annotation moderation (D-025), "Importuri & reconciliere" (D-004,
+// D-018) and "Utilizatori"; taxonomy editing and locality_stats come with later plans.
+import { listPending } from '../../db/annotations';
 import { listBatchesWithChecks, type BatchReport } from '../../db/publish';
 import { listUsers } from '../../lib/auth/users';
 import { BANI_PER_LEU } from '../../lib/money';
@@ -7,7 +8,9 @@ import type { PossibleExplanation, ReconciliationStatus } from '../../lib/budget
 import { getDb } from '../../server/db';
 import { requireRole } from '../../server/guard';
 import { PublishForm } from './publish-form';
+import { Moderation } from './moderation';
 import { ResetPasswordForm } from './reset-form';
+import { UploadForm } from './upload-form';
 
 const formatDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' });
 const formatLei = new Intl.NumberFormat('ro-RO');
@@ -106,21 +109,51 @@ function BatchCard({ batch }: { batch: BatchReport }) {
 
 export default async function AdminPage() {
   const admin = await requireRole('admin', '/admin');
-  const [batches, rows] = await Promise.all([listBatchesWithChecks(getDb()), listUsers(getDb())]);
+  const [batches, rows, pending] = await Promise.all([listBatchesWithChecks(getDb()), listUsers(getDb()), listPending(getDb())]);
   const cell = 'border-b border-border-default px-3 py-2.5 text-left align-middle';
+  const card = 'min-w-0 rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm';
+  const cardHead = 'mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3';
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <div className="grid items-start gap-6 min-[1120px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section className={card} aria-labelledby="upload-title">
+          <h1 id="upload-title" className={`${cardHead} text-base font-extrabold`}>
+            <span className="flex items-center gap-2">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Import fișier
+            </span>
+          </h1>
+          <UploadForm />
+        </section>
+
+        <section className={card} aria-labelledby="moderation-title">
+          <div className={cardHead}>
+            <h2 id="moderation-title" className="flex items-center gap-2 text-base font-extrabold">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              Moderare adnotări
+            </h2>
+            <span className="rounded-sm bg-brand-gold-subtle px-2 py-0.5 text-xs font-bold text-brand-gold">{pending.length} în așteptare</span>
+          </div>
+          <Moderation items={pending} />
+        </section>
+      </div>
+
       <section className="rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3">
-          <h1 className="flex items-center gap-2 text-base font-extrabold">
+          <h2 className="flex items-center gap-2 text-base font-extrabold">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
             Importuri &amp; raport de reconciliere
-          </h1>
+          </h2>
           <span className="text-xs text-fg-muted">Publicarea înlocuiește importul publicat înainte pentru același an.</span>
         </div>
         {batches.length === 0 ? (

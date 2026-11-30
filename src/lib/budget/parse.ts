@@ -54,12 +54,24 @@ export interface ParsedFile {
   lines: ParsedLine[];
 }
 
+/** What went wrong, for a message in the user's language; the English message is for the log. */
+export type ParseProblem =
+  | { kind: 'not_utf8' }
+  | { kind: 'no_sheet' }
+  | { kind: 'invalid_code'; field: CodeField; value: string }
+  | { kind: 'invalid_amount'; value: string }
+  | { kind: 'no_code_first_row' }
+  | { kind: 'amounts_twice' }
+  | { kind: 'too_many_totals'; code: string; max: number }
+  | { kind: 'wrong_total_count'; code: string; expected: number; found: number };
+
 export class BudgetParseError extends Error {
   constructor(
     message: string,
     /** 0-based row and column, when the error is tied to a cell. */
     readonly row?: number,
     readonly column?: number,
+    readonly problem?: ParseProblem,
   ) {
     super(row === undefined ? message : `row ${row}${column === undefined ? '' : `, column ${column}`}: ${message}`);
     this.name = 'BudgetParseError';
@@ -159,7 +171,7 @@ function readSheet(data: Uint8Array, format: FileFormat, limits: UploadLimits): 
     try {
       text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(data);
     } catch {
-      throw new BudgetParseError('CSV file is not valid UTF-8 (Q-005: only UTF-8 is accepted)');
+      throw new BudgetParseError('CSV file is not valid UTF-8 (Q-005: only UTF-8 is accepted)', undefined, undefined, { kind: 'not_utf8' });
     }
     // raw: keep every CSV value as text, so codes such as "02" keep their leading zero.
     workbook = XLSX.read(text, { ...options, type: 'string', raw: true });
@@ -171,7 +183,7 @@ function readSheet(data: Uint8Array, format: FileFormat, limits: UploadLimits): 
   }
   const sheetName = workbook.SheetNames[0];
   const sheet = sheetName === undefined ? undefined : workbook.Sheets[sheetName];
-  if (!sheet || !sheet['!ref']) throw new BudgetParseError('the file has no data sheet');
+  if (!sheet || !sheet['!ref']) throw new BudgetParseError('the file has no data sheet', undefined, undefined, { kind: 'no_sheet' });
   const range = XLSX.utils.decode_range(sheet['!fullref'] ?? sheet['!ref']);
   if (range.e.r - range.s.r + 1 > limits.maxRows) {
     throw new UploadLimitError('too_many_rows', `the sheet declares more than ${limits.maxRows} rows`);
@@ -211,7 +223,7 @@ function readCode(value: Cell, field: CodeField, row: number, column: number): s
   const text = String(value).trim();
   const pattern = field === 'capitol' ? /^\d{4}$/ : /^\d{2}$/;
   if (!pattern.test(text)) {
-    throw new BudgetParseError(`invalid ${field} code "${text}"`, row, column);
+    throw new BudgetParseError(`invalid ${field} code "${text}"`, row, column, { kind: 'invalid_code', field, value: text });
   }
   return text;
 }
@@ -244,7 +256,7 @@ function mergeFragments(rows: { index: number; cells: Cell[] }[], layout: Column
       try {
         amounts[field] = parseAmountCell(cell);
       } catch (error) {
-        if (error instanceof AmountCellError) throw new BudgetParseError(error.message, index, column);
+        if (error instanceof AmountCellError) throw new BudgetParseError(error.message, index, column, { kind: 'invalid_amount', value: String(cell) });
         throw error;
       }
     }
@@ -253,9 +265,9 @@ function mergeFragments(rows: { index: number; cells: Cell[] }[], layout: Column
 
     const current = drafts[drafts.length - 1];
     if (!hasCode) {
-      if (!current) throw new BudgetParseError('the first data row has no budget code', index);
+      if (!current) throw new BudgetParseError('the first data row has no budget code', index, undefined, { kind: 'no_code_first_row' });
       if (hasAmounts && current.hasAmounts) {
-        throw new BudgetParseError('amounts on two fragments of the same line', index);
+        throw new BudgetParseError('amounts on two fragments of the same line', index, undefined, { kind: 'amounts_twice' });
       }
       current.nameParts.push(name);
       if (hasAmounts) {
@@ -288,7 +300,11 @@ function resolveCodes(drafts: Draft[], kind: BudgetKind): ParsedLine[] {
     if (c.capitol === totalCode) {
       totals += 1;
       if (totals > TOTAL_ROWS[kind]) {
-        throw new BudgetParseError(`more than ${TOTAL_ROWS[kind]} "${totalCode}" total rows`, draft.sourceRow);
+        throw new BudgetParseError(`more than ${TOTAL_ROWS[kind]} "${totalCode}" total rows`, draft.sourceRow, undefined, {
+          kind: 'too_many_totals',
+          code: totalCode,
+          max: TOTAL_ROWS[kind],
+        });
       }
       if (kind === 'expense' && totals === 2) block = 'economic_summary';
     } else if (block === 'economic_summary' && c.capitol) {
@@ -345,6 +361,9 @@ function resolveCodes(drafts: Draft[], kind: BudgetKind): ParsedLine[] {
   if (totals !== TOTAL_ROWS[kind]) {
     throw new BudgetParseError(
       `expected ${TOTAL_ROWS[kind]} "${totalCode}" total row(s), found ${totals}`,
+      undefined,
+      undefined,
+      { kind: 'wrong_total_count', code: totalCode, expected: TOTAL_ROWS[kind], found: totals },
     );
   }
   return lines;

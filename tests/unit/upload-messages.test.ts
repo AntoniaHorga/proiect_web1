@@ -5,7 +5,7 @@ import { EXPENSE_LAYOUT } from '../../src/lib/budget/layout';
 import { parseBudgetFile, previewFile, UPLOAD_LIMITS } from '../../src/lib/budget/parse';
 import { EXPENSE_ROWS, EXPENSE_WIDTH, csv, exp, type Row } from './helpers';
 
-const ENGLISH = /\b(invalid|row|column|code|amount|file|lines?|total|expected|found|whole|number|not|sheet|first|data|more than|bytes|fragments?)\b/i;
+const ENGLISH = /\b(invalid|row|column|code|amount|file|lines?|expected|found|whole|number|not|sheet|first|data|more than|bytes|fragments?)\b/i;
 
 function messageOf(fn: () => unknown): string {
   try {

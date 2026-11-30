@@ -4,13 +4,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listPublishedYears, resolveYear } from '../../../db/budget-queries';
+import { approvedForNodes } from '../../../db/annotations';
 import { getExplorer, type Explorer, type ExplorerSelection } from '../../../db/explorer-queries';
+import { nodeKey, nodeOf } from '../../../lib/annotations';
 import { displayName } from '../../../lib/budget/display-name';
-import { describeNode, explorerHref, filterBarState, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
+import { describeNode, explorerHref, filterBarState, nodeKeys, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
 import { CATEGORIES, NECATEGORISIT, NECATEGORISIT_LABEL } from '../../../lib/budget/taxonomy';
 import { readExplorerParams } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
+import { getCurrentUser } from '../../../server/guard';
 import { cardClass, EmptyState, TOKEN_VAR } from '../budget-ui';
 import { ExplorerView, type Tile } from './explorer-view';
 import { FilterBar } from './filter-bar';
@@ -102,7 +105,16 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   }
 
   const e = explorer;
-  const tiles: Tile[] = e.copii.map((c) => toTile(c, e, an));
+  // D-025: the approved annotations of every node of this level (a selection changes only client state).
+  const levelKeys = nodeKeys(e.view, { domeniu: e.domeniu, cod: e.cod, titlu: e.titlu });
+  const nodes = e.copii.map((c) => nodeOf(an, e.view, [...levelKeys, c.cheie]));
+  const [approved, user] = await Promise.all([approvedForNodes(db, nodes), getCurrentUser()]);
+  const tiles: Tile[] = e.copii.map((c, i) => ({
+    ...toTile(c, e, an),
+    nod: nodes[i]!,
+    adnotari: (approved.get(nodeKey(nodes[i]!)) ?? []).map((a) => ({ id: a.id, author: a.author, body: a.body, date: formatDate.format(a.createdAt) })),
+    loginHref: `/login?next=${encodeURIComponent(explorerHref({ ...s, sel: c.cheie }))}`,
+  }));
   const drawn = tiles.filter((t) => t.realizat > 0n);
   const initial = (sel && tiles.some((t) => t.cheie === sel) ? sel : (drawn[0] ?? tiles[0])!.cheie);
   const level = LEVEL_TITLE[e.nivel];
@@ -155,6 +167,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
           hiddenCount={tiles.length - drawn.length}
           lastLevel={tiles.every((t) => t.href === null)}
           backHref={e.cale.length > 1 ? href({ ...e.cale.at(-2)!.selectie }) : null}
+          loggedIn={user !== null}
         />
       </div>
 
@@ -194,7 +207,9 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function toTile(c: ExplorerChild, e: Explorer, an: number): Tile {
+const formatDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' });
+
+function toTile(c: ExplorerChild, e: Explorer, an: number): Omit<Tile, 'nod' | 'adnotari' | 'loginHref'> {
   return {
     cheie: c.cheie,
     eticheta: c.eticheta,

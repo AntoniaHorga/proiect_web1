@@ -9,6 +9,8 @@ import { tileTextStyle } from '../../../lib/budget/tile-text';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { watchTheme } from '../../theme-toggle';
 import { cardClass } from '../budget-ui';
+import { Annotations, type AnnotationView } from './annotations';
+import type { AnnotationNode } from '../../../lib/annotations';
 import { Treemap } from './treemap';
 
 export interface Tile {
@@ -29,6 +31,10 @@ export interface Tile {
   href: string | null;
   /** Nothing below but one detail line (the description names it). */
   linieUnica: boolean;
+  /** D-025: the node annotations attach to, its approved annotations, the login link back to it. */
+  nod: AnnotationNode;
+  adnotari: AnnotationView[];
+  loginHref: string;
 }
 
 const pct = (bp: number | null) => (bp === null ? '—' : formatBasisPoints(bp));
@@ -80,6 +86,7 @@ export function ExplorerView({
   hiddenCount,
   lastLevel,
   backHref,
+  loggedIn,
 }: {
   title: string;
   meta: string;
@@ -93,6 +100,7 @@ export function ExplorerView({
   lastLevel: boolean;
   /** The parent level (the breadcrumb's previous step); null at the root. */
   backHref: string | null;
+  loggedIn: boolean;
 }) {
   const [selected, setSelected] = useState(initial);
   const drawn = tiles.filter((t) => t.realizat > 0n);
@@ -259,6 +267,8 @@ export function ExplorerView({
             </p>
           )}
         </div>
+
+        <Annotations key={current.cheie} node={current.nod} items={current.adnotari} loggedIn={loggedIn} loginHref={current.loginHref} />
       </aside>
     </>
   );
