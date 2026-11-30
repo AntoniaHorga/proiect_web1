@@ -1,5 +1,6 @@
-// CSV export of the explorer's current selection (Q-004, D-014, D-021): ";" separator, decimal
-// comma, UTF-8 with BOM, CRLF line ends (RFC 4180 quoting), so it opens in Excel with Romanian settings.
+// CSV export of the explorer's current selection (Q-004, D-014, D-021): UTF-8 with BOM, a first line
+// "sep=;", ";" separator, CRLF line ends (RFC 4180 quoting). Amounts are whole lei and the rate a whole
+// percent, with no decimal separator, so the file opens in columns in Excel in any language.
 import { BANI_PER_LEU } from '../money';
 import type { ExplorerView } from './view-params';
 
@@ -18,17 +19,17 @@ export interface CsvLine {
 
 const HEADER = ['An', 'Cod Capitol', 'Denumire', 'Titlu Economic', 'Sumă Aprobată', 'Sumă Executată', 'Procent Execuție'];
 
-/** Bani as lei with a decimal comma and no thousands separator, e.g. 411027000n -> "4110270,00". */
+/** Bani as whole lei, e.g. 411027000n -> "4110270". The import only stores whole lei (D-007); anything else is an error. */
 function leiCell(bani: bigint): string {
-  const abs = bani < 0n ? -bani : bani;
-  return `${bani < 0n ? '-' : ''}${abs / BANI_PER_LEU},${(abs % BANI_PER_LEU).toString().padStart(2, '0')}`;
+  if (bani % BANI_PER_LEU !== 0n) throw new Error(`CSV: amount is not whole lei: ${bani} bani`);
+  return String(bani / BANI_PER_LEU);
 }
 
-/** Basis points as a percentage with two decimals, e.g. 8206 -> "82,06"; empty when null. */
+/** Basis points as a whole percent, rounded half away from zero, e.g. 8250 -> "83"; empty when null. */
 function rateCell(bp: number | null): string {
   if (bp === null) return '';
-  const abs = Math.abs(bp);
-  return `${bp < 0 ? '-' : ''}${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
+  const whole = Math.trunc((Math.abs(bp) + 50) / 100);
+  return `${bp < 0 && whole > 0 ? '-' : ''}${whole}`;
 }
 
 /** Text: a leading =, +, -, @ would be read as a formula, so it gets a "'" first; quoted when needed. */
@@ -38,7 +39,7 @@ function textCell(value: string): string {
 }
 
 export function explorerCsv(lines: CsvLine[]): string {
-  const rows = [HEADER.join(';')];
+  const rows = ['sep=;', HEADER.join(';')];
   for (const l of lines) {
     rows.push(
       [String(l.an), textCell(l.cod), textCell(l.denumire), textCell(l.titluEconomic ?? ''), leiCell(l.aprobat), leiCell(l.realizat), rateCell(l.rataExecutie)].join(';'),

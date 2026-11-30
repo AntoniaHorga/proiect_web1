@@ -165,11 +165,14 @@ payments are listed too (DS-002 shows them only in the table, D-021).
 The detail lines under the same node as C-004 (same parameters and errors), as CSV (Q-004,
 D-014, D-021): `content-type: text/csv; charset=utf-8`, `content-disposition: attachment;
 filename="buget-sura-mare-<an>-<view>-<cod>.csv"` (`<cod>` is the code, `cod-titlu`, the
-domain key or `toate`). UTF-8 with BOM, `;` separator, CRLF, decimal comma:
+domain key or `toate`). UTF-8 with BOM, a first line `sep=;` (Excel then splits on `;` in any
+language), `;` separator, CRLF. Amounts are whole lei and the rate a whole percent, rounded half away
+from zero, so no cell has a decimal separator (D-021):
 
 ```text
+sep=;
 An;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție
-2025;65.02.04.01;Invatamant secundar inferior;;4110270,00;3373085,00;82,06
+2025;65.02.04.01;Invatamant secundar inferior;;4110270;3373085;82
 ```
 
 `Cod Capitol` is the functional code (functional view) or the chapter (economic view);
