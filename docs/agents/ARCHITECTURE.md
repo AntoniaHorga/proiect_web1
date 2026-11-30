@@ -8,8 +8,9 @@
 ## Overview
 P09, local budget explorer for Comuna Șura Mare. Current state: the data foundation
 (budget execution files parsed, reconciled and stored in PostgreSQL) plus the Next.js
-scaffold with login and the three roles (visitor, user, admin; D-017). The budget screens
-(DS-001…DS-005) are not built yet; `/` is a temporary page listing the imported batches.
+scaffold with login and the three roles (visitor, user, admin; D-017), the read-only data API
+(`docs/API.md`, C-001…C-003) and the screens DS-001 (`/`) and DS-004 (`/comparatii`).
+DS-002, DS-003 and DS-005 are not built yet.
 
 ```text
 data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBudgetFile ──► PostgreSQL 16
@@ -28,7 +29,9 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
 | Schema | `src/db/schema.ts`, `drizzle/` | 7 tables and their constraints | PostgreSQL |
 | Import | `src/db/import.ts`, `scripts/import-raw.ts` | parse + reconcile + store in one transaction; a file already stored with the same sha256 and `PARSER_VERSION` is reported as `already_imported` (`ON CONFLICT DO NOTHING`); a newer parser version re-parses it into a new batch and keeps the old one (PATTERN-005) | PostgreSQL |
 | Auth | `src/lib/auth/` | password rule and bcrypt (D-006, D-017), sessions (sha256 of the cookie token, 7 days), `authorize(user, role)`, users: register, authenticate, admin reset (D-013), seed admin | PostgreSQL |
-| Web | `src/app/`, `src/server/` | Next.js App Router: `/`, `/login`, `/register` (DS-006), `/admin` (DS-007 "Importuri & raport de reconciliere", "Utilizatori"); Server Actions; `requireRole()` in every protected page and action; one small `pg` pool per server process | Auth, PostgreSQL |
+| Budget queries | `src/db/budget-queries.ts`, `src/lib/budget/view-params.ts` | SQL over published batches only: taxonomy matching by LATERAL join (D-009), GROUP BY, LAG over the published years (D-019); KPIs, signals (D-010), comparisons; URL parameters (PATTERN-004) | PostgreSQL |
+| Data API | `src/app/api/{sinteza,semnale,comparatii}/route.ts`, `src/server/json.ts` | C-001…C-003: thin handlers over the budget queries; bigint as strings of bani | Budget queries |
+| Web | `src/app/`, `src/server/` | Next.js App Router: `/` (DS-001) and `/comparatii` (DS-004) in the `(buget)` route group with their loading and error states, `/login`, `/register` (DS-006), `/admin` (DS-007 "Importuri & raport de reconciliere", "Utilizatori"); Server Actions; `requireRole()` in every protected page and action; one small `pg` pool per server process | Auth, PostgreSQL |
 | Repository docs & ledger | `docs/agents/` | rules, decisions, architecture | agent / developer |
 | Agentic workflows | `.claude/`, `.agents/` | planning and building automations | agent CLI / IDE |
 
@@ -44,6 +47,8 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
    read from the database and checked by `canPublish` and by the
    `import_batches_publication_gate_check` constraint. The batch published before for
    the same kind and year goes back to `reconciled` in the same transaction (D-018).
+6. `/`, `/comparatii` and `/api/*` read only `published` batches, for the years where both kinds
+   are published (D-019).
 
 ## State and storage
 | What | Where | Owner | Notes |

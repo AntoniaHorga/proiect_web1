@@ -14,6 +14,7 @@
 - PATTERN-006 · Every protected page and every Server Action calls requireRole() itself · candidate
 - PATTERN-007 · E2E tests write only rows they can name, on the *_test database · candidate
 - PATTERN-008 · A Server Action reads its form through one read*Form function that names every accepted field · candidate
+- PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises · candidate
 
 ---
 
@@ -87,3 +88,11 @@
 - **Example:** `readPublishForm` and `publishBatch` in `src/db/publish.ts`; `tests/integration/publish.test.ts` ("readPublishForm (Q-009)").
 - **Why:** Q-009: the client must never be able to set the state the gate checks.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)
+
+## PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises
+- **Status:** candidate
+- **Use when:** A screen shows data that is also offered as a REST endpoint (a C- contract).
+- **How:** Put the query in `src/db/<thing>-queries.ts` as a function taking `Db | Tx` (testable with PATTERN-003). The page calls it directly (no HTTP call to its own API). The Route Handler only reads its parameters with the same pure `read*` functions as the page (`src/lib/budget/view-params.ts`), calls the function, and answers with `jsonResponse` (`src/server/json.ts`: bigint → string of bani). Errors are `{ error: "<code>" }` with 400 / 404.
+- **Example:** `src/app/api/sinteza/route.ts` and `src/app/(buget)/page.tsx` over `getSummary` in `src/db/budget-queries.ts`.
+- **Why:** One SQL definition per indicator (D-011) behind both the screen and the contract; the contract cannot drift from what the screen shows.
+- **Source:** build session 2026-11-30 · confidence medium (one implementation)

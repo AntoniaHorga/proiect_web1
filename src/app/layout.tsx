@@ -22,6 +22,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <div className="mt-0.5 text-xs font-bold tracking-wide text-brand-gold-fixed">EXPLORATOR DE BUGET LOCAL</div>
               </div>
             </a>
+            <nav aria-label="Ecrane" className="flex flex-wrap items-center gap-1">
+              <a href="/" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
+                Tablou de bord
+              </a>
+              <a href="/comparatii" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
+                Comparații an/an
+              </a>
+            </nav>
             <div className="flex flex-wrap items-center gap-2">
               {user ? (
                 <>

@@ -25,6 +25,20 @@
   --finance-critical: #B91C1C;
   --finance-critical-bg: #FEE2E2;
 
+  --dual-operating: #334155;
+  --dual-operating-bg: #F1F5F9;
+  --dual-investment: #0284C7;
+  --dual-investment-bg: #E0F2FE;
+
+  /* The 7 citizen domains (DESIGN.md §2, one accent per domain in both themes). */
+  --domain-drumuri: #2563EB;
+  --domain-apa: #0D9488;
+  --domain-iluminat: #D97706;
+  --domain-educatie: #7C3AED;
+  --domain-social: #E11D48;
+  --domain-administratie: #475569;
+  --domain-agricultura: #16A34A;
+
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
@@ -60,6 +74,11 @@
     --finance-critical: #F87171;
     --finance-critical-bg: #450A0A;
 
+    --dual-operating: #94A3B8;
+    --dual-operating-bg: #1E293B;
+    --dual-investment: #38BDF8;
+    --dual-investment-bg: #082F49;
+
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
@@ -92,6 +111,17 @@
   --color-finance-warning-bg: var(--finance-warning-bg);
   --color-finance-critical: var(--finance-critical);
   --color-finance-critical-bg: var(--finance-critical-bg);
+  --color-dual-operating: var(--dual-operating);
+  --color-dual-operating-bg: var(--dual-operating-bg);
+  --color-dual-investment: var(--dual-investment);
+  --color-dual-investment-bg: var(--dual-investment-bg);
+  --color-domain-drumuri: var(--domain-drumuri);
+  --color-domain-apa: var(--domain-apa);
+  --color-domain-iluminat: var(--domain-iluminat);
+  --color-domain-educatie: var(--domain-educatie);
+  --color-domain-social: var(--domain-social);
+  --color-domain-administratie: var(--domain-administratie);
+  --color-domain-agricultura: var(--domain-agricultura);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

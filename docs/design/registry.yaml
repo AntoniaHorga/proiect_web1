@@ -6,8 +6,10 @@ designs:
     kind: screen
     title: Tablou de Bord Principal (Hero & Sinteza Investiții)
     route: /
-    status: approved
+    status: implemented  # 2026-11-30: built from the approved mock without the items ruled out later: Sold „acoperit din excedent” (D-011), JSON export (D-014), map and „proiecte” (SCOPE §7), Mod Analitic (D-012, later plan), CSV export (later plan), YoY % on the budget KPI; charts are CSS bars (D-002). Hero title is the journalist's question (SCOPE §2.3)
     mock: docs/design/mocks/01-dashboard.html
+    source: ["src/app/(buget)/page.tsx", "src/app/(buget)/budget-ui.tsx", "src/app/(buget)/loading.tsx", "src/app/(buget)/error.tsx"]
+    screens: docs/design/screens/DS-001.*.png
   - id: DS-002
     kind: screen
     title: Explorator de Buget (Treemap & Adnotări)
@@ -24,8 +26,10 @@ designs:
     kind: screen
     title: Comparații An/An & Indicatori Per Capita (YoY LAG & IPC)
     route: /comparatii
-    status: approved
+    status: implemented  # 2026-11-30: totals per year, axis tabs (domeniu, sectiune, sursa, capitol), LAG table with the D-009 notes as footnotes, per-capita toggle only when every year has a population; without the IPC toggle (Q-002), JSON export (D-014), Mod Analitic and the three charts (D-002: CSS/tables for now)
     mock: docs/design/mocks/04-comparatii.html
+    source: ["src/app/(buget)/comparatii/page.tsx", "src/app/(buget)/budget-ui.tsx"]
+    screens: docs/design/screens/DS-004.*.png
   - id: DS-005
     kind: screen
     title: Metodologie, Audit & Reconciliere (Toleranță ±1 leu & Date Deschise)
