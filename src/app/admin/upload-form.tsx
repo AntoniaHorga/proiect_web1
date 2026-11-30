@@ -2,14 +2,17 @@
 // DS-007, D-024 step 1: the file, its kind and year. The server checks the limits, stores the
 // original for audit and answers with the first rows for the mapping (step 2).
 import { useActionState } from 'react';
+import { createPortal } from 'react-dom';
 import { UPLOAD_LIMITS } from '../../lib/budget/parse';
 import { uploadFileAction, type UploadState } from './actions';
+import { MappingForm, type LayoutChoice } from './mapping-form';
+import { MAPPING_SLOT } from './upload-messages';
 
 const KB = 1024;
 export const fileSize = (bytes: number) => (bytes < KB * KB ? `${Math.max(1, Math.round(bytes / KB))} KB` : `${(bytes / KB / KB).toFixed(1).replace('.', ',')} MB`);
 export const KIND_LABEL = { expense: 'Cheltuieli', revenue: 'Venituri' } as const;
 
-export function UploadForm() {
+export function UploadForm({ saved }: { saved: LayoutChoice[] }) {
   const [state, action, pending] = useActionState(uploadFileAction, {} as UploadState);
   const field = 'rounded-md border border-border-default bg-bg-surface px-2.5 py-2 text-sm text-fg-default';
   const label = 'flex flex-col gap-1 text-xs font-bold text-fg-default';
@@ -47,12 +50,14 @@ export function UploadForm() {
         </div>
         {state.error && <p role="alert" className="rounded-md bg-finance-critical-bg px-3 py-2 text-sm text-finance-critical">{state.error}</p>}
       </form>
-      {state.stored && (
-        <p role="status" className="text-xs text-fg-muted">
-          <strong className="break-all text-fg-default">{state.stored.filename}</strong> · {fileSize(state.stored.bytes)} · {KIND_LABEL[state.stored.kind]} {state.stored.fiscalYear} ·{' '}
-          {state.stored.preview.rows} rânduri × {state.stored.preview.columns} coloane · originalul este salvat pentru audit
-        </p>
-      )}
+      {/* Step 2 is its own full-width card under the upload and moderation row (DS-007 mock). */}
+      {state.stored &&
+        createPortal(
+          <section className="min-w-0 rounded-xl border border-border-default bg-bg-surface p-4 shadow-sm sm:p-6">
+            <MappingForm key={state.stored.sha256} stored={state.stored} saved={saved} />
+          </section>,
+          document.getElementById(MAPPING_SLOT)!,
+        )}
     </div>
   );
 }

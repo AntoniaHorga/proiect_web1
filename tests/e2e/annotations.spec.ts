@@ -58,9 +58,15 @@ test('pending until approved; shown as text; a user cannot moderate', async ({ b
   await expect(item).toContainText('65.02');
   await expect(item).toContainText(`<script>window.__xss = 1</script><b>${marker}</b>`);
 
-  // The user posts the approve form's fields: refused, still pending.
-  const approveForm = item.locator('form').filter({ has: admin.getByRole('button', { name: /Aprobă/ }) });
+  // The approve form's fields as the server renders them (after hydration React drops the
+  // $ACTION_* fields, so they are read from the admin's session without JavaScript).
+  const noJs = await (await browser.newContext({ javaScriptEnabled: false, storageState: await admin.context().storageState() })).newPage();
+  await noJs.goto('/admin');
+  const approveForm = noJs.getByRole('listitem').filter({ hasText: marker }).locator('form').filter({ has: noJs.getByRole('button', { name: /Aprobă/ }) });
   const fields = await approveForm.evaluate((f: HTMLFormElement) => Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, String(v)])));
+  expect(Object.keys(fields).some((k) => k.startsWith('$ACTION'))).toBe(true);
+
+  // The user posts them: refused, still pending.
   const origin = new URL(admin.url()).origin;
   await user.request.post('/admin', { multipart: fields, headers: { Origin: origin }, maxRedirects: 0 });
   await anon.goto(NODE);

@@ -117,10 +117,11 @@ export async function importMappedAction(_prev: FormState, formData: FormData): 
 }
 
 /** D-025: approve or reject a pending annotation, once; the form carries only the id and the decision. */
-export async function moderateAnnotationAction(formData: FormData): Promise<void> {
+export async function moderateAnnotationAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireRole('admin', '/admin');
   const input = readModerationForm(formData);
-  if (input !== null) await moderateAnnotation(getDb(), admin.id, input.id, input.decision);
+  const done = input !== null && (await moderateAnnotation(getDb(), admin.id, input.id, input.decision));
   revalidatePath('/admin');
   revalidatePath('/explorator');
+  return done ? { success: 'Decizia a fost salvată.' } : { error: 'Adnotarea nu mai este în așteptare.' };
 }

@@ -1,6 +1,7 @@
 // DS-007: upload (D-024), annotation moderation (D-025), "Importuri & reconciliere" (D-004,
 // D-018) and "Utilizatori"; taxonomy editing and locality_stats come with later plans.
 import { listPending } from '../../db/annotations';
+import { listLayouts } from '../../db/layouts';
 import { listBatchesWithChecks, type BatchReport } from '../../db/publish';
 import { listUsers } from '../../lib/auth/users';
 import { BANI_PER_LEU } from '../../lib/money';
@@ -11,6 +12,7 @@ import { PublishForm } from './publish-form';
 import { Moderation } from './moderation';
 import { ResetPasswordForm } from './reset-form';
 import { UploadForm } from './upload-form';
+import { MAPPING_SLOT } from './upload-messages';
 
 const formatDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' });
 const formatLei = new Intl.NumberFormat('ro-RO');
@@ -109,7 +111,7 @@ function BatchCard({ batch }: { batch: BatchReport }) {
 
 export default async function AdminPage() {
   const admin = await requireRole('admin', '/admin');
-  const [batches, rows, pending] = await Promise.all([listBatchesWithChecks(getDb()), listUsers(getDb()), listPending(getDb())]);
+  const [batches, rows, pending, layouts] = await Promise.all([listBatchesWithChecks(getDb()), listUsers(getDb()), listPending(getDb()), listLayouts(getDb())]);
   const cell = 'border-b border-border-default px-3 py-2.5 text-left align-middle';
   const card = 'min-w-0 rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm';
   const cardHead = 'mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3';
@@ -128,7 +130,7 @@ export default async function AdminPage() {
               Import fișier
             </span>
           </h1>
-          <UploadForm />
+          <UploadForm saved={layouts.map((l) => ({ id: String(l.id), label: l.name, layout: l.layout }))} />
         </section>
 
         <section className={card} aria-labelledby="moderation-title">
@@ -144,6 +146,7 @@ export default async function AdminPage() {
           <Moderation items={pending} />
         </section>
       </div>
+      <div id={MAPPING_SLOT} className="contents" />
 
       <section className="rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3">

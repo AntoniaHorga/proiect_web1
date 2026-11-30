@@ -59,3 +59,6 @@ export const UPLOAD_FORM_ERROR = {
   kind: 'Alege tipul fișierului: cheltuieli sau venituri.',
   year: 'Anul trebuie să fie între 2000 și 2100.',
 } as const;
+
+/** Where /admin leaves room for step 2 (a full-width card, DS-007 mock). */
+export const MAPPING_SLOT = 'pasul-2';
