@@ -11,3 +11,9 @@ export function connectE2eDb() {
   if (!new URL(url).pathname.endsWith('_test')) throw new Error('TEST_DATABASE_URL must end in _test');
   return createDb(url);
 }
+
+/** The real files imported and published into the *_test database for the budget screens. */
+export const RAW_FILES = [2022, 2024, 2025].flatMap((year) => [
+  { filename: `cheltuieli${year}.xlsx`, kind: 'expense' as const, year },
+  { filename: `venituri${year}.xlsx`, kind: 'revenue' as const, year },
+]);
