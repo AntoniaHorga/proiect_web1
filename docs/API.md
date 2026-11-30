@@ -167,12 +167,15 @@ D-014, D-021): `content-type: text/csv; charset=utf-8`, `content-disposition: at
 filename="buget-sura-mare-<an>-<view>-<cod>.csv"` (`<cod>` is the code, `cod-titlu`, the
 domain key or `toate`). UTF-8 with BOM, a first line `sep=;` (Excel then splits on `;` in any
 language), `;` separator, CRLF. Amounts are whole lei and the rate a whole percent, rounded half away
-from zero, so no cell has a decimal separator (D-021):
+from zero, so no cell has a decimal separator (D-021). Excel ignores the BOM after `sep=;`, so the
+header is ASCII; the line names of the six files are ASCII too. A code Excel would read as a number
+(no dot or one dot, e.g. `55.02`, `20.30`) is written as `="55.02"`, so Excel keeps it as text:
 
 ```text
 sep=;
-An;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție
+An;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie
 2025;65.02.04.01;Invatamant secundar inferior;;4110270;3373085;82
+2025;"=""55.02""";TRANZACTII PRIVIND DATORIA PUBLICA SI IMPRUMUTURI;;532000;529537;100
 ```
 
 `Cod Capitol` is the functional code (functional view) or the chapter (economic view);
