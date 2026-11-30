@@ -24,6 +24,7 @@
 - D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
 - D-017 · Authentication details
 - D-018 · Taxonomy exceptions, reconciliation explanation types and publication rules
+- D-019 · Year-over-year comparison base, new lines and the dashboard's totals
 
 ---
 
@@ -41,12 +42,13 @@
 ## D-002 · Full technology stack and architecture
 - **Status:** approved
 - **Date:** 2026-11-19
-- **Rule:** The application must be built using Node.js + TypeScript with Next.js (App Router, Server Actions, Route Handlers), styled with Tailwind CSS strictly adhering to design tokens in `docs/design/DESIGN.md`, backed by PostgreSQL 16 via `pg` / Drizzle ORM (locally in Docker; in production on Neon, D-015), with interactive Treemap and charts rendered via Apache ECharts, and tested using Vitest and Playwright.
+- **Rule:** The application must be built using Node.js + TypeScript with Next.js (App Router, Server Actions, Route Handlers), styled with Tailwind CSS strictly adhering to design tokens in `docs/design/DESIGN.md`, backed by PostgreSQL 16 via `pg` / Drizzle ORM (locally in Docker; in production on Neon, D-015), with the interactive Treemap (DS-002) rendered via Apache ECharts, and tested using Vitest and Playwright.
 - **Why:** Guarantees end-to-end type safety, reliable containerized database setup, server-side Excel parsing, robust native SQL window functions for YoY comparisons, and rapid test execution.
 - **Rejected:** Separate backend services / microservices (unnecessary complexity for coursework), client-side only aggregation, or non-relational database.
-- **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23; production database changed by the user, 2026-11-29 (D-015)
+- **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23; production database changed by the user, 2026-11-29 (D-015); charts on DS-001/DS-004 as tables with CSS bars until ECharts is added, user approval 2026-11-30 (plan "Data API, DS-001 and DS-004")
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-29
+- **Owner note:** DS-001 and DS-004 may use tables with CSS bars (widths from the SQL percentages, DESIGN.md tokens) until ECharts is installed; ECharts is not installed yet.
+- **Confirmed:** 2026-11-30
 
 ## D-003 · Exact numeric representation for monetary values
 - **Status:** approved
@@ -56,7 +58,7 @@
 - **Rejected:** Storing amounts as floating-point numbers or raw unstructured strings.
 - **Evidence:** docs/brief.md#L26, docs/SCOPE.md#L50-L51
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## D-004 · Reconciliation tolerance and publication gate
 - **Status:** approved
@@ -66,7 +68,7 @@
 - **Rejected:** Zero tolerance without explanation capability (would block valid data with minor rounding artifacts) or automatic publishing without audit notes.
 - **Evidence:** docs/brief.md#L29-L31, docs/SCOPE.md#L67-L77
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## D-006 · Session-based authentication via HTTP-only cookies and bcrypt password hashing
 - **Status:** approved
@@ -86,7 +88,7 @@
 - **Rejected:** `NUMERIC(15, 2)` (returned as strings by `pg`, which requires decimal parsing in JavaScript).
 - **Evidence:** user choice in session 2026-11-25; data/raw/*.xlsx contain only whole-lei integer values
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## D-008 · Structure of locality_stats
 - **Status:** approved
@@ -96,7 +98,7 @@
 - **Rejected:** Seeding estimated values (no invented data).
 - **Evidence:** docs/SCOPE.md §2.1, docs/agents/OPEN-QUESTIONS.md#Q-002, user decision 2026-11-25
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## D-009 · Year-dependent taxonomy mapping with explainable notes
 - **Status:** approved
@@ -110,7 +112,7 @@
 - **Evidence:** docs/SCOPE.md §2.2, user decision 2026-11-25; revenue matching on the full functional code confirmed by the user 2026-11-29 (plan "Taxonomy seed and the publication route")
 - **Source:** user · confidence high
 - **Owner note:** Overlapping year ranges for the same axis and prefix are not blocked by the unique key; the code that writes mappings must reject them (an exclusion constraint would need the `btree_gist` extension).
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 
 ## D-010 · Automatic signals at subchapter level, on payments
 - **Status:** approved
@@ -120,7 +122,7 @@
 - **Rejected:** Signals per project (no project data), on credite definitive, or silently comparing 2024 with an estimated 2023.
 - **Evidence:** user answers 2026-11-26; docs/SCOPE.md §2.3; README.md §2
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## D-011 · Execution rates, balance and inflation adjustment
 - **Status:** approved
@@ -136,7 +138,7 @@
 - **Evidence:** user answers 2026-11-26; CONTEXT.md („Rată de execuție”); D-008
 - **Source:** user · confidence high
 - **Owner note:** Bringing 2022 and 2024 to 2025 prices needs the annual indices of every later year, 2023 included; `locality_stats` can hold a 2023 row with CPI only. The exact INS series is part of Q-002.
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## D-012 · Citizen/Analytic display mode is a URL preference, not a role
 - **Status:** approved
@@ -146,7 +148,7 @@
 - **Rejected:** Mode chosen by profile type at registration (DS-006 mock).
 - **Evidence:** user answers 2026-11-26; docs/brief.md (roles, URL state)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## D-013 · Password reset by the administrator only
 - **Status:** approved
@@ -166,7 +168,7 @@
 - **Rejected:** JSON export (DS-001, DS-003 mocks).
 - **Evidence:** user answers 2026-11-26; docs/brief.md; Q-004
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## D-015 · Hosting: Vercel Hobby, Neon Free and Vercel Blob
 - **Status:** approved
@@ -211,4 +213,19 @@
 - **Rejected:** 11.02 under local taxes (the explicit state-budget list wins); refusing to publish while another batch of the year is published.
 - **Evidence:** user answers 2026-11-29, plan "Taxonomy seed and the publication route"; Q-009; D-004; D-009
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
+
+## D-019 · Year-over-year comparison base, new lines and the dashboard's totals
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Narrows D-010 and D-011.
+  - A year is compared with the previous **published** year (2024 with 2022, labelled „față de 2022”). A key (subchapter, category, chapter) missing in a year counts as 0 for that year; it is never compared with an older year.
+  - Previous value 0 and current value > 0: the signal is „nou față de <an>”, with the difference in lei only, no percentage and no level (warning/major).
+  - „Buget aprobat” is `credite_bugetare_definitive`. Total încasări includes `37.02` (transfers between sections), as the file total does.
+  - The default year is the latest year with both a published expense batch and a published revenue batch.
+  - The data API sends amounts as strings of bani and rates and variations as integers in basis points (or null).
+- **Why:** 70.02.07 (2025) and 65.02.11 (2024) have no previous value; 2023 is missing (SCOPE §2.1); amounts stay exact in JSON (D-007).
+- **Rejected:** comparing a key with the last year it appeared (silently skips a year); a percentage from 0.
+- **Evidence:** user answers and approval 2026-11-30, plan "Data API, DS-001 and DS-004"; D-010; D-011
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

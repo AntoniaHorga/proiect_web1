@@ -1,0 +1,201 @@
+// DS-004 (/comparatii): year-over-year comparison by axis, LAG in SQL (C-003). The view is in
+// the URL: ?axa=domeniu|sectiune|sursa|capitol&unitate=lei|per-locuitor (PATTERN-004).
+import { notFound } from 'next/navigation';
+import { getComparison, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
+import { variationLabel } from '../../../lib/budget/variation-label';
+import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
+import { formatBasisPoints, formatLei } from '../../../lib/money';
+import { getDb } from '../../../server/db';
+import { cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, PillLinks, pct, SECTION_COLOR } from '../budget-ui';
+
+export const dynamic = 'force-dynamic';
+
+const AXIS_LABEL: Record<ComparisonAxis, string> = {
+  domeniu: 'Domenii cetățenești',
+  sectiune: 'Funcționare / Investiții',
+  sursa: 'Surse de venit',
+  capitol: 'Capitole',
+};
+
+const hrefFor = (axa: ComparisonAxis, unitate: ComparisonUnit) => {
+  const params = new URLSearchParams();
+  if (axa !== 'domeniu') params.set('axa', axa);
+  if (unitate !== 'lei') params.set('unitate', unitate);
+  const query = params.toString();
+  return query ? `/comparatii?${query}` : '/comparatii';
+};
+
+export default async function ComparisonsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const axis = readAxis(params.axa);
+  const unit = readUnit(params.unitate);
+  if (!axis.ok || !unit.ok) notFound();
+  const db = getDb();
+  const [comparison, perCapita] = await Promise.all([getComparison(db, axis.value, unit.value), perCapitaAvailable(db)]);
+  // Per capita asked without population data: the toggle is hidden, so this URL is not reachable from the page.
+  if (comparison === 'populatie_lipsa') notFound();
+
+  const { axa, unitate, ani } = comparison;
+  const revenue = axa === 'sursa';
+  const realizedLabel = revenue ? 'Încasări' : 'Plăți';
+  const approvedLabel = revenue ? 'prevederi definitive' : 'buget definitiv';
+  const unitSuffix = unitate === 'per-locuitor' ? ' / locuitor' : '';
+  // D-009 notes as numbered footnotes: one per text, with the years it applied to.
+  const footnotes: { text: string; years: number[] }[] = [];
+  const markers = new Map<string, number[]>();
+  for (const r of comparison.randuri) {
+    const own = new Set<number>();
+    for (const v of r.ani) {
+      for (const text of v.note) {
+        let i = footnotes.findIndex((f) => f.text === text);
+        if (i < 0) i = footnotes.push({ text, years: [] }) - 1;
+        if (!footnotes[i]!.years.includes(v.an)) footnotes[i]!.years.push(v.an);
+        own.add(i + 1);
+      }
+    }
+    markers.set(r.cheie, [...own].sort((a, b) => a - b));
+  }
+
+  return (
+    <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <header>
+        <h1 className="mb-2 text-2xl font-bold sm:text-3xl">Comparație bugetară multi-anuală</h1>
+        <p className="text-sm text-fg-muted">
+          Execuțiile bugetare oficiale ale Comunei Șura Mare ({ani.join(', ')}), pe taxonomia comună. Variația se
+          calculează față de anul publicat anterior.
+        </p>
+      </header>
+
+      {ani.length === 0 ? (
+        <EmptyState years={[]} hrefFor={() => '/comparatii'} />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3">
+            <PillLinks
+              label="Axa de comparație"
+              items={(Object.keys(AXIS_LABEL) as ComparisonAxis[]).map((a) => ({
+                href: hrefFor(a, unitate),
+                text: AXIS_LABEL[a],
+                current: a === axa,
+              }))}
+            />
+            {perCapita && (
+              <PillLinks
+                label="Unitate"
+                items={[
+                  { href: hrefFor(axa, 'lei'), text: 'Lei nominali', current: unitate === 'lei' },
+                  { href: hrefFor(axa, 'per-locuitor'), text: 'Per locuitor', current: unitate === 'per-locuitor' },
+                ]}
+              />
+            )}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {comparison.totaluri.map((t, i) => (
+              <div key={t.an} className={cardClass}>
+                <p className="text-xs font-bold tracking-wide text-fg-muted uppercase">
+                  Anul {t.an} · {realizedLabel} totale{unitSuffix}
+                </p>
+                <p className="my-2 text-xl font-extrabold tabular-nums">{formatLei(t.realizat)}</p>
+                <p className="text-sm text-fg-muted tabular-nums">
+                  {approvedLabel}: {formatLei(t.aprobat)} · {pct(t.rataExecutie)} execuție
+                </p>
+                <Variation value={t} previous={comparison.totaluri[i - 1]?.realizat ?? null} />
+              </div>
+            ))}
+          </div>
+
+          <section className={cardClass}>
+            <h2 className="mb-1 text-lg font-bold">
+              {realizedLabel} pe {AXIS_LABEL[axa].toLowerCase()}
+              {unitSuffix}
+            </h2>
+            <p className="mb-4 text-sm text-fg-muted">
+              Variația an/an este calculată în SQL cu LAG() peste anii publicați; 2024 se compară cu 2022.
+            </p>
+            <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <table className="w-full min-w-[34rem] border-collapse text-sm">
+                <thead>
+                  <tr className="bg-bg-surface-subtle text-left">
+                    <th scope="col" className="px-3 py-2.5">
+                      {axa === 'capitol' ? 'Capitol' : 'Categorie'}
+                    </th>
+                    {ani.map((y) => (
+                      <th key={y} scope="col" className="px-3 py-2.5 text-right">
+                        {y}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparison.randuri.map((r) => {
+                    const color = DOMAIN_COLOR[r.cheie] ?? SECTION_COLOR[r.cheie];
+                    return (
+                      <tr key={r.cheie} className="border-b border-border-subtle align-top">
+                        <td className="w-44 min-w-44 px-3 py-2.5 sm:w-auto">
+                          <span className="flex items-start gap-2 font-semibold break-words">
+                            {color && <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${color}`} aria-hidden />}
+                            {axa === 'capitol' && <span className="font-mono text-xs leading-5 text-fg-muted">{r.cheie}</span>}
+                            <span>
+                              {r.denumire}
+                              {markers.get(r.cheie)!.length > 0 && (
+                                <sup className="ml-0.5 text-xs">
+                                  {markers.get(r.cheie)!.map((n, i) => (
+                                    <span key={n}>
+                                      {i > 0 && ','}
+                                      <a href={`#nota-${n}`} className="text-brand-primary" aria-label={`nota ${n}`}>
+                                        {n}
+                                      </a>
+                                    </span>
+                                  ))}
+                                </sup>
+                              )}
+                            </span>
+                          </span>
+                        </td>
+                        {r.ani.map((v, i) => (
+                          <td key={v.an} className="px-3 py-2.5 text-right tabular-nums">
+                            <span className="block whitespace-nowrap">{formatLei(v.realizat)}</span>
+                            <Variation value={v} previous={r.ani[i - 1]?.realizat ?? null} compact />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {footnotes.length > 0 && (
+              <ol className="mt-4 flex flex-col gap-1.5 border-t border-border-subtle pt-3 text-xs text-fg-muted">
+                {footnotes.map((f, i) => (
+                  <li key={f.text} id={`nota-${i + 1}`}>
+                    <span className="font-semibold text-fg-default">
+                      {i + 1}. {f.years.join(', ')}:
+                    </span>{' '}
+                    {f.text}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <MissingYearNote />
+        </>
+      )}
+    </main>
+  );
+}
+
+/** Variation against the previous published year; colour always comes with the signed text. */
+function Variation({ value, previous, compact = false }: { value: YearValue; previous: bigint | null; compact?: boolean }) {
+  const label = variationLabel(value, previous);
+  const size = compact ? 'text-xs' : 'mt-2 text-sm';
+  if (label.kind === 'none') return null;
+  if (label.kind === 'nou') return <span className={`block ${size} text-fg-muted`}>nou față de {label.fataDeAn}</span>;
+  const color = label.bp > 5000 ? 'text-finance-critical' : label.bp > 3000 ? 'text-finance-warning' : 'text-fg-muted';
+  return (
+    <span className={`block ${size} whitespace-nowrap ${color}`}>
+      {formatBasisPoints(label.bp, { signed: true })} față de {label.fataDeAn}
+    </span>
+  );
+}

@@ -39,3 +39,23 @@ export function baniToLei(bani: bigint): string {
   const rest = (abs % BANI_PER_LEU).toString().padStart(2, '0');
   return `${sign}${lei}.${rest}`;
 }
+
+const groupThousands = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** Display only: bani as whole lei, rounded half away from zero, e.g. 2194027900n -> "21.940.279 lei". */
+export function formatLei(bani: bigint): string {
+  const abs = bani < 0n ? -bani : bani;
+  const lei = (abs + BANI_PER_LEU / 2n) / BANI_PER_LEU;
+  return `${bani < 0n && lei > 0n ? '-' : ''}${groupThousands(lei.toString())} lei`;
+}
+
+/**
+ * Display only: basis points (1/100 of a percent) with one decimal, e.g. 4550 -> "45,5%".
+ * The second decimal is cut, not rounded, so a rate under 10% (D-010) never reads as "10,0%".
+ */
+export function formatBasisPoints(bp: number, options: { signed?: boolean } = {}): string {
+  const abs = Math.abs(bp);
+  const text = `${groupThousands(String(Math.trunc(abs / 100)))},${Math.trunc((abs % 100) / 10)}%`;
+  if (bp < 0 && abs >= 10) return `-${text}`;
+  return options.signed && bp > 0 ? `+${text}` : text;
+}

@@ -2,6 +2,7 @@ import { like } from 'drizzle-orm';
 import { users } from '../../src/db/schema';
 import { connectE2eDb, E2E_EMAIL_DOMAIN } from './fixtures';
 
+// The budget batches and the taxonomy are restored by the function global-setup.ts returns.
 export default async function globalTeardown() {
   const { db, pool } = connectE2eDb();
   try {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AmountCellError, baniToLei, parseAmountCell } from '../../src/lib/money';
+import { AmountCellError, baniToLei, formatBasisPoints, formatLei, parseAmountCell } from '../../src/lib/money';
 
 describe('parseAmountCell (DATA.md §4.2 rule 5, D-007)', () => {
   it('converts whole lei from numeric cells to bani', () => {
@@ -47,5 +47,34 @@ describe('baniToLei', () => {
     expect(baniToLei(5n)).toBe('0.05');
     expect(baniToLei(-595300n)).toBe('-5953.00');
     expect(baniToLei(-5n)).toBe('-0.05');
+  });
+});
+
+describe('formatLei (display only, D-007)', () => {
+  it('formats whole lei with dot thousands separators', () => {
+    expect(formatLei(2194027900n)).toBe('21.940.279 lei');
+    expect(formatLei(0n)).toBe('0 lei');
+    expect(formatLei(99900n)).toBe('999 lei');
+  });
+
+  it('rounds bani to the nearest leu, half away from zero, and keeps the sign', () => {
+    expect(formatLei(33333n)).toBe('333 lei');
+    expect(formatLei(15050n)).toBe('151 lei');
+    expect(formatLei(-115731800n)).toBe('-1.157.318 lei');
+    expect(formatLei(-150n)).toBe('-2 lei');
+  });
+});
+
+describe('formatBasisPoints', () => {
+  it('shows one decimal with a comma, cut (not rounded) so 9,99% never reads as 10%', () => {
+    expect(formatBasisPoints(4550)).toBe('45,5%');
+    expect(formatBasisPoints(0)).toBe('0,0%');
+    expect(formatBasisPoints(999)).toBe('9,9%');
+    expect(formatBasisPoints(5)).toBe('0,0%');
+  });
+
+  it('adds a plus sign on request, for variations', () => {
+    expect(formatBasisPoints(36750, { signed: true })).toBe('+367,5%');
+    expect(formatBasisPoints(-1230, { signed: true })).toBe('-12,3%');
   });
 });
