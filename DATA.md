@@ -82,3 +82,6 @@ La inspecția celor 6 fișiere Excel au fost identificate următoarele probleme 
 7. **Capitol fără rând propriu:**
    - *Observație:* În `venituri2022.xlsx`, capitolul `37.02` nu are rând de capitol, ci doar subcapitolele `37.02.03` (−721.000 lei prevederi) și `37.02.04` (+721.000 lei).
    - *Regulă de procesare:* La reconcilierea totalului general, un capitol fără rând propriu contribuie cu suma subcapitolelor sale.
+
+### 4.3. Limitele fișierelor citite de parser (D-024, Q-008)
+Valabile la upload-ul din `/admin` și la `npm run db:import`: fișier de cel mult 2 MB; un XLSX trebuie să înceapă cu semnătura ZIP `PK\x03\x04`; un CSV trebuie să fie UTF-8 (Q-005); intervalul declarat al foii (`!fullref` / `!ref`) are cel mult 5000 de rânduri și 30 de coloane, verificat înainte de citirea celulelor; se citesc doar coloanele din layout; cel mult 5000 de linii de buget înainte de reconciliere. Cele 6 fișiere din `data/raw/` au cel mult 64 KB, 606 rânduri și 16 coloane.

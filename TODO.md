@@ -10,7 +10,7 @@ Ledger references point to `docs/agents/`.
 ## Application
 - [ ] **API + `docs/agents/CONTRACTS.md`** — Route Handlers / Server Actions for the
   screens; every endpoint the UI relies on recorded as a provided contract (C-).
-- [ ] **Upload with mapping assistant** — admin uploads XLSX/CSV; the assistant produces
+- [x] **Upload with mapping assistant** (D-024) — admin uploads XLSX/CSV; the assistant produces
   the `ColumnLayout` the parser already accepts; layouts saved by name and reused.
   Required: the parser input limits in Q-008 (file size, sheet range, rows, ZIP signature).
 - [ ] **Screens from the mocks** — DS-001 … DS-007 from `docs/design/mocks/`. DS-002
@@ -18,7 +18,7 @@ Ledger references point to `docs/agents/`.
   confirmed (it is back to `draft`). All values come from SQL; the mock figures are
   illustrative (DESIGN.md → Mock data). Indicators: D-010 (signals), D-011 (rates,
   balance, inflation), D-012 (display mode in the URL).
-- [ ] **Annotations + CSV export** — annotations with moderation (`pending` →
+- [x] **Annotations + CSV export** (D-025, D-021) — annotations with moderation (`pending` →
   `approved` / `rejected`); CSV export of the current selection, CSV only (Q-004, D-014).
 - [x] **Publication route** (PR #6, D-018) — publish a reconciled batch with the D-004
   gate. Required: the route never accepts `reconciliation_status` from the client (Q-009); every

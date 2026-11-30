@@ -18,6 +18,7 @@
 - PATTERN-010 · View changes are links with scroll={false}; a selection inside a view is written with history.replaceState · candidate
 - PATTERN-011 · Canvas charts read the DESIGN.md tokens on the client and again on a theme change · candidate
 - PATTERN-012 · A control bar keeps every slot in place: empty slots, and the bold width reserved · candidate
+- PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request · candidate
 
 ---
 
@@ -126,3 +127,11 @@
 - **Example:** `src/app/(buget)/explorator/filter-bar.tsx` (`FilterBar`, `segment`); `tests/e2e/explorer.spec.ts` ("the filter bar controls keep their place").
 - **Why:** The user's live check: controls moved when switching views.
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
+
+## PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request
+- **Status:** candidate
+- **Use when:** An E2E test proves that a Server Action refuses a role (a user posting an admin form).
+- **How:** Read the form's fields from a page opened in a context with `javaScriptEnabled: false` and the authorised session's `storageState`: after hydration React drops the `$ACTION_*` fields, so a form read later gives a request Next.js refuses as "Invalid Server Actions request", whatever the role. Assert that a `$ACTION` field is present. Post the fields from the refused session (multipart, `Origin` header), check nothing changed, then post the same request from the authorised session and check that it did change: without that control the test passes for the wrong reason.
+- **Example:** `tests/e2e/annotations.spec.ts` ("pending until approved; shown as text; a user cannot moderate").
+- **Why:** The first version of that test passed although its request was refused for its shape, not for the role.
+- **Source:** build session 2026-12-01 · confidence medium (one implementation)

@@ -168,7 +168,8 @@ filename="buget-sura-mare-<an>-<view>-<cod>.csv"` (`<cod>` is the code, `cod-tit
 domain key or `toate`). UTF-8 with BOM, a first line `sep=;` (Excel then splits on `;` in any
 language), `;` separator, CRLF. Amounts are whole lei and the rate a whole percent, rounded half away
 from zero, so no cell has a decimal separator (D-021). Excel ignores the BOM after `sep=;`, so the
-header is ASCII; the line names of the six files are ASCII too. A code Excel would read as a number
+header is ASCII and the `Denumire` column is transliterated to ASCII (ș ş → s, ț ţ → t, ă â → a,
+î → i; the API and the screens keep the diacritics). A code Excel would read as a number
 (no dot or one dot, e.g. `55.02`, `20.30`) or as a date in Romanian settings (`20.01.30`) is written as
 `="55.02"`, so Excel keeps it as text:
 
