@@ -24,7 +24,7 @@
 - **Example:** AGENTS.md:23
 - **Why:** Prevents regressions, eliminates speculative code, and guarantees user alignment before editing.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-002 · Zero raw hex in mock CSS — all values through CSS custom properties
 - **Status:** candidate
@@ -33,7 +33,7 @@
 - **Example:** `docs/design/mocks/01-dashboard.html` after fix/mock-design-compliance (commit e20dbfe)
 - **Why:** Guarantees theme-switching works without touching component CSS, enables contrast-compliant dark mode without duplication, and makes WCAG audits scriptable.
 - **Source:** build session 2026-11-24 · confidence medium (one implementation)
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-003 · Database tests run in rolled-back transactions on a *_test database
 - **Status:** candidate
@@ -42,7 +42,7 @@
 - **Example:** `tests/integration/db.test.ts`
 - **Why:** Tests leave no data behind, never touch the dev database, and need no destructive clean-up.
 - **Source:** build session 2026-11-25 (user asked for the no-delete approach) · confidence medium (one implementation)
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-004 · Public URLs are built from budget codes and year, never from database ids
 - **Status:** candidate
@@ -51,7 +51,7 @@
 - **Example:** none yet (no routes); decided in the review of PR #1, 2026-11-25. All six imports have no duplicate code tuple per import and block (checked 2026-11-25).
 - **Why:** Stable, readable URLs that survive re-imports and that search engines and AI assistants can cite.
 - **Source:** user, review of PR #1 · confidence medium (no implementation yet)
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-005 · Any change to the parser's output increases PARSER_VERSION
 - **Status:** candidate
@@ -69,7 +69,7 @@
 - **Example:** `src/app/admin/page.tsx`, `src/app/admin/actions.ts`; E2E proof in `tests/e2e/auth.spec.ts` ("the reset Server Action refuses a user session").
 - **Why:** D-017 requires route checks on the server; layouts do not run for action requests.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-007 · E2E tests write only rows they can name, on the *_test database
 - **Status:** candidate
@@ -78,7 +78,7 @@
 - **Example:** `playwright.config.ts`, `tests/e2e/fixtures.ts`, `tests/e2e/global-teardown.ts`
 - **Why:** Keeps PATTERN-003's promise (the test database holds what it held before) where a transaction cannot be used.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-008 · A Server Action reads its form through one read*Form function that names every accepted field
 - **Status:** candidate
