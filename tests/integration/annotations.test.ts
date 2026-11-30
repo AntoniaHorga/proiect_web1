@@ -19,7 +19,7 @@ import { publishBatch } from '../../src/db/publish';
 import { annotations, budgetCategories, importBatches, users } from '../../src/db/schema';
 import { seedTaxonomy } from '../../src/db/taxonomy';
 import { nodeKey, type AnnotationNode } from '../../src/lib/annotations';
-import { EXPENSE_LAYOUT } from '../../src/lib/budget/layout';
+import { EXPENSE_LAYOUT, REVENUE_LAYOUT } from '../../src/lib/budget/layout';
 import { connectTestDb, expectRefused } from './helpers';
 
 const { db, pool, inRollback } = connectTestDb();
@@ -36,18 +36,15 @@ afterAll(async () => {
 async function setup(tx: Tx) {
   const [{ n }] = (await tx.select({ n: sql<number>`count(*)::int` }).from(budgetCategories)) as [{ n: number }];
   if (n === 0) await seedTaxonomy(tx);
-  const outcome = await importBudgetFile(tx, {
-    data: new Uint8Array(readFileSync('data/raw/cheltuieli2025.xlsx')),
-    filename: 'cheltuieli2025.xlsx',
-    format: 'xlsx',
-    fiscalYear: YEAR,
-    layout: EXPENSE_LAYOUT,
-  });
-  // The file may already sit in the test database: its batch is moved to YEAR inside the rolled-back transaction.
-  if (!outcome.imported) {
-    await tx.update(importBatches).set({ fiscalYear: YEAR, status: 'reconciled', publishedAt: null }).where(eq(importBatches.id, outcome.importId));
+  // A year is published when both kinds are (D-019).
+  for (const [filename, layout] of [['cheltuieli2025.xlsx', EXPENSE_LAYOUT], ['venituri2025.xlsx', REVENUE_LAYOUT]] as const) {
+    const outcome = await importBudgetFile(tx, { data: new Uint8Array(readFileSync(`data/raw/${filename}`)), filename, format: 'xlsx', fiscalYear: YEAR, layout });
+    // The file may already sit in the test database: its batch is moved to YEAR inside the rolled-back transaction.
+    if (!outcome.imported) {
+      await tx.update(importBatches).set({ fiscalYear: YEAR, status: 'reconciled', publishedAt: null }).where(eq(importBatches.id, outcome.importId));
+    }
+    await publishBatch(tx, outcome.importId, '');
   }
-  await publishBatch(tx, outcome.importId, '');
   const [user] = await tx.insert(users).values({ email: `ann-user-${Date.now()}@test.local`, name: 'Ana Test', passwordHash: 'x' }).returning({ id: users.id });
   const [admin] = await tx.insert(users).values({ email: `ann-admin-${Date.now()}@test.local`, name: 'Admin Test', passwordHash: 'x', role: 'admin' }).returning({ id: users.id });
   const root = await getExplorer(tx, { an: YEAR, view: 'functional', domeniu: null, cod: null, titlu: null, sectiune: null });
@@ -72,7 +69,7 @@ describe('readAnnotationForm (PATTERN-008)', () => {
     expect(r).toEqual({ node: { an: 2025, view: 'economic', domeniu: null, cod: '51.02', titlu: '20', articol: '20.01' }, text: TEXT });
   });
   it('refuses a malformed node', () => {
-    for (const bad of [
+    const cases: Record<string, string>[] = [
       { an: '25', view: 'functional', domeniu: 'sanatate' },
       { an: '2025', view: 'other', domeniu: 'sanatate' },
       { an: '2025', view: 'functional', domeniu: 'Sănătate' },
@@ -84,7 +81,8 @@ describe('readAnnotationForm (PATTERN-008)', () => {
       { an: '2025', view: 'economic', cod: '66.02', articol: '20.01' },
       { an: '2025', view: 'economic' },
       { an: '2025', view: 'functional' },
-    ]) {
+    ];
+    for (const bad of cases) {
       expect(readAnnotationForm(form({ ...bad, text: TEXT })), JSON.stringify(bad)).toBeNull();
     }
   });

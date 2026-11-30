@@ -113,7 +113,7 @@ export function nodeKeys(view: ExplorerView, path: ExplorerPath): string[] {
   return [path.domeniu, ...codes];
 }
 
-function pathOf(view: ExplorerView, keys: string[]): ExplorerPath {
+export function pathOf(view: ExplorerView, keys: string[]): ExplorerPath {
   if (view === 'economic') return { domeniu: null, cod: keys[0] ?? null, titlu: keys[1] ?? null };
   return { domeniu: keys[0] ?? null, cod: keys.length >= 2 ? keys.at(-1)! : null, titlu: null };
 }

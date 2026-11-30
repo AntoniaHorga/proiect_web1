@@ -18,7 +18,9 @@ import { connectTestDb, expectRefused } from './helpers';
 const { db, pool, inRollback } = connectTestDb();
 const root = mkdtempSync(join(tmpdir(), 'upload-test-'));
 const storage = filesystemStorage(root);
-const FILE = new Uint8Array(readFileSync('data/raw/venituri2025.xlsx'));
+// A fresh copy each time: SheetJS adds helper properties to the array it reads.
+const file = () => new Uint8Array(readFileSync('data/raw/venituri2025.xlsx'));
+const FILE = file();
 const SHA = createHash('sha256').update(FILE).digest('hex');
 
 beforeAll(async () => {
@@ -64,10 +66,10 @@ describe('saveLayout / listLayouts (D-024)', () => {
 
 describe('storeUpload', () => {
   it('checks the limits, stores the original under its sha256 and returns the preview', async () => {
-    const stored = await storeUpload(storage, FILE, 'xlsx');
+    const stored = await storeUpload(storage, file(), 'xlsx');
     expect(stored.sha256).toBe(SHA);
     expect(stored.preview.columns).toBe(15);
-    expect(await storage.get(originalFileKey(SHA, 'xlsx'))).toEqual(FILE);
+    expect(await storage.get(originalFileKey(SHA, 'xlsx'))).toEqual(file());
   });
 
   it('stores nothing when a limit refuses the file', async () => {
@@ -82,7 +84,7 @@ describe('importStoredFile', () => {
   const input = { sha256: SHA, format: 'xlsx' as const, fiscalYear: 2096, filename: 'venituri2025.xlsx', layout: REVENUE_LAYOUT, layoutName: null };
 
   it('imports the stored file as reconciled (never published) and saves the layout when named', async () => {
-    await storeUpload(storage, FILE, 'xlsx');
+    await storeUpload(storage, file(), 'xlsx');
     await inRollback(async (tx) => {
       const outcome = await importStoredFile(tx, storage, { ...input, layoutName: 'Test layout import' });
       expect(outcome).toMatchObject({ imported: true });
@@ -95,7 +97,7 @@ describe('importStoredFile', () => {
   });
 
   it('refuses a layout name already used before importing anything', async () => {
-    await storeUpload(storage, FILE, 'xlsx');
+    await storeUpload(storage, file(), 'xlsx');
     await inRollback(async (tx) => {
       await saveLayout(tx, 'Test ocupat', REVENUE_LAYOUT);
       expect(await importStoredFile(tx, storage, { ...input, layoutName: 'Test ocupat' })).toEqual({ imported: false, reason: 'name_taken' });
@@ -110,7 +112,7 @@ describe('importStoredFile', () => {
   });
 
   it('saves no layout when the file does not parse with it', async () => {
-    await storeUpload(storage, FILE, 'xlsx');
+    await storeUpload(storage, file(), 'xlsx');
     await inRollback(async (tx) => {
       const wrong = { ...REVENUE_LAYOUT, codes: { capitol: 6, subcapitol: 1, paragraf: 2 }, name: 0 };
       await expect(importStoredFile(tx, storage, { ...input, layout: wrong, layoutName: 'Test greșit' })).rejects.toThrow();

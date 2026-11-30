@@ -6,13 +6,20 @@ import { EXPENSE_LAYOUT } from '../../src/lib/budget/layout';
 import { parseBudgetFile, previewFile, UPLOAD_LIMITS, UploadLimitError } from '../../src/lib/budget/parse';
 import { EXPENSE_ROWS, EXPENSE_WIDTH, csv } from './helpers';
 
-/** An XLSX whose sheet declares `ref` but holds only a few cells. */
+/**
+ * An XLSX whose sheet declares `ref` but holds only a few cells. The <dimension> is patched in
+ * the ZIP: SheetJS's writer would itself walk the whole declared range.
+ */
 function xlsxWithRef(ref: string): Uint8Array {
   const ws = XLSX.utils.aoa_to_sheet([['Capitol', 'Denumire'], ['5002', 'TOTAL']]);
-  ws['!ref'] = ref;
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-  return new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+  const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer), { type: 'array' });
+  const entry = zip.FileIndex[zip.FullPaths.findIndex((p: string) => p.endsWith('xl/worksheets/sheet1.xml'))]!;
+  const xml = new TextDecoder().decode(entry.content as Uint8Array).replace(/<dimension ref="[^"]+"/, `<dimension ref="${ref}"`);
+  entry.content = new TextEncoder().encode(xml);
+  entry.size = entry.content.length;
+  return new Uint8Array(XLSX.CFB.write(zip, { type: 'array', fileType: 'zip' }) as number[]);
 }
 
 function codeOf(fn: () => unknown): string | undefined {

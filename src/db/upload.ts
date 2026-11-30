@@ -1,0 +1,36 @@
+// D-024: the two steps of an upload. Step 1 checks the limits and stores the original for audit
+// (D-016); step 2 reads it back by its sha256, imports it with the admin's layout (status
+// `reconciled`, never published) and saves the layout when it is named.
+import { createHash } from 'node:crypto';
+import { previewFile, type FilePreview, type FileFormat } from '../lib/budget/parse';
+import type { MappingInput } from '../lib/budget/upload-form';
+import { CONTENT_TYPE, originalFileKey, type FileStorageService } from '../server/file-storage';
+import type { Db, Tx } from './client';
+import { importBudgetFile, type ImportOutcome } from './import';
+import { saveLayout } from './layouts';
+
+/** Throws UploadLimitError / BudgetParseError before anything is stored. */
+export async function storeUpload(storage: FileStorageService, data: Uint8Array, format: FileFormat): Promise<{ sha256: string; preview: FilePreview }> {
+  const preview = previewFile(data, format);
+  const sha256 = createHash('sha256').update(data).digest('hex');
+  await storage.put(originalFileKey(sha256, format), data, CONTENT_TYPE[format]);
+  return { sha256, preview };
+}
+
+export type StoredImportOutcome = ImportOutcome | { imported: false; reason: 'file_missing' | 'name_taken' };
+
+/**
+ * Parse errors throw (BudgetParseError, UploadLimitError); the layout is saved in the same
+ * transaction as the import, so a file that does not parse with it saves nothing.
+ */
+export async function importStoredFile(db: Db | Tx, storage: FileStorageService, input: MappingInput): Promise<StoredImportOutcome> {
+  const data = await storage.get(originalFileKey(input.sha256, input.format));
+  if (data === null) return { imported: false, reason: 'file_missing' };
+  return db.transaction(async (tx) => {
+    if (input.layoutName !== null) {
+      const saved = await saveLayout(tx, input.layoutName, input.layout);
+      if (!saved.saved) return { imported: false, reason: 'name_taken' } as const;
+    }
+    return importBudgetFile(tx, { data, filename: input.filename, format: input.format, fiscalYear: input.fiscalYear, layout: input.layout });
+  });
+}

@@ -43,6 +43,13 @@
       "when": 1795964218820,
       "tag": "0005_explanation_justification_length",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796071216982,
+      "tag": "0006_upload_layouts_annotations",
+      "breakpoints": true
     }
   ]
 }

@@ -78,7 +78,8 @@ describe('readMappingForm', () => {
   });
 
   it('refuses a column outside the 30 allowed, a missing one, a bad kind or header count', () => {
-    for (const extra of [{ amount_plati_efectuate: '30' }, { name: 'abc' }, { name: '' }, { kind: 'other' }, { headerRows: '21' }, { headerRows: '-1' }]) {
+    const cases: Record<string, string>[] = [{ amount_plati_efectuate: '30' }, { name: 'abc' }, { name: '' }, { kind: 'other' }, { headerRows: '21' }, { headerRows: '-1' }];
+    for (const extra of cases) {
       expect(readMappingForm(mapping(EXPENSE_LAYOUT, extra)), JSON.stringify(extra)).toMatchObject({ ok: false, error: 'layout' });
     }
   });

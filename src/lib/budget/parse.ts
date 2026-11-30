@@ -84,17 +84,75 @@ interface Draft {
   hasAmounts: boolean;
 }
 
-export function parseBudgetFile(data: Uint8Array, format: FileFormat, layout: ColumnLayout): ParsedFile {
+/** D-024 (Q-008): limits of every file the parser reads, uploaded or imported from data/raw. */
+export const UPLOAD_LIMITS = { maxBytes: 2 * 1024 * 1024, maxRows: 5000, maxColumns: 30, maxLines: 5000 } as const;
+export type UploadLimits = { maxBytes: number; maxRows: number; maxColumns: number; maxLines: number };
+
+export type UploadLimitCode = 'too_large' | 'not_xlsx' | 'too_many_rows' | 'too_many_columns' | 'too_many_lines';
+
+/** A file refused by a D-024 limit, before (or instead of) being read. */
+export class UploadLimitError extends BudgetParseError {
+  constructor(
+    readonly code: UploadLimitCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'UploadLimitError';
+  }
+}
+
+/** `limits` exists for the tests of the line limit; callers use the defaults. */
+export function parseBudgetFile(data: Uint8Array, format: FileFormat, layout: ColumnLayout, limits: UploadLimits = UPLOAD_LIMITS): ParsedFile {
   validateLayout(layout);
-  const rows = readRows(data, format);
+  const rows = readRows(readSheet(data, format, limits), layout);
   const drafts = mergeFragments(rows, layout);
+  // Before reconciliation and before the O(n²) leaf marking.
+  if (drafts.length > limits.maxLines) {
+    throw new UploadLimitError('too_many_lines', `more than ${limits.maxLines} budget lines`);
+  }
   const lines = resolveCodes(drafts, layout.kind);
   markLeaves(lines);
   return { kind: layout.kind, lines };
 }
 
-/** Reads the first sheet as rows of cells, keeping the sheet's 0-based row index. */
-function readRows(data: Uint8Array, format: FileFormat): { index: number; cells: Cell[] }[] {
+/** The first rows of a file for the mapping assistant (DS-007 step 2), after the same limits. */
+export interface FilePreview {
+  /** Rows and columns of the declared range. */
+  rows: number;
+  columns: number;
+  /** The first rows, every column of the range, values as text (null when empty). */
+  cells: (string | null)[][];
+}
+
+export const PREVIEW_ROWS = 5;
+
+export function previewFile(data: Uint8Array, format: FileFormat): FilePreview {
+  const { sheet, range } = readSheet(data, format, UPLOAD_LIMITS);
+  const columns = range.e.c - range.s.c + 1;
+  const cells: (string | null)[][] = [];
+  for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + PREVIEW_ROWS - 1); r++) {
+    const row: (string | null)[] = [];
+    for (let c = 0; c < columns; c++) {
+      const value = cellValue(sheet, r, range.s.c + c);
+      row.push(isEmpty(value) ? null : String(value));
+    }
+    cells.push(row);
+  }
+  return { rows: range.e.r - range.s.r + 1, columns, cells };
+}
+
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
+
+/**
+ * Reads the first sheet after the D-024 checks: size, ZIP signature (SheetJS would also read
+ * HTML or SYLK given as XLSX), UTF-8 for CSV, and the declared range before any cell is turned into a row.
+ */
+function readSheet(data: Uint8Array, format: FileFormat, limits: UploadLimits): { sheet: XLSX.WorkSheet; range: XLSX.Range } {
+  if (data.byteLength > limits.maxBytes) {
+    throw new UploadLimitError('too_large', `the file has more than ${limits.maxBytes} bytes`);
+  }
+  // sheetRows stops SheetJS after the limit; the full declared range stays in !fullref.
+  const options = { sheetRows: limits.maxRows + 1, dense: false } as const;
   let workbook: XLSX.WorkBook;
   if (format === 'csv') {
     let text: string;
@@ -104,16 +162,44 @@ function readRows(data: Uint8Array, format: FileFormat): { index: number; cells:
       throw new BudgetParseError('CSV file is not valid UTF-8 (Q-005: only UTF-8 is accepted)');
     }
     // raw: keep every CSV value as text, so codes such as "02" keep their leading zero.
-    workbook = XLSX.read(text, { type: 'string', raw: true });
+    workbook = XLSX.read(text, { ...options, type: 'string', raw: true });
   } else {
-    workbook = XLSX.read(data, { type: 'array' });
+    if (!ZIP_SIGNATURE.every((byte, i) => data[i] === byte)) {
+      throw new UploadLimitError('not_xlsx', 'the file is not an XLSX workbook (no ZIP signature)');
+    }
+    workbook = XLSX.read(data, { ...options, type: 'array' });
   }
   const sheetName = workbook.SheetNames[0];
   const sheet = sheetName === undefined ? undefined : workbook.Sheets[sheetName];
   if (!sheet || !sheet['!ref']) throw new BudgetParseError('the file has no data sheet');
-  const start = XLSX.utils.decode_range(sheet['!ref']).s.r;
-  const matrix = XLSX.utils.sheet_to_json<Cell[]>(sheet, { header: 1, raw: true, defval: null, blankrows: true });
-  return matrix.map((cells, i) => ({ index: start + i, cells }));
+  const range = XLSX.utils.decode_range(sheet['!fullref'] ?? sheet['!ref']);
+  if (range.e.r - range.s.r + 1 > limits.maxRows) {
+    throw new UploadLimitError('too_many_rows', `the sheet declares more than ${limits.maxRows} rows`);
+  }
+  if (range.e.c - range.s.c + 1 > limits.maxColumns) {
+    throw new UploadLimitError('too_many_columns', `the sheet declares more than ${limits.maxColumns} columns`);
+  }
+  return { sheet, range };
+}
+
+function cellValue(sheet: XLSX.WorkSheet, row: number, column: number): Cell {
+  const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })] as XLSX.CellObject | undefined;
+  return cell === undefined || cell.t === 'z' ? null : cell.v;
+}
+
+/**
+ * Rows of the sheet with only the layout's columns read (D-024), keeping the sheet's 0-based row
+ * index. Column indexes are relative to the range's first column, as sheet_to_json gave them.
+ */
+function readRows({ sheet, range }: { sheet: XLSX.WorkSheet; range: XLSX.Range }, layout: ColumnLayout): { index: number; cells: Cell[] }[] {
+  const used = [...Object.values(layout.codes), layout.name, ...Object.values(layout.amounts)].filter((c): c is number => c !== undefined);
+  const rows: { index: number; cells: Cell[] }[] = [];
+  for (let r = range.s.r; r <= range.e.r; r++) {
+    const cells: Cell[] = [];
+    for (const c of used) cells[c] = cellValue(sheet, r, range.s.c + c);
+    rows.push({ index: r, cells });
+  }
+  return rows;
 }
 
 function isEmpty(value: Cell): boolean {
