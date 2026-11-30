@@ -75,6 +75,7 @@ export function ExplorerView({
   note,
   an,
   tiles,
+  legend,
   initial,
   hiddenCount,
   lastLevel,
@@ -85,6 +86,8 @@ export function ExplorerView({
   note: string | null;
   an: number;
   tiles: Tile[];
+  /** What each tile colour means at this level (DESIGN.md tokens). */
+  legend: { text: string; culoare: string }[];
   initial: string;
   hiddenCount: number;
   lastLevel: boolean;
@@ -157,6 +160,15 @@ export function ExplorerView({
             );
           })}
         </div>
+
+        <ul aria-label="Legenda culorilor" className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted">
+          {legend.map((l) => (
+            <li key={l.culoare} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-xs" style={{ background: `var(${l.culoare})` }} />
+              {l.text}
+            </li>
+          ))}
+        </ul>
 
         <p className="mt-3 text-xs text-fg-subtle">
           Click pe un dreptunghi îl selectează; „Vezi detaliile” coboară un nivel.

@@ -17,6 +17,7 @@
 - PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises · candidate
 - PATTERN-010 · View changes are links with scroll={false}; a selection inside a view is written with history.replaceState · candidate
 - PATTERN-011 · Canvas charts read the DESIGN.md tokens on the client and again on a theme change · candidate
+- PATTERN-012 · A control bar keeps every slot in place: empty slots, and the bold width reserved · candidate
 
 ---
 
@@ -116,3 +117,11 @@
 - **Example:** `src/app/(buget)/comparatii/comparison-charts.tsx` (`useChrome`), `src/app/(buget)/explorator/explorer-view.tsx` (`usePalette`).
 - **Why:** Tokens only (DESIGN.md), both themes, and the contrast guardrail on canvas labels.
 - **Source:** build session 2026-11-30 · confidence medium (two implementations)
+
+## PATTERN-012 · A control bar keeps every slot in place: empty slots, and the bold width reserved
+- **Status:** candidate
+- **Use when:** A bar of controls where a control applies only to some views, or where the current choice is drawn in bold.
+- **How:** Lay the bar out in fixed slots (a grid with a `minmax(0,1fr)` slot, or flex items with the same basis). A control that does not apply leaves its slot rendered but empty (no text, nothing to focus), with the same size classes, at the widths where it fits on the same row; where it would need a row of its own, it appears on a new row only when it applies (no empty row). A segmented choice reserves its bold width with an invisible bold copy of its text (`data-text` + `after:content-[attr(data-text)] after:invisible after:h-0 after:font-bold`), so becoming current does not change its width. Check with an E2E test that compares the controls' bounding boxes between the views.
+- **Example:** `src/app/(buget)/explorator/filter-bar.tsx` (`FilterBar`, `segment`); `tests/e2e/explorer.spec.ts` ("the filter bar controls keep their place").
+- **Why:** The user's live check: controls moved when switching views.
+- **Source:** build session 2026-11-30 · confidence medium (one implementation)

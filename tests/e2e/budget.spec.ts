@@ -175,3 +175,30 @@ test.describe('sticky switches and DS-004 charts (plan "Polish after the live ch
     await expect(page.getByRole('table')).toBeVisible();
   });
 });
+
+test.describe('plan "Polish after the second live check"', () => {
+  test('/comparatii table: variations are badges, rows with 0 in every year are dimmed', async ({ page }) => {
+    for (const axa of ['domeniu', 'capitol']) {
+      await page.goto(`/comparatii?axa=${axa}`);
+      const table = page.getByRole('table');
+      await expect(table).toBeVisible();
+      const badges = table.locator('tbody td:not(:first-child) .rounded-full');
+      expect(await badges.count()).toBeGreaterThan(0);
+      for (const text of await badges.allTextContents()) expect(text).toMatch(/față de \d{4}/);
+      const rows = await table.locator('tbody tr').evaluateAll((trs) =>
+        trs.map((tr) => ({
+          zero: [...tr.querySelectorAll('td')].slice(1).every((td) => td.textContent!.startsWith('0 lei')),
+          dimmed: tr.classList.contains('text-fg-muted'),
+        })),
+      );
+      for (const r of rows) expect(r.dimmed).toBe(r.zero);
+    }
+  });
+
+  test('the sticky bars have the floating-panel shadow', async ({ page }) => {
+    await page.goto('/comparatii');
+    await expect(page.getByTestId('bara-comutatoare')).toHaveClass(/shadow-lg/);
+    await page.goto('/explorator');
+    await expect(page.getByTestId('bara-filtre')).toHaveClass(/shadow-lg/);
+  });
+});

@@ -81,6 +81,7 @@
 - **Who answers:** Utilizatorul.
 - **Evidence:** Regula 3 (DATA.md §4.2) lipește fragmentele cu un spațiu. Rezultă `cheltuie- lilor`, `dezvol- tare`, `intercomuni- tare` (cuvinte despărțite la capăt de rând), dar și `administrativ- teritoriale` (cratimă reală). O regulă automată nu le poate deosebi pe toate fără un dicționar.
 - **Partly answered (2026-11-30, plan "Polish after the live check"):** search (DS-003, C-006) also matches a name with `"- "` removed, so „dezvoltare” finds „dezvol- tare”; the names are shown as in the file. Still open: joining the fragments for display.
+- **Confirmed:** 2026-11-30
 
 ## Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload?
 - **Status:** open
