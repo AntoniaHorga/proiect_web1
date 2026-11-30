@@ -1,12 +1,13 @@
 'use client';
 // DS-002: the treemap card and the details panel. A click on a tile selects it (the URL keeps it
-// as `sel`, replaced without a new history entry); "Vezi detaliile" goes one level down without
-// moving the page (scroll kept). Below 700 px the tiles are stacked buttons, as in the mock.
+// as `sel`, replaced without a new history entry); "Vezi detaliile" goes one level down and
+// "← Înapoi un nivel" one level up, without moving the page (scroll kept). Below 700 px the tiles are stacked buttons, as in the mock.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { contrastRatio, readableTextColor } from '../../../lib/budget/contrast';
 import { tileTextStyle } from '../../../lib/budget/tile-text';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
+import { watchTheme } from '../../theme-toggle';
 import { cardClass } from '../budget-ui';
 import { Treemap } from './treemap';
 
@@ -33,7 +34,7 @@ export interface Tile {
 const pct = (bp: number | null) => (bp === null ? '—' : formatBasisPoints(bp));
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-/** Token values read from the page, again when the system theme changes (dark mode follows it). */
+/** Token values read from the page, again when the theme toggle changes the theme (D-022). */
 function usePalette(vars: string[]) {
   const [palette, setPalette] = useState<Record<string, { fill: string; text: string }> | null>(null);
   const [chrome, setChrome] = useState({ surface: '#FFFFFF', fg: '#0F172A', border: '#E2E8F0', gold: '#DFD400' });
@@ -53,9 +54,7 @@ function usePalette(vars: string[]) {
       setChrome({ surface: css('--bg-surface'), fg: css('--fg-default'), border: css('--bg-surface-subtle'), gold: css('--brand-gold-fixed') });
     };
     read();
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    media.addEventListener('change', read);
-    return () => media.removeEventListener('change', read);
+    return watchTheme(read);
   }, [key]);
   return { palette, chrome };
 }
@@ -79,6 +78,7 @@ export function ExplorerView({
   initial,
   hiddenCount,
   lastLevel,
+  backHref,
 }: {
   title: string;
   meta: string;
@@ -88,6 +88,8 @@ export function ExplorerView({
   initial: string;
   hiddenCount: number;
   lastLevel: boolean;
+  /** The parent level (the breadcrumb's previous step); null at the root. */
+  backHref: string | null;
 }) {
   const [selected, setSelected] = useState(initial);
   const drawn = tiles.filter((t) => t.realizat > 0n);
@@ -221,19 +223,30 @@ export function ExplorerView({
           </p>
         ))}
 
-        {current.href ? (
-          <Link
-            href={current.href}
-            scroll={false}
-            className="flex items-center justify-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold text-white no-underline hover:bg-brand-primary-hover"
-          >
-            Vezi detaliile <span aria-hidden="true">▾</span>
-          </Link>
-        ) : (
-          <p className="text-center text-xs text-fg-muted">
-            {current.linieUnica ? 'Nu există un nivel mai detaliat: acesta este singurul rând din fișier.' : 'Acesta este ultimul nivel din fișier.'}
-          </p>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {backHref && (
+            <Link
+              href={backHref}
+              scroll={false}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-4 py-2.5 text-sm font-bold whitespace-nowrap text-fg-default no-underline hover:border-brand-primary hover:text-brand-primary"
+            >
+              <span aria-hidden="true">←</span> Înapoi un nivel
+            </Link>
+          )}
+          {current.href ? (
+            <Link
+              href={current.href}
+              scroll={false}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white no-underline hover:bg-brand-primary-hover"
+            >
+              Vezi detaliile <span aria-hidden="true">▾</span>
+            </Link>
+          ) : (
+            <p className="basis-full text-center text-xs text-fg-muted">
+              {current.linieUnica ? 'Nu există un nivel mai detaliat: acesta este singurul rând din fișier.' : 'Acesta este ultimul nivel din fișier.'}
+            </p>
+          )}
+        </div>
       </aside>
     </>
   );

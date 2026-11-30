@@ -1,5 +1,6 @@
-// DS-002 filter bar: year, view, section, CSV export. Sticky under the header; at 360 px it is one
-// compact row of picks showing the current values. Links keep the scroll position (scroll={false}).
+// DS-002 filter bar: year, view, section (economic view only, Q-006), CSV export. Sticky under the
+// header; at 360 px it is one compact row of picks showing the current values. Links keep the scroll
+// position (scroll={false}). Segmented and Pick are reused by the DS-001 / DS-004 bars (budget-ui.tsx).
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -14,28 +15,22 @@ const segment = (current: boolean) =>
     current ? 'bg-bg-surface font-bold text-brand-primary shadow-sm' : 'font-medium text-fg-muted hover:text-brand-primary'
   }`;
 
-function Segmented({ label, choices, disabled }: { label: string; choices: Choice[]; disabled?: boolean }) {
+export function Segmented({ label, choices }: { label: string; choices: Choice[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm font-semibold text-fg-muted">{label}:</span>
-      <div className="inline-flex rounded-md border border-border-default bg-bg-surface-subtle p-0.5">
-        {choices.map((c) =>
-          disabled ? (
-            <span key={c.text} aria-disabled="true" className="cursor-not-allowed rounded px-3 py-1.5 text-sm text-fg-subtle line-through">
-              {c.text}
-            </span>
-          ) : (
-            <Link key={c.text} href={c.href} scroll={false} aria-current={c.current ? 'page' : undefined} className={segment(c.current)}>
-              {c.text}
-            </Link>
-          ),
-        )}
+      <div className="inline-flex flex-wrap rounded-md border border-border-default bg-bg-surface-subtle p-0.5">
+        {choices.map((c) => (
+          <Link key={c.text} href={c.href} scroll={false} aria-current={c.current ? 'page' : undefined} className={segment(c.current)}>
+            {c.text}
+          </Link>
+        ))}
       </div>
     </div>
   );
 }
 
-function Pick({ label, value, choices, hint, end, id }: { label: string; value: string; choices: Choice[]; hint?: string; end?: boolean; id: string }) {
+export function Pick({ label, value, choices, hint, end, id }: { label: string; value: string; choices: Choice[]; hint?: string; end?: boolean; id: string }) {
   return (
     // Keyed by the URL so a pick closes after navigation.
     <details key={id} className={`relative min-w-0 ${label === 'An' ? 'flex-none basis-15' : 'flex-1'}`}>
@@ -90,19 +85,19 @@ export function FilterBar({
   csvHref: string | null;
   urlKey: string;
 }) {
-  const hint = sectionsEnabled
-    ? 'Funcționare = titlurile 10, 20, 30, 40, 55, 57, 59, 81, 85 · Investiții = titlurile 56, 58, 60, 61, 71, 72.'
-    : 'Secțiunea se alege doar în vederea economică: blocul funcțional al fișierului nu are titluri economice.';
+  const hint = 'Funcționare = titlurile 10, 20, 30, 40, 55, 57, 59, 81, 85 · Investiții = titlurile 56, 58, 60, 61, 71, 72.';
   const currentText = (choices: Choice[]) => choices.find((c) => c.current)?.text ?? '—';
   return (
     <div className="sticky top-0 z-40 rounded-xl border border-border-default bg-bg-surface p-2 shadow-md min-[700px]:px-5 min-[700px]:py-4">
       <nav aria-label="Filtre" className="hidden flex-wrap items-center justify-between gap-4 min-[700px]:flex">
         <Segmented label="An" choices={years} />
         <Segmented label="Vedere" choices={views} />
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented label="Secțiune" choices={sections} disabled={!sectionsEnabled} />
-          <span className="basis-full text-xs text-fg-subtle">{hint}</span>
-        </div>
+        {sectionsEnabled && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented label="Secțiune" choices={sections} />
+            <span className="basis-full text-xs text-fg-subtle">{hint}</span>
+          </div>
+        )}
         {csvHref && <a
           href={csvHref}
           className="flex items-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-3.5 py-2 text-sm font-semibold text-fg-default no-underline hover:border-brand-primary hover:text-brand-primary"
@@ -113,14 +108,7 @@ export function FilterBar({
       <nav aria-label="Filtre" className="flex items-stretch gap-1.5 min-[700px]:hidden">
         <Pick id={`an-${urlKey}`} label="An" value={currentText(years)} choices={years} />
         <Pick id={`view-${urlKey}`} label="Vedere" value={currentText(views)} choices={views} />
-        <Pick
-          id={`sec-${urlKey}`}
-          label="Secțiune"
-          value={sectionsEnabled ? currentText(sections) : '—'}
-          choices={sectionsEnabled ? sections : []}
-          hint={sectionsEnabled ? undefined : 'Secțiunea se alege doar în vederea economică.'}
-          end
-        />
+        {sectionsEnabled && <Pick id={`sec-${urlKey}`} label="Secțiune" value={currentText(sections)} choices={sections} end />}
         {csvHref && <a
           href={csvHref}
           aria-label="Export CSV"

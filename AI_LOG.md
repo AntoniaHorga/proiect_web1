@@ -350,3 +350,52 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
 * Agentul a încercat push-ul fără să-i fi cerut explicit; auto mode l-a
   blocat, iar apoi i l-am cerut eu.
 * Seed-ul populației pe Neon l-am rulat eu din terminalul meu.
+
+
+## Sesiunea 10: Ciclul 5 — Explorator, căutare și export CSV
+**Data:** 30 noiembrie 2026  
+**Context:** Exploratorul de buget DS-002 (`/explorator`) cu treemap ECharts, căutarea DS-003 (`/cautare`) și exportul CSV, cu contractele C-004…C-006 și corecturile din review (PR #11)
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: `/code-review` pe diff-ul PR #11.
+* Claude (chat), pentru a înțelege pașii și a formula prompturile.
+
+### 2. Ce am cerut
+* `/plan` pentru exploratorul DS-002 în cele două vederi din Q-006 (funcțională și economică), exportul CSV al selecției curente (Q-004) și căutarea DS-003 în denumirile liniilor, fiecare vedere reproductibilă din URL (PATTERN-004), cu contractele API documentate.
+* Mock-ul DS-002 redesenat pornind de la versiunea aprobată, doar cu schimbările necesare, confirmat de mine înainte de cod.
+* `/build`, fiecare ecran verificat și pe mobil (360 px); apoi push pe branch, PR, CI și `/code-review`; fără push pe `main`.
+* Corectarea tuturor constatărilor din review pe același branch, fiecare cu un test care o reproduce întâi.
+
+### 3. Ce am primit
+* **Plan și ledger:** D-021 (suprafața treemap-ului = plățile efectuate, formatul CSV, aria căutării), contractele C-004…C-006 (`/api/explorator`, `/api/explorator/csv`, `/api/cautare`), o notă pe D-002 (ECharts 6.0.0, versiune fixă), pattern candidat PATTERN-010 (schimbările de vedere sunt link-uri care păstrează poziția paginii), confirmări pe Q-004, Q-006, PATTERN-009 și D-015.
+* **Design:** mock-ul DS-002 pentru cele două vederi, cu cifrele reale din 2025, antet colorat de înălțime fixă în locul pozelor, „Vezi detaliile” care sare peste nivelurile cu un singur element și tabelul sub treemap; bara de filtre fixă sus, compactă la 360 px.
+* **Cod (PR #11):** treemap-ul ECharts (un click selectează dreptunghiul și arată detaliile în panou, selecția rămâne în URL), panoul de detalii, tabelul cu liniile cu plăți 0 sau negative, exportul CSV al nodului curent, căutarea în SQL cu parametru legat și escapat (fără majuscule și diacritice, cel mult 50 de rezultate pe an, potrivirea evidențiată, link spre explorator), seed-ul taxonomiei care completează o notă lipsă fără să suprascrie.
+* **Review (PR #11):** 7 constatări, toate corectate, fiecare cu un test scris întâi: link-uri cu `an=0` și export CSV fără date pe pagina goală, contrastul textului pe dreptunghiuri ales pe server, link-ul spre explorator pentru coduri mai adânci decât paragraful, evidențierea pe textul normalizat, totalul anului numărat pe aceleași linii ca domeniile, anunțul scurt al selecției pentru cititoarele de ecran.
+* **Teste:** 194 unitare, 82 de integrare și 35 E2E, toate trecute local și în CI; 0 aserțiuni schimbate în testele existente.
+* **Capturi:** DS-002 și DS-003 în light/dark, desktop și mobil 360 px; celelalte ecrane refăcute pentru link-urile noi din antet.
+* **Git:** branch-ul `feat/explorer-search` (PR #11), cu CI verde, merge făcut de mine pe GitHub.
+
+### 4. Ce am făcut cu ea
+* Nu am confirmat primul mock redesenat pentru explorator: schimbase
+  prea mult față de designul meu aprobat. Am cerut să pornească de
+  la versiunea aprobată și să schimbe doar strictul necesar.
+* Am scos pozele din panoul exploratorului, pentru că nu sunt făcute
+  de mine și nu am drepturi pe ele; în locul lor e un antet colorat.
+* Am cerut ca antetele colorate să aibă aceeași înălțime, ca un click
+  pe dreptunghi să arate detaliile în dreapta în loc să intre direct
+  în nivelul următor și ca nivelurile cu un singur element să fie
+  sărite.
+* Folosind site-ul, am cerut ca bara de filtre să rămână sus la
+  scroll și ca pagina să nu mai sară în vârf la schimbarea anului.
+* Am ales separatorul ; și virgula zecimală pentru Excel în română,
+  dar când am deschis CSV-ul în Excel-ul meu (în engleză) coloanele
+  s-au amestecat; am cerut un format care merge în orice Excel.
+* Am cerut repararea tuturor celor 7 probleme din review. Testul nou
+  de contrast a găsit că albastrul pentru Investiții din designul meu
+  aprobat era sub minimul de 4,5:1; am ales o nuanță mai închisă în
+  loc de o excepție.
+* Seed-ul taxonomiei pe Neon l-am rulat eu din terminalul meu.
+* Pe site-ul live am cerut: secțiunea ascunsă complet în vederea
+  funcțională, un buton „Înapoi" în explorator și o căutare care
+  găsește și cuvintele despărțite în fișier.

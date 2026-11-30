@@ -2,6 +2,7 @@
 // the width comes from a basis-point value computed in SQL; colours are DESIGN.md tokens.
 import type { ReactNode } from 'react';
 import { formatBasisPoints } from '../../lib/money';
+import { Pick, Segmented, type Choice } from './explorator/filter-bar';
 
 /** Static class names so Tailwind generates them (DESIGN.md §2, the 7 domains). */
 export const DOMAIN_COLOR: Record<string, string> = {
@@ -17,6 +18,19 @@ export const DOMAIN_COLOR: Record<string, string> = {
 export const SECTION_COLOR: Record<string, string> = {
   functionare: 'bg-dual-operating',
   investitii: 'bg-dual-investment',
+};
+
+/** The same colours as CSS custom properties, for canvas charts (treemap, DS-004 charts) that read them on the client. */
+export const TOKEN_VAR: Record<string, string> = {
+  drumuri_transport: '--domain-drumuri',
+  apa_canalizare_mediu: '--domain-apa',
+  iluminat_dezvoltare: '--domain-iluminat',
+  educatie_cultura: '--domain-educatie',
+  asistenta_sociala_sanatate: '--domain-social',
+  administratie: '--domain-administratie',
+  agricultura: '--domain-agricultura',
+  functionare: '--dual-operating',
+  investitii: '--dual-investment',
 };
 
 export const cardClass = 'rounded-lg border border-border-default bg-bg-surface p-4 shadow-sm sm:p-6';
@@ -64,6 +78,34 @@ export function PillLinks({ label, items }: { label: string; items: { href: stri
         </a>
       ))}
     </nav>
+  );
+}
+
+/**
+ * The year / axis switches of DS-001 and DS-004, sticky under the header like the DS-002 filter bar
+ * (same Segmented and Pick). At 360 px each group is one compact pick. Links keep the scroll position.
+ */
+export function SwitchBar({ groups, aside, urlKey }: { groups: { label: string; short: string; choices: Choice[] }[]; aside?: ReactNode; urlKey: string }) {
+  const currentText = (choices: Choice[]) => choices.find((c) => c.current)?.text ?? '—';
+  return (
+    <div data-testid="bara-comutatoare" className="sticky top-0 z-40 rounded-xl border border-border-default bg-bg-surface p-2 shadow-md min-[700px]:px-5 min-[700px]:py-3">
+      <div className="hidden flex-wrap items-center justify-between gap-4 min-[700px]:flex">
+        <div className="flex flex-wrap items-center gap-4">
+          {groups.map((g) => (
+            <nav key={g.label} aria-label={g.label}>
+              <Segmented label={g.short} choices={g.choices} />
+            </nav>
+          ))}
+        </div>
+        {aside}
+      </div>
+      <div className="flex items-center gap-1.5 min-[700px]:hidden">
+        {groups.map((g) => (
+          <Pick key={g.label} id={`${g.short}-${urlKey}`} label={g.short} value={currentText(g.choices)} choices={g.choices} />
+        ))}
+        {aside && <div className="flex-none px-1.5">{aside}</div>}
+      </div>
+    </div>
   );
 }
 

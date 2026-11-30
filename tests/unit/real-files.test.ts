@@ -33,6 +33,10 @@ describe.each(FILES)('%s.xlsx', (name) => {
     expect(result.checks.filter((c) => c.possibleExplanation !== null)).toEqual([]);
   });
 
+  it('has ASCII-only line names, so the CSV needs no diacritics (D-021: Excel ignores the BOM after sep=;)', () => {
+    expect(file.lines.filter((l) => /[^\x00-\x7F]/.test(l.name)).map((l) => l.name)).toEqual([]);
+  });
+
   it('runs total and parent checks', () => {
     const kinds = new Set(result.checks.map((c) => c.checkKind));
     expect(kinds.has('total_vs_chapters')).toBe(true);

@@ -133,3 +133,45 @@ test.describe('population, balance note, summary and variation colours (D-020)',
     }
   });
 });
+
+test.describe('sticky switches and DS-004 charts (plan "Polish after the live check")', () => {
+  for (const { path, bar, link, url } of [
+    { path: '/?an=2025', bar: 'Anul afișat', link: '2024', url: /\/\?an=2024$/ },
+    { path: '/comparatii', bar: 'Axa de comparație', link: 'Capitole', url: /\/comparatii\?axa=capitol$/ },
+  ]) {
+    test(`${path}: the switches stay at the top while scrolling and a change keeps the scroll`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 700 });
+      await page.goto(path);
+      const nav = page.getByRole('navigation', { name: bar });
+      await expect(nav).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+      await expect(nav).toBeInViewport();
+      await nav.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(url);
+      await expect(nav.getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page');
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+    });
+
+    test(`${path}: at 360 px the bar is one compact row`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      await page.goto(path);
+      const bar = page.getByTestId('bara-comutatoare');
+      await expect(bar).toBeVisible();
+      const box = (await bar.boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(64);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    });
+  }
+
+  test('/comparatii draws the two charts above the tables, with 2023 marked as missing', async ({ page }) => {
+    await page.goto('/comparatii');
+    const line = page.getByRole('img', { name: /Plăți pe cele 7 domenii/ });
+    const bars = page.getByRole('img', { name: /Funcționare și Investiții/ });
+    await expect(line).toBeVisible();
+    await expect(bars).toBeVisible();
+    await expect(line.locator('canvas')).toHaveCount(1);
+    await expect(page.getByText('2023 lipsește din arhiva publică', { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+  });
+});

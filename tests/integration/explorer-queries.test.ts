@@ -312,6 +312,20 @@ describe('searchLines (C-006, D-021)', () => {
   });
 });
 
+describe('searchLines: words split across lines in the file (Q-007, plan "Polish after the live check")', () => {
+  it('finds "dezvol- tare" by "dezvoltare" and keeps the name as in the file', async () => {
+    await inRollback(async (tx) => {
+      const y = await year2990(tx);
+      const name = 'Varsaminte din sectiunea de functionare pentru finantarea sectiunii de dezvol- tare a bugetului local';
+      await revenue(tx, y.revenue, '37.02.03', name, 0n, -5n);
+      for (const q of ['dezvoltare a bugetului', 'dezvol- tare', 'dezvol']) {
+        const hits = (await searchLines(tx, q)).ani.find((a) => a.an === 2990)!.rezultate.filter((r) => r.cod === '37.02.03');
+        expect(hits.map((r) => r.denumire), q).toEqual([name]);
+      }
+    });
+  });
+});
+
 describe('review of PR #11', () => {
   it('finding 4: a code deeper than a paragraph links to its subchapter with the paragraph selected', async () => {
     await inRollback(async (tx) => {

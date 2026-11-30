@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { getCurrentUser } from '../server/guard';
+import { readTheme, THEME_COOKIE } from '../lib/theme';
 import { logoutAction } from './auth-actions';
+import { ThemeToggle } from './theme-toggle';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -10,8 +13,10 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
+  // D-022: the theme class comes with the first HTML, so the page never flashes the wrong theme.
+  const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="ro">
+    <html lang="ro" className={theme === 'dark' ? 'dark' : undefined}>
       <body className="min-h-screen">
         <header className="bg-brand-primary-fixed text-white border-b-3 border-brand-gold-fixed shadow-brand px-6">
           <div className="mx-auto flex min-h-19 max-w-7xl flex-wrap items-center justify-between gap-4 py-2">
@@ -37,6 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </a>
             </nav>
             <div className="flex flex-wrap items-center gap-2">
+              <ThemeToggle initial={theme} />
               {user ? (
                 <>
                   {user.role === 'admin' && (

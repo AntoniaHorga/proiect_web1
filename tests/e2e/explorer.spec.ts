@@ -32,8 +32,8 @@ test.describe('data API', () => {
     expect(res.headers()['content-type']).toBe('text/csv; charset=utf-8');
     expect(res.headers()['content-disposition']).toBe('attachment; filename="buget-sura-mare-2025-functional-65.02.csv"');
     const text = (await res.body()).toString('utf8');
-    expect(text.startsWith('﻿An;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție\r\n')).toBe(true);
-    expect(text).toContain('\r\n2025;65.02.04.01;Invatamant secundar inferior;;4110270,00;3373085,00;82,06\r\n');
+    expect(text.startsWith('﻿sep=;\r\nAn;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie\r\n')).toBe(true);
+    expect(text).toContain('\r\n2025;65.02.04.01;Invatamant secundar inferior;;4110270;3373085;82\r\n');
     expect((await request.get('/api/explorator/csv?view=economic&domeniu=apa_canalizare_mediu')).status()).toBe(400);
   });
 
@@ -126,5 +126,42 @@ test.describe('DS-003 /cautare', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Unde s-au dus banii');
     await page.goto('/cautare?q=ab');
     await expect(page.getByText('cel puțin 3 caractere')).toBeVisible();
+  });
+});
+
+test.describe('plan "Polish after the live check"', () => {
+  test('the functional view has no Secțiune control at all (Q-006); the economic view keeps it', async ({ page }) => {
+    for (const width of [1440, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      const bar = page.getByRole('navigation', { name: 'Filtre' });
+      await page.goto('/explorator?an=2025');
+      await expect(bar.getByText(/^Vedere/)).toBeVisible();
+      await expect(page.getByText('Secțiune', { exact: false })).toHaveCount(0);
+      await page.goto('/explorator?an=2025&view=economic');
+      await expect(bar.getByText(/^Secțiune/)).toBeVisible();
+    }
+  });
+
+  test('„← Înapoi un nivel” goes to the parent level and keeps the scroll; there is none at the root', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await page.goto('/explorator?an=2025');
+    await expect(page.getByRole('link', { name: /Vezi detaliile/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Înapoi un nivel/ })).toHaveCount(0);
+    await page.goto('/explorator?an=2025&domeniu=educatie_cultura');
+    const back = page.getByRole('link', { name: /Înapoi un nivel/ });
+    await expect(back).toBeVisible();
+    await expect(page.getByRole('link', { name: /Vezi detaliile/ })).toBeVisible();
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await back.click();
+    await expect(page).toHaveURL(/\/explorator\?an=2025$/);
+    await expect(back).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  });
+
+  test('search finds a word split across lines in the file; the name is shown as in the file, without the old note', async ({ page }) => {
+    await page.goto('/cautare?q=dezvoltare a bugetului');
+    await expect(page.getByText('dezvol- tare a bugetului', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('poate să nu fie găsit întreg')).toHaveCount(0);
   });
 });

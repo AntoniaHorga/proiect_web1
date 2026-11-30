@@ -50,13 +50,15 @@
 - **Consumers:** `src/app/(buget)/explorator/page.tsx` (DS-002) calls `getExplorer` in `src/db/explorer-queries.ts`; outside clients use the HTTP route.
 - **Interface:** `GET /api/explorator?an=&view=functional|economic&domeniu=&cod=&titlu=&sectiune=` (all optional; `domeniu` and `cod` functional only, `cod` needs `domeniu`; `titlu` and `sectiune` economic only, `titlu` needs `cod`). 200: `{ an, aniPublicati, view, domeniu, cod, titlu, sectiune, nivel, cale[], total, totalAn, copii[], note[] }`; each child `{ cheie, cod, denumire, eticheta, culoare, aprobat, realizat, rataExecutie, pondere, ponderePlati, note[], detalii, linieUnica, subnivel }`. Amounts strings of bani, rates and shares basis points (D-019). 400 `parametru_invalid` (with `parametru`), 404 `an_nepublicat`, 404 `nivel_inexistent`. Full shape: `docs/API.md`.
 - **Evidence:** `src/app/api/explorator/route.ts`, `src/db/explorer-queries.ts`, `src/lib/budget/explorer.ts`, `tests/integration/explorer-queries.test.ts`, `tests/unit/explorer.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30
+- **Confirmed:** 2026-11-30
 
 ### C-005 · GET /api/explorator/csv — CSV of the explorer's current node (Q-004, D-021)
 - **Status:** approved
 - **Date:** 2026-11-30
 - **Consumers:** the "Export CSV" link of DS-002 (`src/app/(buget)/explorator/filter-bar.tsx`); users' spreadsheets.
-- **Interface:** same parameters and errors as C-004. 200 `text/csv; charset=utf-8`, attachment `buget-sura-mare-<an>-<view>-<cod>.csv`: UTF-8 with BOM, `;`, CRLF, decimal comma; header `An;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție`; one row per detail line under the node, in file order. Full description: `docs/API.md`.
-- **Evidence:** `src/app/api/explorator/csv/route.ts`, `src/lib/budget/csv.ts`, `tests/unit/csv.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30
+- **Interface:** same parameters and errors as C-004. 200 `text/csv; charset=utf-8`, attachment `buget-sura-mare-<an>-<view>-<cod>.csv`: UTF-8 with BOM, first line `sep=;`, then `;`-separated with CRLF; amounts in whole lei, execution rate as a whole percent (no decimal separator, D-021); a code with no dot or one dot, or shaped like a date (`20.01.30`), as `="<code>"`; ASCII header `An;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie`; one row per detail line under the node, in file order. Full description: `docs/API.md`.
+- **Evidence:** `src/app/api/explorator/csv/route.ts`, `src/lib/budget/csv.ts`, `tests/unit/csv.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30; format changed 2026-11-30, plan "Polish after the live check"
+- **Confirmed:** 2026-11-30
 
 ### C-006 · GET /api/cautare — line-name search per published year (DS-003, D-021)
 - **Status:** approved
@@ -64,6 +66,7 @@
 - **Consumers:** `src/app/(buget)/cautare/page.tsx` (DS-003) calls `searchLines` in `src/db/explorer-queries.ts`; outside clients use the HTTP route.
 - **Interface:** `GET /api/cautare?q=` (3–100 characters after trimming). 200: `{ q, ani: [{ an, total, rezultate: [{ tip: "cheltuieli"|"venituri", cod, denumire, aprobat, realizat, rataExecutie, explorator }] }] }`, every published year newest first, at most 50 results per year. 400 `parametru_invalid` (`q`). Full shape: `docs/API.md`.
 - **Evidence:** `src/app/api/cautare/route.ts`, `src/db/explorer-queries.ts`, `tests/integration/explorer-queries.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30
+- **Confirmed:** 2026-11-30
 
 ## Consumed
 

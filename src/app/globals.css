@@ -1,7 +1,10 @@
 /* Design tokens from docs/design/DESIGN.md. Raw values live only in the two token blocks
    below; components use the Tailwind classes generated from them (bg-bg-surface,
-   text-fg-muted, border-border-default, ...). Dark mode follows the system setting. */
+   text-fg-muted, border-border-default, ...). Light by default; dark only under html.dark, set by
+   the server from the "tema" cookie (D-022). */
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --bg-app: #F8FAFC;
@@ -51,39 +54,37 @@
   --shadow-brand: 0 4px 14px rgba(15, 59, 157, 0.25);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-app: #0B0F17;
-    --bg-surface: #111827;
-    --bg-surface-subtle: #1F2937;
-    --fg-default: #F8FAFC;
-    --fg-muted: #CBD5E1;
-    --fg-subtle: #94A3B8;
-    --border-default: #374151;
-    --border-subtle: #1F2937;
+html.dark {
+  --bg-app: #0B0F17;
+  --bg-surface: #111827;
+  --bg-surface-subtle: #1F2937;
+  --fg-default: #F8FAFC;
+  --fg-muted: #CBD5E1;
+  --fg-subtle: #94A3B8;
+  --border-default: #374151;
+  --border-subtle: #1F2937;
 
-    --brand-primary: #60A5FA;
-    --brand-primary-hover: #93C5FD;
-    --brand-gold: #FACC15;
-    --brand-gold-subtle: #422006;
+  --brand-primary: #60A5FA;
+  --brand-primary-hover: #93C5FD;
+  --brand-gold: #FACC15;
+  --brand-gold-subtle: #422006;
 
-    --finance-positive: #4ADE80;
-    --finance-positive-bg: #052E16;
-    --finance-warning: #FBBF24;
-    --finance-warning-bg: #451A03;
-    --finance-critical: #F87171;
-    --finance-critical-bg: #450A0A;
+  --finance-positive: #4ADE80;
+  --finance-positive-bg: #052E16;
+  --finance-warning: #FBBF24;
+  --finance-warning-bg: #451A03;
+  --finance-critical: #F87171;
+  --finance-critical-bg: #450A0A;
 
-    --dual-operating: #94A3B8;
-    --dual-operating-bg: #1E293B;
-    --dual-investment: #38BDF8;
-    --dual-investment-bg: #082F49;
+  --dual-operating: #94A3B8;
+  --dual-operating-bg: #1E293B;
+  --dual-investment: #38BDF8;
+  --dual-investment-bg: #082F49;
 
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-    --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.5);
-  }
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.5);
 }
 
 @theme inline {
