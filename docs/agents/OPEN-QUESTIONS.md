@@ -53,7 +53,7 @@
 - **Who answers:** Utilizatorul / Cerințele de raportare civică.
 - **Proposed answer:** Exportul CSV reflectă selecția curentă a utilizatorului (anul selectat, filtrele de Funcționare/Dezvoltare, capitolele filtrate), conținând coloanele: An, Cod Capitol, Denumire, Titlu Economic, Sumă Aprobată, Sumă Executată, Procent Execuție.
 - **Answer:** The proposed answer is confirmed (user, 2026-11-26): the export reflects the current selection, with the columns An, Cod Capitol, Denumire, Titlu Economic, Sumă Aprobată, Sumă Executată, Procent Execuție. CSV only (D-014).
-- **Format (user, 2026-11-30, plan "Polish after the live check", replaces the format of the plan "Explorer and search"):** one row per detail line under the explorer's current node; UTF-8 with BOM, first line `sep=;`, separator `;`, CRLF; amounts as whole lei without decimals; execution rate as a whole percent, rounded; file name `buget-sura-mare-<an>-<view>-<cod>.csv` (D-021).
+- **Format (user, 2026-11-30, plan "Polish after the live check", replaces the format of the plan "Explorer and search"):** one row per detail line under the explorer's current node; UTF-8 with BOM, first line `sep=;`, separator `;`, CRLF; amounts as whole lei without decimals; execution rate as a whole percent, rounded; ASCII header (`Suma Aprobata`, `Suma Executata`, `Procent Executie`); a code with no dot or one dot as `="<code>"`; file name `buget-sura-mare-<an>-<view>-<cod>.csv` (D-021).
 - **Confirmed:** 2026-11-30
 
 ## Q-005 · Cum gestionăm eventualele encoding-uri non-UTF-8 sau denumiri fragmentate la importul de fișiere noi?
