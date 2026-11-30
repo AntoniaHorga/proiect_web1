@@ -1,7 +1,7 @@
 // The explorer's levels (DS-002, Q-006): children of the current node from the SQL rollup rows,
 // the drill-down that skips single-child levels, the shares and the taxonomy notes per chapter.
 import { describe, expect, it } from 'vitest';
-import { buildExplorer, explorerHref, type ExplorerRow } from '../../src/lib/budget/explorer';
+import { buildExplorer, describeNode, explorerHref, type ExplorerRow } from '../../src/lib/budget/explorer';
 import { readableTextColor } from '../../src/lib/budget/contrast';
 
 const LEI = 100n;
@@ -150,5 +150,35 @@ describe('readableTextColor (DESIGN.md contrast ≥ 4.5:1)', () => {
     expect(pick('#D97706')).toBe('#0F172A'); // Iluminat
     expect(pick('#0D9488')).toBe('#0F172A'); // Apă
     expect(pick('#16A34A')).toBe('#0F172A'); // Agricultură
+  });
+});
+
+describe('labels for the tiles and the panel header (DS-002)', () => {
+  it('tags a domain with its chapters, a code with its level, a titlu with its section', () => {
+    const root = at({})!;
+    expect(root.copii.find((c) => c.cheie === 'apa')!.eticheta).toBe('Domeniu · 70.02, 74.02');
+    expect(at({ domeniu: 'apa' })!.copii[0]!.eticheta).toBe('Capitol 74.02');
+    expect(at({ domeniu: 'apa', cod: '74.02' })!.copii[0]!.eticheta).toBe('Subcapitol 74.02.05');
+    const economic = buildExplorer(
+      'economic',
+      [row([], 100), row(['65.02'], 100, 'INVATAMANT', 'educatie_cultura'), row(['65.02', '71'], 100, 'TITLUL XV', 'investitii'), row(['65.02', '71', '71.01'], 100, 'Active fixe', 'investitii')],
+      { domeniu: null, cod: '65.02', titlu: null },
+      options,
+    )!;
+    expect(economic.copii[0]!.eticheta).toBe('Titlul 71 · Investiții');
+  });
+
+  it('describes what "Vezi detaliile" opens, from the data only', () => {
+    const root = at({})!;
+    expect(describeNode(root.copii.find((c) => c.cheie === 'iluminat')!, 2025)).toBe(
+      'Cuprinde 3 subcapitole: 70.02.50 Alte servicii; 70.02.07 Gaze și încă 1.',
+    );
+    expect(describeNode(root.copii.find((c) => c.cheie === 'apa')!, 2025)).toBe('Cuprinde 2 capitole: 74.02 74.02; 70.02 70.02.');
+    expect(describeNode(at({ domeniu: 'apa' })!.copii.find((c) => c.cheie === '70.02')!, 2025)).toBe(
+      'Un singur rând de detaliu: 70.02.05.01 Alimentare cu apa.',
+    );
+    expect(describeNode(at({ domeniu: 'apa', cod: '74.02' })!.copii.find((c) => c.cheie === '74.02.06')!, 2025)).toBe(
+      'Linie de detaliu din fișierul oficial de cheltuieli 2025.',
+    );
   });
 });
