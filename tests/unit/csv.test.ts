@@ -1,6 +1,6 @@
 // CSV export of the explorer's current selection (Q-004, D-014, D-021).
 import { describe, expect, it } from 'vitest';
-import { csvFileName, explorerCsv } from '../../src/lib/budget/csv';
+import { asciiName, csvFileName, explorerCsv } from '../../src/lib/budget/csv';
 
 const BOM = '﻿';
 
@@ -81,5 +81,22 @@ describe('csvFileName (D-021)', () => {
       'buget-sura-mare-2025-functional-65.02.csv',
     );
     expect(csvFileName({ an: 2024, view: 'economic', domeniu: null, cod: '65.02', titlu: '20' })).toBe('buget-sura-mare-2024-economic-65.02-20.csv');
+  });
+});
+
+describe('asciiName (D-021: names in ASCII, Excel ignores the BOM after sep=;)', () => {
+  it('transliterates every Romanian diacritic, comma and cedilla forms, upper and lower case', () => {
+    expect(asciiName('ăâîșțşţ ĂÂÎȘȚŞŢ')).toBe('aaistst AAISTST');
+    expect(asciiName('Învățământ secundar')).toBe('Invatamant secundar');
+  });
+
+  it('leaves an ASCII name unchanged and normalises decomposed letters first', () => {
+    expect(asciiName('TOTAL CHELTUIELI (A.1)')).toBe('TOTAL CHELTUIELI (A.1)');
+    expect(asciiName('s\u0326coala')).toBe('scoala');
+  });
+
+  it('is applied to the Denumire column only', () => {
+    const text = explorerCsv([{ an: 2026, cod: '65.02.04.01', denumire: 'Învățământ', titluEconomic: null, aprobat: 0n, realizat: 0n, rataExecutie: null }]);
+    expect(text.split('\r\n')[2]).toBe('2026;65.02.04.01;Invatamant;;0;0;');
   });
 });
