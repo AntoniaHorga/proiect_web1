@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AmountCellError, baniToLei, formatBasisPoints, formatLei, parseAmountCell } from '../../src/lib/money';
+import { AmountCellError, baniToLei, formatBasisPoints, formatLei, formatRatio, parseAmountCell } from '../../src/lib/money';
 
 describe('parseAmountCell (DATA.md §4.2 rule 5, D-007)', () => {
   it('converts whole lei from numeric cells to bani', () => {
@@ -70,11 +70,34 @@ describe('formatBasisPoints', () => {
     expect(formatBasisPoints(4550)).toBe('45,5%');
     expect(formatBasisPoints(0)).toBe('0,0%');
     expect(formatBasisPoints(999)).toBe('9,9%');
-    expect(formatBasisPoints(5)).toBe('0,0%');
+    expect(formatBasisPoints(5)).toBe('sub 0,1%'); // changed 2026-11-30: approved plan, „sub 0,1%”
   });
 
   it('adds a plus sign on request, for variations', () => {
     expect(formatBasisPoints(36750, { signed: true })).toBe('+367,5%');
     expect(formatBasisPoints(-1230, { signed: true })).toBe('-12,3%');
+  });
+});
+
+describe('formatBasisPoints under 0,1%', () => {
+  it('shows „sub 0,1%” for a non-zero value under 10 basis points; exactly 0 stays 0,0%', () => {
+    expect(formatBasisPoints(4)).toBe('sub 0,1%');
+    expect(formatBasisPoints(9)).toBe('sub 0,1%');
+    expect(formatBasisPoints(-4, { signed: true })).toBe('sub 0,1%');
+    expect(formatBasisPoints(10)).toBe('0,1%');
+    expect(formatBasisPoints(0)).toBe('0,0%');
+  });
+});
+
+describe('formatRatio (display only, exact bigint)', () => {
+  it('divides two amounts with one decimal, rounded half up', () => {
+    expect(formatRatio(3281091000n, 464540000n)).toBe('7,1'); // 7,063
+    expect(formatRatio(300n, 100n)).toBe('3,0');
+    expect(formatRatio(1n, 3n)).toBe('0,3');
+  });
+
+  it('gives null when the base is not positive', () => {
+    expect(formatRatio(100n, 0n)).toBeNull();
+    expect(formatRatio(100n, -5n)).toBeNull();
   });
 });

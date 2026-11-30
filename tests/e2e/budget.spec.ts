@@ -1,6 +1,10 @@
 // Data API (C-001..C-003) and the screens DS-001 / and DS-004 /comparatii on the 3 real
 // years, imported and published by the global setup. Every view is reproduced from its URL.
 import { expect, test } from '@playwright/test';
+import { inArray } from 'drizzle-orm';
+import { localityStats } from '../../src/db/schema';
+import { CENSUS_2021 } from '../../src/lib/budget/population';
+import { connectE2eDb } from './fixtures';
 
 test.describe('data API', () => {
   test('GET /api/sinteza answers JSON with amounts as strings of bani', async ({ request }) => {
@@ -85,4 +89,47 @@ test.describe('DS-001 and DS-004', () => {
       await context.close();
     });
   }
+});
+
+test.describe('population, balance note, summary and variation colours (D-020)', () => {
+  test('/ explains a negative balance and sums up the investments of every year', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Sold negativ: în acest an s-a plătit mai mult decât s-a încasat;')).toBeVisible();
+    await expect(page.getByText(/Rata de execuție a investițiilor: 75,0% \(2022\), 23,1% \(2024\), 23,9% \(2025\)\./)).toBeVisible();
+    await expect(page.getByText(/au crescut de 7,1 ori în 2025 față de 2022/)).toBeVisible();
+    await expect(page.getByText('sub 0,1%').first()).toBeVisible(); // Necategorisit: 8.000 lei of 20,78 mil.
+  });
+
+  test('variations use the neutral attention colour, with a legend', async ({ page }) => {
+    for (const path of ['/', '/comparatii?axa=capitol']) {
+      await page.goto(path);
+      await expect(page.getByText('variație peste 30%').first()).toBeVisible();
+      expect(await page.locator('main [class*="finance-critical"]').count()).toBe(0);
+    }
+  });
+
+  test('per capita appears with the Census 2021 label when locality_stats has the population', async ({ page }) => {
+    const { db, pool } = connectE2eDb();
+    let inserted: number[] = [];
+    try {
+      inserted = (
+        await db
+          .insert(localityStats)
+          .values(CENSUS_2021.years.map((year) => ({ year, population: CENSUS_2021.population, populationSource: CENSUS_2021.source })))
+          .onConflictDoNothing()
+          .returning({ year: localityStats.year })
+      ).map((r) => r.year);
+      expect(inserted).toEqual(CENSUS_2021.years);
+      await page.goto('/');
+      await expect(page.getByText(/plăți \/ locuitor \(4\.529 loc\., populația rezidentă la Recensământul 2021/)).toBeVisible();
+      await page.goto('/comparatii');
+      await page.getByRole('link', { name: 'Per locuitor' }).click();
+      await expect(page).toHaveURL(/unitate=per-locuitor/);
+      await expect(page.getByText(/Per locuitor: 4\.529 locuitori, populația rezidentă la Recensământul 2021/)).toBeVisible();
+    } finally {
+      // Only the rows this test created.
+      if (inserted.length > 0) await db.delete(localityStats).where(inArray(localityStats.year, inserted));
+      await pool.end();
+    }
+  });
 });

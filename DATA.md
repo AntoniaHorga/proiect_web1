@@ -17,6 +17,13 @@
   Legea 179/2022 privind datele deschise. Aplicația citează sursa și
   nu modifică sumele.
 
+### Populație (D-020)
+- Sursa: INS, Recensământul Populației și Locuințelor 2021, tabelul 1.5.2 „Populația rezidentă după domiciliu, pe județe și municipii, orașe, comune, la 1 decembrie 2021”
+- URL: https://www.recensamantromania.ro/wp-content/uploads/2023/06/Tabel-1.05_1.05.2_actualizat.xls
+- Data descărcării: 30 noiembrie 2026; fișierul: `data/raw/Tabel-1.05_1.05.2_actualizat.xls`
+- Valoarea folosită: Comuna Șura Mare, populația rezidentă = **4529** (foaia „tab 1.5.2”, rândul „ȘURA MARE”)
+- Folosire: aceeași valoare pentru toți anii publicați (2022, 2024, 2025), afișată cu eticheta „populația rezidentă la Recensământul 2021”, până la date anuale INS. IPC: încă lipsește (Q-002).
+
 ## 2. Inventarul Fișierelor din `data/raw/`
 Datele oficiale au fost publicate sub formă de rapoarte PDF și convertite în format `.xlsx` pentru procesare. Fișierele originale sunt păstrate în arhiva brută pentru trasabilitate.
 
@@ -36,6 +43,7 @@ Datele oficiale au fost publicate sub formă de rapoarte PDF și convertite în 
 | `pdf_input/Venituri2022.pdf` | venituri | 2022 | — | — | `188383e03ec56b89dfd67af31738cd23934296b7368ecbb8d4b71758d9fca454` |
 | `pdf_input/venituri2024.pdf` | venituri | 2024 | — | — | `8bba31397f1be5ef73a107e149417d564da8e6ed363b1c2d69efbf2d596ffb35` |
 | `pdf_input/02 venituri2025.pdf` | venituri | 2025 | — | — | `b7ce8473fa431c0fc8c7f3af418970a182a26a7f4746213f0ca9ed7206e5a334` |
+| `Tabel-1.05_1.05.2_actualizat.xls` | populație (INS, RPL 2021) | 2021 | — | — | `afd59cb187c4c7a8b0c90327265e46a56357d26b9e4a197e04448f16f9a39cd6` |
 
 ## 3. Date lipsa
 - Anul 2023: Rapoartele de executie bugetara pentru anul 2023 lipsesc din arhiva publicata online pe site-ul Primariei Sura Mare, fiind prezentate doar datele pana la luna 09 a anului respectiv.

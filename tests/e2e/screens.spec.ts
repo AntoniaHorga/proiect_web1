@@ -1,7 +1,10 @@
 // npm run screenshots: DS screens in light and dark, mobile and desktop (DESIGN.md step 5).
 // Skipped in a normal `npm run test:e2e`.
 import { expect, test } from '@playwright/test';
-import { E2E_ADMIN } from './fixtures';
+import { inArray } from 'drizzle-orm';
+import { localityStats } from '../../src/db/schema';
+import { CENSUS_2021 } from '../../src/lib/budget/population';
+import { connectE2eDb, E2E_ADMIN } from './fixtures';
 
 test.skip(!process.env.SCREENSHOTS, 'run with npm run screenshots');
 
@@ -61,5 +64,35 @@ test('DS-001 and DS-004', async ({ browser }) => {
       }
       await context.close();
     }
+  }
+});
+
+test('DS-001 and DS-004 per capita (D-020)', async ({ browser }) => {
+  const { db, pool } = connectE2eDb();
+  let inserted: number[] = [];
+  try {
+    inserted = (
+      await db
+        .insert(localityStats)
+        .values(CENSUS_2021.years.map((year) => ({ year, population: CENSUS_2021.population, populationSource: CENSUS_2021.source })))
+        .onConflictDoNothing()
+        .returning({ year: localityStats.year })
+    ).map((r) => r.year);
+    for (const [size, viewport] of Object.entries(SIZES)) {
+      for (const theme of THEMES) {
+        const context = await browser.newContext({ viewport, colorScheme: theme });
+        const page = await context.newPage();
+        for (const [name, path] of [['DS-001.per-locuitor', '/'], ['DS-004.per-locuitor', '/comparatii?unitate=per-locuitor']] as const) {
+          await page.goto(path);
+          await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+          await page.screenshot({ path: shot(name, theme, size), fullPage: true });
+        }
+        await context.close();
+      }
+    }
+  } finally {
+    // Only the rows this test created.
+    if (inserted.length > 0) await db.delete(localityStats).where(inArray(localityStats.year, inserted));
+    await pool.end();
   }
 });

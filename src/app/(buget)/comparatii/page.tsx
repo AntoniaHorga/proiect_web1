@@ -1,10 +1,10 @@
 // DS-004 (/comparatii): year-over-year comparison by axis, LAG in SQL (C-003). The view is in
 // the URL: ?axa=domeniu|sectiune|sursa|capitol&unitate=lei|per-locuitor (PATTERN-004).
 import { notFound } from 'next/navigation';
-import { getComparison, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
+import { getComparison, listPopulation, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
 import { variationLabel } from '../../../lib/budget/variation-label';
 import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
-import { formatBasisPoints, formatLei } from '../../../lib/money';
+import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
 import { cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, PillLinks, pct, SECTION_COLOR } from '../budget-ui';
 
@@ -31,7 +31,11 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
   const unit = readUnit(params.unitate);
   if (!axis.ok || !unit.ok) notFound();
   const db = getDb();
-  const [comparison, perCapita] = await Promise.all([getComparison(db, axis.value, unit.value), perCapitaAvailable(db)]);
+  const [comparison, perCapita, population] = await Promise.all([
+    getComparison(db, axis.value, unit.value),
+    perCapitaAvailable(db),
+    listPopulation(db),
+  ]);
   // Per capita asked without population data: the toggle is hidden, so this URL is not reachable from the page.
   if (comparison === 'populatie_lipsa') notFound();
 
@@ -90,6 +94,12 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
             )}
           </div>
 
+          {unitate === 'per-locuitor' && (
+            <p className="rounded-lg border border-border-default bg-bg-surface px-4 py-3 text-sm text-fg-default">
+              Per locuitor: {populationText(population)}.
+            </p>
+          )}
+
           <div className="grid gap-4 md:grid-cols-3">
             {comparison.totaluri.map((t, i) => (
               <div key={t.an} className={cardClass}>
@@ -110,8 +120,12 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
               {realizedLabel} pe {AXIS_LABEL[axa].toLowerCase()}
               {unitSuffix}
             </h2>
-            <p className="mb-4 text-sm text-fg-muted">
+            <p className="mb-1 text-sm text-fg-muted">
               Variația an/an este calculată în SQL cu LAG() peste anii publicați; 2024 se compară cu 2022.
+            </p>
+            <p className="mb-4 text-xs text-fg-muted">
+              Legendă: <span className="font-semibold text-finance-warning">variație peste 30%</span> /{' '}
+              <span className="font-bold text-finance-warning">peste 50%</span> față de anul publicat anterior.
             </p>
             <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               <table className="w-full min-w-[34rem] border-collapse text-sm">
@@ -192,10 +206,25 @@ function Variation({ value, previous, compact = false }: { value: YearValue; pre
   const size = compact ? 'text-xs' : 'mt-2 text-sm';
   if (label.kind === 'none') return null;
   if (label.kind === 'nou') return <span className={`block ${size} text-fg-muted`}>nou față de {label.fataDeAn}</span>;
-  const color = label.bp > 5000 ? 'text-finance-critical' : label.bp > 3000 ? 'text-finance-warning' : 'text-fg-muted';
+  // One neutral attention colour for both levels (DESIGN.md §2); the legend gives the thresholds.
+  const color = label.bp > 5000 ? 'font-bold text-finance-warning' : label.bp > 3000 ? 'font-semibold text-finance-warning' : 'text-fg-muted';
   return (
     <span className={`block ${size} whitespace-nowrap ${color}`}>
       {formatBasisPoints(label.bp, { signed: true })} față de {label.fataDeAn}
     </span>
   );
+}
+
+/** D-020: „4.529 locuitori, <source>”; years with a different value or source are listed apart. */
+function populationText(rows: { an: number; populatie: number; sursa: string }[]): string {
+  const groups = new Map<string, { populatie: number; sursa: string; ani: number[] }>();
+  for (const r of rows) {
+    const key = `${r.populatie}|${r.sursa}`;
+    const g = groups.get(key) ?? { populatie: r.populatie, sursa: r.sursa, ani: [] };
+    g.ani.push(r.an);
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    .map((g) => `${formatInteger(g.populatie)} locuitori, ${g.sursa} (${g.ani.join(', ')})`)
+    .join('; ');
 }
