@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
 import { EXPENSE_LAYOUT } from '../../src/lib/budget/layout';
 import { parseBudgetFile, previewFile, UPLOAD_LIMITS, UploadLimitError } from '../../src/lib/budget/parse';
+import { checkXlsxCells } from '../../src/lib/budget/xlsx-cells';
 import { EXPENSE_ROWS, EXPENSE_WIDTH, csv } from './helpers';
 
 /**
@@ -99,5 +100,55 @@ describe('previewFile', () => {
     const p = previewFile(csv(EXPENSE_ROWS, EXPENSE_WIDTH), 'csv');
     expect(p.columns).toBe(16);
     expect(p.cells[3]![1]).toBe('02');
+  });
+});
+
+/** A small declared range, but `rows` × `perRow` real cells without coordinates (review of PR #14). */
+function xlsxWithCells(rows: number, perRow: number): Uint8Array {
+  const ws = XLSX.utils.aoa_to_sheet([['a']]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer), { type: 'array' });
+  const entry = zip.FileIndex[zip.FullPaths.findIndex((p: string) => p.endsWith('xl/worksheets/sheet1.xml'))]!;
+  const row = `<row>${'<c><v>1</v></c>'.repeat(perRow)}</row>`;
+  const xml = new TextDecoder()
+    .decode(entry.content as Uint8Array)
+    .replace(/<dimension ref="[^"]+"/, '<dimension ref="A1:AD100"')
+    .replace(/<sheetData>[\s\S]*<\/sheetData>|<sheetData\/>/, `<sheetData>${row.repeat(rows)}</sheetData>`);
+  entry.content = new TextEncoder().encode(xml);
+  entry.size = entry.content.length;
+  return new Uint8Array(XLSX.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true }) as number[]);
+}
+
+async function asyncCodeOf(fn: () => Promise<unknown>): Promise<string | undefined> {
+  try {
+    await fn();
+  } catch (error) {
+    if (error instanceof UploadLimitError) return error.code;
+    throw error;
+  }
+  return undefined;
+}
+
+describe('checkXlsxCells (performance and security review of PR #14)', () => {
+  it('refuses more cells than 5000 × 30 although the declared range is small, before SheetJS reads them', async () => {
+    const file = xlsxWithCells(151, 1000);
+    expect(file.byteLength).toBeLessThan(UPLOAD_LIMITS.maxBytes);
+    const start = performance.now();
+    expect(await asyncCodeOf(() => checkXlsxCells(file))).toBe('too_many_cells');
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
+  it('accepts the six real files and a sheet just under the cap', async () => {
+    for (const name of ['cheltuieli2022', 'cheltuieli2024', 'cheltuieli2025', 'venituri2022', 'venituri2024', 'venituri2025']) {
+      expect(await asyncCodeOf(() => checkXlsxCells(new Uint8Array(readFileSync(`data/raw/${name}.xlsx`)))), name).toBeUndefined();
+    }
+    expect(await asyncCodeOf(() => checkXlsxCells(xlsxWithCells(150, 999)))).toBeUndefined();
+  });
+
+  it('refuses a file whose ZIP directory cannot be read', async () => {
+    const broken = new Uint8Array(200);
+    broken.set([0x50, 0x4b, 0x03, 0x04]);
+    expect(await asyncCodeOf(() => checkXlsxCells(broken))).toBe('not_xlsx');
   });
 });

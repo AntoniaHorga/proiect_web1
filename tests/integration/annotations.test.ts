@@ -7,7 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   addAnnotation,
   approvedForNodes,
+  countPending,
   listPending,
+  PENDING_SHOWN,
   moderateAnnotation,
   readAnnotationForm,
   readModerationForm,
@@ -169,6 +171,23 @@ describe('moderation and public reading (D-025)', () => {
       const [row] = await tx.select().from(annotations).where(eq(annotations.id, id));
       expect(row).toMatchObject({ status: 'approved', moderatedBy: adminId });
       expect(row!.moderatedAt).toBeInstanceOf(Date);
+    });
+  });
+
+  it('the queue shows the 50 oldest and counts them all, so a flood cannot make /admin unusable (review of PR #14)', async () => {
+    await inRollback(async (tx) => {
+      const { userId, node } = await setup(tx);
+      const before = await countPending(tx);
+      const rows = Array.from({ length: 52 }, (_, i) => ({
+        userId, fiscalYear: YEAR, view: 'functional', domeniu: node.domeniu, cod: node.cod,
+        body: `${TEXT} #${i}`, createdAt: new Date(Date.UTC(1990, 0, 1, 0, i)),
+      }));
+      await tx.insert(annotations).values(rows);
+      const shown = await listPending(tx);
+      expect(shown).toHaveLength(PENDING_SHOWN);
+      expect(PENDING_SHOWN).toBe(50);
+      expect(shown[0]!.body).toBe(`${TEXT} #0`);
+      expect(await countPending(tx)).toBe(before + 52);
     });
   });
 

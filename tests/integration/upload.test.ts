@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import * as XLSX from 'xlsx';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listLayouts, saveLayout } from '../../src/db/layouts';
 import { columnLayouts, importBatches } from '../../src/db/schema';
@@ -70,6 +71,21 @@ describe('storeUpload', () => {
     expect(stored.sha256).toBe(SHA);
     expect(stored.preview.columns).toBe(15);
     expect(await storage.get(originalFileKey(SHA, 'xlsx'))).toEqual(file());
+  });
+
+  it('refuses an XLSX with more cells than its declared range, before reading it (review of PR #14)', async () => {
+    const ws = XLSX.utils.aoa_to_sheet([['a']]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer), { type: 'array' });
+    const entry = zip.FileIndex[zip.FullPaths.findIndex((p: string) => p.endsWith('xl/worksheets/sheet1.xml'))]!;
+    const xml = new TextDecoder().decode(entry.content as Uint8Array).replace(/<sheetData>[\s\S]*<\/sheetData>|<sheetData\/>/, `<sheetData>${`<row>${'<c><v>1</v></c>'.repeat(1000)}</row>`.repeat(151)}</sheetData>`);
+    entry.content = new TextEncoder().encode(xml);
+    entry.size = entry.content.length;
+    const bomb = new Uint8Array(XLSX.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true }) as number[]);
+    await expect(storeUpload(storage, bomb, 'xlsx')).rejects.toMatchObject({ code: 'too_many_cells' });
+    const sha = createHash('sha256').update(bomb).digest('hex');
+    expect(await storage.get(originalFileKey(sha, 'xlsx'))).toBeNull();
   });
 
   it('stores nothing when a limit refuses the file', async () => {
