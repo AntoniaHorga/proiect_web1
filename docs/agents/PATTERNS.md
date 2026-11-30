@@ -96,3 +96,4 @@
 - **Example:** `src/app/api/sinteza/route.ts` and `src/app/(buget)/page.tsx` over `getSummary` in `src/db/budget-queries.ts`.
 - **Why:** One SQL definition per indicator (D-011) behind both the screen and the contract; the contract cannot drift from what the screen shows.
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
+- **Confirmed:** 2026-11-30

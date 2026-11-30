@@ -26,6 +26,7 @@
 - D-018 · Taxonomy exceptions, reconciliation explanation types and publication rules
 - D-019 · Year-over-year comparison base, new lines and the dashboard's totals
 - D-020 · Population: Census 2021 for every published year until annual INS data
+- D-021 · Explorer treemap area, CSV export format and search scope
 
 ---
 
@@ -180,6 +181,7 @@
 - **Evidence:** plan "Next.js scaffold, login with three roles, live deploy", user choice A, 2026-11-29; live deploy verified by the user 2026-11-29: https://proiect-web1.vercel.app (region fra1) — / lists the 6 imports, /admin redirects a visitor to /login, the admin sees "Utilizatori", a user gets 404; 2026-11-29: the 3 years (6 imports, all `exact_match`) published on live by the user from /admin, after migration 0005 and `db:seed-taxonomy` on Neon (PR #6)
 - **Source:** user · confidence high
 - **Owner note:** Free-tier limits (Vercel 4.5 MB request body, Neon 0.5 GB, idle suspend) were known up to mid-2026; check them at signup.
+- **Confirmed:** 2026-11-30
 
 ## D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
 - **Status:** approved
@@ -238,5 +240,18 @@
 - **Why:** An official, dated value with its source, instead of no per-capita view; it is not an estimate.
 - **Rejected:** Waiting for annual INS population data before showing per capita; an interpolated value per year.
 - **Evidence:** user decision 2026-11-30; INS file checked 2026-11-30 (sheet „tab 1.5.2”, row ȘURA MARE → 4529, SHA-256 afd59cb1…); D-008; Q-002
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-021 · Explorer treemap area, CSV export format and search scope
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Narrows D-014 and Q-004.
+  - Explorer (DS-002): the treemap area is `plati_efectuate`; lines with 0 or negative payments appear only in the table under the treemap.
+  - CSV export: one row per detail line under the explorer's current node, with the Q-004 columns; separator `;`, decimal comma (`1234,00` lei, `45,46` percent), UTF-8 with BOM; file name `buget-sura-mare-<an>-<view>-<cod>.csv`.
+  - Search (DS-003): the names of functional-block expense lines and of revenue lines, at every level, in every published year (the mixed block is excluded); the query has 3 to 100 characters and ignores case and diacritics; at most 50 results per year, with the total count.
+- **Why:** Answers given by the user to the plan "Explorer and search"; the CSV opens correctly in Excel with Romanian settings; mixed-block names repeat under every chapter.
+- **Rejected:** treemap area by credite definitive; CSV of the visible children only; `,` separator with decimal point.
+- **Evidence:** user answers and approval 2026-11-30, plan "Explorer and search"; Q-004; D-014
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30

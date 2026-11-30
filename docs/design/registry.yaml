@@ -14,7 +14,7 @@ designs:
     kind: screen
     title: Explorator de Buget (Treemap & Adnotări)
     route: /explorator
-    status: draft  # 2026-11-25: Q-006 changes the treemap to two views; mock update pending
+    status: approved  # 2026-11-30: mock redrawn from the approved version, only the Q-006 changes (two views, state in the URL), real 2025 figures, photos replaced by a fixed-height token header, „Vezi detaliile” drill-down (single-child levels skipped), table under the treemap; map, Mod Cetățean/Analitic and JSON removed; annotations kept in the mock (next cycle). Confirmed by the user 2026-11-30
     mock: docs/design/mocks/02-explorator.html
   - id: DS-003
     kind: screen
