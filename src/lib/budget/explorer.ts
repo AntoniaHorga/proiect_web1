@@ -3,6 +3,7 @@
 // returned (D-011 owner note). "Vezi detaliile" skips levels with a single child.
 import { NECATEGORISIT } from './taxonomy';
 import type { ExplorerParams, ExplorerView } from './view-params';
+import { displayName } from './display-name';
 
 /** One node of the rollup: its keys from the root (domain/chapter/subchapter/paragraph or chapter/titlu/articol). */
 export interface ExplorerRow {
@@ -83,9 +84,9 @@ const SECTION_LABEL: Record<string, string> = { functionare: 'Funcționare', inv
 
 /** The panel header's short description: what "Vezi detaliile" opens, from the data only. */
 export function describeNode(c: Pick<ExplorerChild, 'linieUnica' | 'subnivel'>, an: number): string {
-  if (c.linieUnica) return `Un singur rând de detaliu: ${c.linieUnica.cod} ${c.linieUnica.denumire}.`;
+  if (c.linieUnica) return `Un singur rând de detaliu: ${c.linieUnica.cod} ${displayName(c.linieUnica.denumire)}.`;
   if (!c.subnivel) return `Linie de detaliu din fișierul oficial de cheltuieli ${an}.`;
-  const names = c.subnivel.primele.map((p) => (p.cod ? `${p.cod} ${p.denumire}` : p.denumire)).join('; ');
+  const names = c.subnivel.primele.map((p) => (p.cod ? `${p.cod} ${displayName(p.denumire)}` : displayName(p.denumire))).join('; ');
   const more = c.subnivel.numar - c.subnivel.primele.length;
   return `Cuprinde ${c.subnivel.numar} ${LEVEL_PLURAL[c.subnivel.nivel]}: ${names}${more > 0 ? ` și încă ${more}` : ''}.`;
 }

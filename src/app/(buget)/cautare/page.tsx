@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { searchLines, SEARCH_LIMIT, type SearchResult } from '../../../db/explorer-queries';
+import { displayName } from '../../../lib/budget/display-name';
 import { explorerHref } from '../../../lib/budget/explorer';
 import { highlightParts } from '../../../lib/budget/search';
 import { readQuery } from '../../../lib/budget/view-params';
@@ -35,7 +36,7 @@ function Result({ r, q, an }: { r: SearchResult; q: string; an: number }) {
         <div className="min-w-0">
           <span className="font-mono text-xs font-bold text-brand-primary">{r.cod}</span>
           <h3 className="text-base font-bold break-words">
-            <Highlight text={r.denumire} q={q} />
+            <Highlight text={displayName(r.denumire)} q={q} />
           </h3>
         </div>
         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${expense ? 'bg-dual-operating-bg text-fg-default' : 'bg-finance-positive-bg text-finance-positive'}`}>

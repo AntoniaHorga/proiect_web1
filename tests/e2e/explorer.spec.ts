@@ -204,14 +204,14 @@ test.describe('plan "Polish after the second live check"', () => {
     }
   });
 
-  test('capitals-only official names are shown in sentence case (D-023); the CSV keeps them as in the file', async ({ page, request }) => {
+  test('capitals-only official names are shown in sentence case (D-023); the API keeps them as in the file', async ({ page, request }) => {
     await page.goto('/explorator?an=2025&domeniu=educatie_cultura');
     await expect(page.getByRole('table').getByRole('link', { name: 'Invatamant', exact: true })).toBeVisible();
     await page.goto('/explorator?an=2025&view=economic&cod=65.02&sectiune=investitii');
     await expect(page.getByRole('table')).toContainText(/Titlul XV active nefinanciare|Active nefinanciare/);
     await page.goto('/cautare?q=defalcate din tva');
     await expect(page.getByText('Sume defalcate din TVA').first()).toBeVisible();
-    const csv = (await (await request.get('/api/explorator/csv?an=2025&view=economic&cod=65.02')).body()).toString('utf8');
-    expect(csv).toMatch(/ACTIVE NEFINANCIARE/);
+    const api = await (await request.get('/api/explorator?an=2025&domeniu=educatie_cultura')).json();
+    expect(api.copii.map((c: { denumire: string }) => c.denumire)).toContain('INVATAMANT');
   });
 });

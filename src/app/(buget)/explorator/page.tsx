@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listPublishedYears, resolveYear } from '../../../db/budget-queries';
 import { getExplorer, type Explorer, type ExplorerSelection } from '../../../db/explorer-queries';
+import { displayName } from '../../../lib/budget/display-name';
 import { describeNode, explorerHref, filterBarState, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
+import { CATEGORIES, NECATEGORISIT, NECATEGORISIT_LABEL } from '../../../lib/budget/taxonomy';
 import { readExplorerParams } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
@@ -104,13 +106,18 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   const drawn = tiles.filter((t) => t.realizat > 0n);
   const initial = (sel && tiles.some((t) => t.cheie === sel) ? sel : (drawn[0] ?? tiles[0])!.cheie);
   const level = LEVEL_TITLE[e.nivel];
+  // The colours the level uses: below a chapter the economic view colours by section, otherwise by domain.
+  const axis = e.view === 'economic' && e.nivel !== 'capitol' ? 'section' : 'domain';
+  const legend = CATEGORIES.filter((c) => c.axis === axis).map((c) => ({ text: c.label, culoare: colorVar(c.key) }));
+  if (e.copii.some((c) => c.culoare === NECATEGORISIT && c.realizat > 0n)) legend.push({ text: NECATEGORISIT_LABEL, culoare: colorVar(NECATEGORISIT) });
 
   return (
     <Shell>
       <nav aria-label="Nivel curent" className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
         <span>Navigare:</span>
         {e.cale.map((c, i) => {
-          const text = i === 0 ? `${c.denumire} ${an}` : c.cod ? `${c.cod} ${c.denumire}` : c.denumire;
+          const name = displayName(c.denumire);
+          const text = i === 0 ? `${name} ${an}` : c.cod ? `${c.cod} ${name}` : name;
           return i === e.cale.length - 1 ? (
             <span key={i} aria-current="location" className="font-bold text-fg-default">
               {text}
@@ -142,6 +149,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
           note={e.note[0] ?? null}
           an={an}
           tiles={tiles}
+          legend={legend}
           initial={initial}
           hiddenCount={tiles.length - drawn.length}
           lastLevel={tiles.every((t) => t.href === null)}
@@ -189,7 +197,7 @@ function toTile(c: ExplorerChild, e: Explorer, an: number): Tile {
   return {
     cheie: c.cheie,
     eticheta: c.eticheta,
-    denumire: c.denumire,
+    denumire: displayName(c.denumire),
     culoare: colorVar(c.culoare),
     aprobat: c.aprobat,
     realizat: c.realizat,
@@ -220,10 +228,10 @@ function Row({ child: c, tile }: { child: ExplorerChild; tile: Tile }) {
         <span aria-hidden="true" className="mr-1.5 inline-block size-2.5 rounded-xs" style={{ background: `var(${tile.culoare})` }} />
         {tile.href ? (
           <Link href={tile.href} scroll={false} className="font-semibold text-brand-primary no-underline hover:underline">
-            {c.denumire}
+            {tile.denumire}
           </Link>
         ) : (
-          c.denumire
+          tile.denumire
         )}
         {c.cod && <span className="block font-mono text-xs text-fg-subtle">{c.cod}</span>}
         {c.realizat <= 0n && (

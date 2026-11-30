@@ -181,6 +181,7 @@ test.describe('plan "Polish after the second live check"', () => {
     for (const axa of ['domeniu', 'capitol']) {
       await page.goto(`/comparatii?axa=${axa}`);
       const table = page.getByRole('table');
+      await expect(table).toBeVisible();
       const badges = table.locator('tbody td:not(:first-child) .rounded-full');
       expect(await badges.count()).toBeGreaterThan(0);
       for (const text of await badges.allTextContents()) expect(text).toMatch(/față de \d{4}/);

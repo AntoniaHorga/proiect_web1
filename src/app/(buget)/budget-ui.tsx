@@ -88,7 +88,7 @@ export function PillLinks({ label, items }: { label: string; items: { href: stri
 export function SwitchBar({ groups, aside, urlKey }: { groups: { label: string; short: string; choices: Choice[] }[]; aside?: ReactNode; urlKey: string }) {
   const currentText = (choices: Choice[]) => choices.find((c) => c.current)?.text ?? '—';
   return (
-    <div data-testid="bara-comutatoare" className="sticky top-0 z-40 rounded-xl border border-border-default bg-bg-surface p-2 shadow-md min-[700px]:px-5 min-[700px]:py-3">
+    <div data-testid="bara-comutatoare" className="sticky top-0 z-40 rounded-xl border border-border-default bg-bg-surface p-2 shadow-lg min-[700px]:px-5 min-[700px]:py-3">
       <div className="hidden flex-wrap items-center justify-between gap-4 min-[700px]:flex">
         <div className="flex flex-wrap items-center gap-4">
           {groups.map((g) => (

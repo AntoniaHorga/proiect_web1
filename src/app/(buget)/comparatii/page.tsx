@@ -3,6 +3,7 @@
 import { notFound } from 'next/navigation';
 import { getComparison, listPopulation, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
 import { chartYears, domainLines, sectionShares, type ChartSeries } from '../../../lib/budget/comparison-charts';
+import { displayName } from '../../../lib/budget/display-name';
 import { variationLabel } from '../../../lib/budget/variation-label';
 import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
@@ -146,8 +147,9 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
               Variația an/an este calculată în SQL cu LAG() peste anii publicați; 2024 se compară cu 2022.
             </p>
             <p className="mb-4 text-xs text-fg-muted">
-              Legendă: <span className="font-semibold text-finance-warning">variație peste 30%</span> /{' '}
-              <span className="font-bold text-finance-warning">peste 50%</span> față de anul publicat anterior.
+              Legendă: <span className={`${badge} ${ATTENTION} font-semibold`}>variație peste 30%</span> /{' '}
+              <span className={`${badge} ${ATTENTION} font-bold`}>peste 50%</span> față de anul publicat anterior.
+              Rândurile cu 0 lei în toți anii sunt estompate.
             </p>
             <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               <table className="w-full min-w-[34rem] border-collapse text-sm">
@@ -166,14 +168,16 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
                 <tbody>
                   {comparison.randuri.map((r) => {
                     const color = DOMAIN_COLOR[r.cheie] ?? SECTION_COLOR[r.cheie];
+                    // Zebra on --bg-app, hover on --bg-surface-subtle; a row with 0 in every year is dimmed (text stays ≥ 4.5:1).
+                    const zero = r.ani.every((v) => v.realizat === 0n);
                     return (
-                      <tr key={r.cheie} className="border-b border-border-subtle align-top">
+                      <tr key={r.cheie} className={`border-b border-border-subtle align-top even:bg-bg-app hover:bg-bg-surface-subtle ${zero ? 'text-fg-muted' : ''}`}>
                         <td className="w-44 min-w-44 px-3 py-2.5 sm:w-auto">
-                          <span className="flex items-start gap-2 font-semibold break-words">
+                          <span className={`flex items-start gap-2 break-words ${zero ? 'font-normal' : 'font-semibold'}`}>
                             {color && <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${color}`} aria-hidden />}
                             {axa === 'capitol' && <span className="font-mono text-xs leading-5 text-fg-muted">{r.cheie}</span>}
                             <span>
-                              {r.denumire}
+                              {displayName(r.denumire)}
                               {markers.get(r.cheie)!.length > 0 && (
                                 <sup className="ml-0.5 text-xs">
                                   {markers.get(r.cheie)!.map((n, i) => (
@@ -222,19 +226,22 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
   );
 }
 
-/** Variation against the previous published year; colour always comes with the signed text. */
+const badge = 'inline-block rounded-full px-2 py-0.5 whitespace-nowrap';
+/** One neutral attention colour for both levels (DESIGN.md §2); the weight and the legend give the threshold. */
+const ATTENTION = 'bg-finance-warning-bg text-finance-warning';
+const NEUTRAL = 'border border-border-default bg-bg-surface text-fg-muted';
+
+/**
+ * Variation against the previous published year; colour always comes with the signed text. In the
+ * table (compact) it is a small badge.
+ */
 function Variation({ value, previous, compact = false }: { value: YearValue; previous: bigint | null; compact?: boolean }) {
   const label = variationLabel(value, previous);
-  const size = compact ? 'text-xs' : 'mt-2 text-sm';
   if (label.kind === 'none') return null;
-  if (label.kind === 'nou') return <span className={`block ${size} text-fg-muted`}>nou față de {label.fataDeAn}</span>;
-  // One neutral attention colour for both levels (DESIGN.md §2); the legend gives the thresholds.
-  const color = label.bp > 5000 ? 'font-bold text-finance-warning' : label.bp > 3000 ? 'font-semibold text-finance-warning' : 'text-fg-muted';
-  return (
-    <span className={`block ${size} whitespace-nowrap ${color}`}>
-      {formatBasisPoints(label.bp, { signed: true })} față de {label.fataDeAn}
-    </span>
-  );
+  const tone = label.kind === 'nou' ? null : label.bp > 5000 ? 'font-bold' : label.bp > 3000 ? 'font-semibold' : null;
+  const text = label.kind === 'nou' ? `nou față de ${label.fataDeAn}` : `${formatBasisPoints(label.bp, { signed: true })} față de ${label.fataDeAn}`;
+  if (compact) return <span className={`mt-1 text-xs ${badge} ${tone ? `${ATTENTION} ${tone}` : `${NEUTRAL} font-medium`}`}>{text}</span>;
+  return <span className={`mt-2 block text-sm whitespace-nowrap ${tone ? `text-finance-warning ${tone}` : 'text-fg-muted'}`}>{text}</span>;
 }
 
 /** D-020: „4.529 locuitori, <source>”; years with a different value or source are listed apart. */

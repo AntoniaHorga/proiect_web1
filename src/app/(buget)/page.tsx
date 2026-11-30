@@ -2,6 +2,7 @@
 // `?an=` (PATTERN-004). Data from getSummary / getSignals, the same functions as C-001 / C-002.
 import { notFound } from 'next/navigation';
 import { getSignals, getSummary, listPublishedYears, type KeyRow, type Signals } from '../../db/budget-queries';
+import { displayName } from '../../lib/budget/display-name';
 import { investmentSummary, negativeBalanceNote } from '../../lib/budget/dashboard-texts';
 import { readYear } from '../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../lib/money';
@@ -253,7 +254,7 @@ function SignalsPanel({ signals }: { signals: Signals }) {
               <p className={`text-xs font-bold uppercase ${level.title}`}>
                 {level.text} · față de {signals.fataDeAn}
               </p>
-              <p className="mt-1 text-sm font-semibold break-words text-fg-default">{v.denumire}</p>
+              <p className="mt-1 text-sm font-semibold break-words text-fg-default">{displayName(v.denumire)}</p>
               <p className="mt-1 text-sm text-fg-default tabular-nums">
                 {formatLei(v.platiAnterior)} → {formatLei(v.plati)}
                 {v.variatie !== null && <> ({formatBasisPoints(v.variatie, { signed: true })})</>}, diferență{' '}
@@ -268,7 +269,7 @@ function SignalsPanel({ signals }: { signals: Signals }) {
             <p className="text-xs font-bold text-finance-warning uppercase">
               {e.nivel === 'zero' ? 'Execuție 0%' : 'Execuție sub 10%'}
             </p>
-            <p className="mt-1 text-sm font-semibold break-words text-fg-default">{e.denumire}</p>
+            <p className="mt-1 text-sm font-semibold break-words text-fg-default">{displayName(e.denumire)}</p>
             <p className="mt-1 text-sm text-fg-default tabular-nums">
               Credite {formatLei(e.credite)}, plăți {formatLei(e.plati)} ({pct(e.rataExecutie)})
             </p>

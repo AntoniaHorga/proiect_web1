@@ -28,6 +28,7 @@
 - D-020 · Population: Census 2021 for every published year until annual INS data
 - D-021 · Explorer treemap area, CSV export format and search scope
 - D-022 · Light theme by default, toggle in the header, choice in a cookie
+- D-023 · Capitals-only official names are displayed in sentence case
 
 ---
 
@@ -264,5 +265,15 @@
 - **Why:** The user's request after the live check; the mocks have a visible theme toggle.
 - **Rejected:** following the system setting; an inline script in `<head>` (the cookie read on the server is enough); `localStorage` (the server cannot read it, so the first paint could flash).
 - **Evidence:** user approval 2026-11-30, plan "Polish after the live check"; docs/design/mocks/01-dashboard.html (theme button)
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-023 · Capitals-only official names are displayed in sentence case
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** A line name from the official files with no lowercase letter is shown on every screen in sentence case: the first letter capital, the rest lowercase, except Roman numerals (`TITLUL XV` → `Titlul XV`), the acronyms TVA, UE and FEN, and code prefixes and numbers (`A1.2`, `C1.`, `A.`, `2014-2020`). A name with any lowercase letter is shown as it is. Display only (`displayName`, `src/lib/budget/display-name.ts`): the database, the API (C-004, C-006), the CSV (D-021) and the search matching keep the names from the files. The length never changes, so the search highlight lines up.
+- **Why:** The user's live check: names in capitals are hard to read next to the mixed-case names.
+- **Rejected:** only the first letter capital with no exceptions (`Titlul viii`, `din tva`).
+- **Evidence:** user approval 2026-11-30, plan "Polish after the second live check"; `tests/unit/display-name.test.ts`
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
