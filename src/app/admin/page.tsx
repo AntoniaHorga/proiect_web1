@@ -1,6 +1,6 @@
 // DS-007: upload (D-024), annotation moderation (D-025), "Importuri & reconciliere" (D-004,
 // D-018) and "Utilizatori"; taxonomy editing and locality_stats come with later plans.
-import { listPending } from '../../db/annotations';
+import { countPending, listPending } from '../../db/annotations';
 import { listLayouts } from '../../db/layouts';
 import { listBatchesWithChecks, type BatchReport } from '../../db/publish';
 import { listUsers } from '../../lib/auth/users';
@@ -111,7 +111,13 @@ function BatchCard({ batch }: { batch: BatchReport }) {
 
 export default async function AdminPage() {
   const admin = await requireRole('admin', '/admin');
-  const [batches, rows, pending, layouts] = await Promise.all([listBatchesWithChecks(getDb()), listUsers(getDb()), listPending(getDb()), listLayouts(getDb())]);
+  const [batches, rows, pending, pendingCount, layouts] = await Promise.all([
+    listBatchesWithChecks(getDb()),
+    listUsers(getDb()),
+    listPending(getDb()),
+    countPending(getDb()),
+    listLayouts(getDb()),
+  ]);
   const cell = 'border-b border-border-default px-3 py-2.5 text-left align-middle';
   const card = 'min-w-0 rounded-xl border border-border-default bg-bg-surface p-6 shadow-sm';
   const cardHead = 'mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3';
@@ -141,9 +147,12 @@ export default async function AdminPage() {
               </svg>
               Moderare adnotări
             </h2>
-            <span className="rounded-sm bg-brand-gold-subtle px-2 py-0.5 text-xs font-bold text-brand-gold">{pending.length} în așteptare</span>
+            <span className="rounded-sm bg-brand-gold-subtle px-2 py-0.5 text-xs font-bold text-brand-gold">{pendingCount} în așteptare</span>
           </div>
           <Moderation items={pending} />
+          {pendingCount > pending.length && (
+            <p className="mt-3 text-xs text-fg-muted">și încă {pendingCount - pending.length} în așteptare, afișate după ce le decizi pe acestea</p>
+          )}
         </section>
       </div>
       <div id={MAPPING_SLOT} className="contents" />

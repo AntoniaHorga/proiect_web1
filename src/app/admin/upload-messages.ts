@@ -8,6 +8,7 @@ const LIMIT: Record<UploadLimitCode, string> = {
   not_xlsx: 'Fișierul nu este un registru XLSX valid.',
   too_many_rows: `Foaia declară mai mult de ${UPLOAD_LIMITS.maxRows} de rânduri.`,
   too_many_columns: `Foaia declară mai mult de ${UPLOAD_LIMITS.maxColumns} de coloane.`,
+  too_many_cells: `Fișierul are mai mult de ${UPLOAD_LIMITS.maxRows * UPLOAD_LIMITS.maxColumns} de celule.`,
   too_many_lines: `Fișierul are mai mult de ${UPLOAD_LIMITS.maxLines} de linii de buget.`,
 };
 

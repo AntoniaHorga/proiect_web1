@@ -103,7 +103,15 @@ export interface PendingAnnotation extends PublicAnnotation {
   node: AnnotationNode;
 }
 
-/** /admin moderation queue: oldest first. */
+/** The queue shows this many (oldest first); the rest is counted (as the 50 differences of a reconciliation report). */
+export const PENDING_SHOWN = 50;
+
+export async function countPending(db: Db | Tx): Promise<number> {
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(annotations).where(eq(annotations.status, 'pending'));
+  return row!.n;
+}
+
+/** /admin moderation queue: the PENDING_SHOWN oldest, so a flood of annotations cannot make the page unusable. */
 export async function listPending(db: Db | Tx): Promise<PendingAnnotation[]> {
   const rows = await db
     .select({
@@ -121,7 +129,8 @@ export async function listPending(db: Db | Tx): Promise<PendingAnnotation[]> {
     .from(annotations)
     .innerJoin(users, eq(users.id, annotations.userId))
     .where(eq(annotations.status, 'pending'))
-    .orderBy(asc(annotations.createdAt), asc(annotations.id));
+    .orderBy(asc(annotations.createdAt), asc(annotations.id))
+    .limit(PENDING_SHOWN);
   return rows.map(({ id, author, body, createdAt, ...node }) => ({ id, author, body, createdAt, node: { ...node, view: node.view as ExplorerView } }));
 }
 

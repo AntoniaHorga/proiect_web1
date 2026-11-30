@@ -100,7 +100,7 @@ interface Draft {
 export const UPLOAD_LIMITS = { maxBytes: 2 * 1024 * 1024, maxRows: 5000, maxColumns: 30, maxLines: 5000 } as const;
 export type UploadLimits = { maxBytes: number; maxRows: number; maxColumns: number; maxLines: number };
 
-export type UploadLimitCode = 'too_large' | 'not_xlsx' | 'too_many_rows' | 'too_many_columns' | 'too_many_lines';
+export type UploadLimitCode = 'too_large' | 'not_xlsx' | 'too_many_rows' | 'too_many_columns' | 'too_many_cells' | 'too_many_lines';
 
 /** A file refused by a D-024 limit, before (or instead of) being read. */
 export class UploadLimitError extends BudgetParseError {
