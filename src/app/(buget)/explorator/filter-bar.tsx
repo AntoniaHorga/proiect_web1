@@ -86,7 +86,8 @@ export function FilterBar({
   views: Choice[];
   sections: Choice[];
   sectionsEnabled: boolean;
-  csvHref: string;
+  /** Null when there is nothing to export (an empty filter result). */
+  csvHref: string | null;
   urlKey: string;
 }) {
   const hint = sectionsEnabled
@@ -102,12 +103,12 @@ export function FilterBar({
           <Segmented label="Secțiune" choices={sections} disabled={!sectionsEnabled} />
           <span className="basis-full text-xs text-fg-subtle">{hint}</span>
         </div>
-        <a
+        {csvHref && <a
           href={csvHref}
           className="flex items-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-3.5 py-2 text-sm font-semibold text-fg-default no-underline hover:border-brand-primary hover:text-brand-primary"
         >
           {csvIcon} Export CSV
-        </a>
+        </a>}
       </nav>
       <nav aria-label="Filtre" className="flex items-stretch gap-1.5 min-[700px]:hidden">
         <Pick id={`an-${urlKey}`} label="An" value={currentText(years)} choices={years} />
@@ -120,14 +121,14 @@ export function FilterBar({
           hint={sectionsEnabled ? undefined : 'Secțiunea se alege doar în vederea economică.'}
           end
         />
-        <a
+        {csvHref && <a
           href={csvHref}
           aria-label="Export CSV"
           title="Export CSV"
           className="flex flex-none basis-10 items-center justify-center rounded-md border border-border-default bg-bg-surface text-fg-default"
         >
           {csvIcon}
-        </a>
+        </a>}
       </nav>
     </div>
   );

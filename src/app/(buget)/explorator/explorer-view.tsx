@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { contrastRatio, readableTextColor } from '../../../lib/budget/contrast';
+import { tileTextStyle } from '../../../lib/budget/tile-text';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { cardClass } from '../budget-ui';
 import { Treemap } from './treemap';
@@ -92,7 +93,11 @@ export function ExplorerView({
   const drawn = tiles.filter((t) => t.realizat > 0n);
   const { palette, chrome } = usePalette([...new Set(tiles.map((t) => t.culoare))]);
   const current = tiles.find((t) => t.cheie === selected) ?? tiles[0]!;
-  const colorOf = (t: Tile) => palette?.[t.culoare] ?? { fill: `var(${t.culoare})`, text: 'var(--color-white)' };
+  // ECharts needs the token values (read on the client); HTML tiles and the panel header use the
+  // tokens directly, with the text colour chosen on the server (contrast ≥ 4.5:1 before any script runs).
+  const colorOf = (t: Tile) => palette?.[t.culoare] ?? { fill: `var(${t.culoare})`, text: 'var(--fg-default)' };
+  const onTile = 'text-(--on-light) dark:text-(--on-dark)';
+  const tileStyle = (t: Tile) => ({ background: `var(${t.culoare})`, ...tileTextStyle(t.culoare) });
 
   const select = (id: string) => {
     setSelected(id);
@@ -101,7 +106,6 @@ export function ExplorerView({
     window.history.replaceState(null, '', url);
   };
 
-  const hero = colorOf(current);
 
   return (
     <>
@@ -132,7 +136,6 @@ export function ExplorerView({
 
         <div className="flex flex-col gap-1 rounded-lg bg-bg-surface-subtle p-1 min-[700px]:hidden">
           {drawn.map((t) => {
-            const c = colorOf(t);
             const on = t.cheie === current.cheie;
             return (
               <button
@@ -140,8 +143,8 @@ export function ExplorerView({
                 type="button"
                 aria-pressed={on}
                 onClick={() => select(t.cheie)}
-                style={{ background: c.fill, color: c.text }}
-                className={`flex min-h-23 flex-col justify-between gap-1 rounded p-3 text-left ${on ? 'ring-3 ring-brand-gold-fixed ring-inset' : ''}`}
+                style={tileStyle(t)}
+                className={`flex min-h-23 flex-col justify-between gap-1 rounded p-3 text-left ${onTile} ${on ? 'ring-3 ring-brand-gold-fixed ring-inset' : ''}`}
               >
                 <span className="font-mono text-xs font-semibold opacity-90">{t.eticheta}</span>
                 <span className="text-sm leading-tight font-bold">{t.denumire}</span>
@@ -166,9 +169,19 @@ export function ExplorerView({
         )}
       </section>
 
-      <aside className={`${cardClass} flex min-w-0 flex-col gap-4`} aria-live="polite" aria-label="Detalii">
+      <aside className={`${cardClass} flex min-w-0 flex-col gap-4`} aria-label="Detalii">
+        {/* A short announcement of the selection, instead of the whole panel (review of PR #11). */}
+        <p role="status" className="sr-only">
+          Selectat: {current.denumire}, {formatLei(current.realizat)}
+        </p>
         {/* Fixed height for every node; long text is cut with „…” and shown in full on hover/focus. */}
-        <div tabIndex={0} className="group relative flex h-37 flex-col gap-1 rounded-lg p-4" style={{ background: hero.fill, color: hero.text }}>
+        <div
+          tabIndex={0}
+          role="group"
+          aria-label={`${current.eticheta}: ${current.denumire}`}
+          className={`group relative flex h-37 flex-col gap-1 rounded-lg p-4 ${onTile}`}
+          style={tileStyle(current)}
+        >
           <span className="truncate font-mono text-xs font-bold opacity-90">{current.eticheta}</span>
           <h2 className="line-clamp-2 shrink-0 text-lg leading-tight font-extrabold">{current.denumire}</h2>
           <p className="line-clamp-2 text-sm">{current.descriere}</p>

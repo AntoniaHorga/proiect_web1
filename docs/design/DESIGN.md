@@ -132,7 +132,7 @@ investment map and „proiecte” (SCOPE.md §7), JSON export (D-014), „Ai uit
 |---|---|---|
 | `dual-operating` (Funcționare) | `#334155` (Slate 700) | `#94A3B8` (Slate 400) |
 | `dual-operating-bg` | `#F1F5F9` (Slate 100) | `#1E293B` (Slate 800) |
-| `dual-investment` (Investiții) | `#0284C7` (Sky 600) | `#38BDF8` (Sky 400) |
+| `dual-investment` (Investiții) | `#0369A1` (Sky 700; was Sky 600 until 2026-11-30: white text 4,1:1, below the guardrail) | `#38BDF8` (Sky 400) |
 | `dual-investment-bg` | `#E0F2FE` (Sky 100) | `#082F49` (Sky 950) |
 
 #### Paleta Treemap & Categorii Cetățenești (7 Domenii)

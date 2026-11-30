@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { searchLines, SEARCH_LIMIT, type SearchResult } from '../../../db/explorer-queries';
 import { explorerHref } from '../../../lib/budget/explorer';
-import { matchRange } from '../../../lib/budget/search';
+import { highlightParts } from '../../../lib/budget/search';
 import { readQuery } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
@@ -15,13 +15,13 @@ import { cardClass } from '../budget-ui';
 export const dynamic = 'force-dynamic';
 
 function Highlight({ text, q }: { text: string; q: string }) {
-  const range = matchRange(text, q);
-  if (!range) return <>{text}</>;
+  const parts = highlightParts(text, q);
+  if (!parts) return <>{text}</>;
   return (
     <>
-      {text.slice(0, range[0])}
-      <mark className="rounded-xs bg-brand-gold-subtle px-0.5 text-brand-gold">{text.slice(range[0], range[1])}</mark>
-      {text.slice(range[1])}
+      {parts[0]}
+      <mark className="rounded-xs bg-brand-gold-subtle px-0.5 text-brand-gold">{parts[1]}</mark>
+      {parts[2]}
     </>
   );
 }

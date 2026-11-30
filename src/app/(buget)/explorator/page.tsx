@@ -3,9 +3,9 @@
 // getExplorer, the same function as C-004 (PATTERN-009).
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { listPublishedYears } from '../../../db/budget-queries';
+import { listPublishedYears, resolveYear } from '../../../db/budget-queries';
 import { getExplorer, type Explorer, type ExplorerSelection } from '../../../db/explorer-queries';
-import { describeNode, explorerHref, type ExplorerChild } from '../../../lib/budget/explorer';
+import { describeNode, explorerHref, filterBarState, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
 import { readExplorerParams } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
@@ -51,8 +51,9 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   const { sel, ...selection } = read.value;
   const db = getDb();
 
-  let explorer = await getExplorer(db, selection);
-  if (explorer === 'an_nepublicat') {
+  // The year first, so every link below has a real year even when nothing is shown (review of PR #11).
+  const resolved = await resolveYear(db, selection.an);
+  if (!resolved) {
     const years = await listPublishedYears(db);
     return (
       <Shell>
@@ -61,16 +62,20 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
       </Shell>
     );
   }
+  const an = resolved.year;
+  const years = resolved.years;
+  const requested: ExplorerSelection = { ...selection, an };
+  let explorer = await getExplorer(db, requested);
   // A level missing in the year (e.g. after a year switch): the root of that year, with a notice.
-  let missing = false;
+  let outcome: ExplorerOutcome = 'ok';
   if (explorer === 'nivel_inexistent' && (selection.domeniu || selection.cod)) {
-    missing = true;
-    explorer = await getExplorer(db, { ...selection, ...ROOT });
+    outcome = 'missing';
+    explorer = await getExplorer(db, { ...requested, ...ROOT });
   }
-
-  const s: ExplorerSelection = typeof explorer === 'string' ? selection : { ...selection, ...pathOf(explorer), an: explorer.an };
-  const an = typeof explorer === 'string' ? (selection.an ?? 0) : explorer.an;
-  const years = typeof explorer === 'string' ? await listPublishedYears(db) : explorer.aniPublicati;
+  // The section filter can leave nothing (no line of that section in the year).
+  if (typeof explorer === 'string') outcome = 'empty';
+  const missing = outcome === 'missing';
+  const { selection: s, csvHref } = filterBarState(requested, an, outcome);
   const href = (patch: Partial<ExplorerSelection>) => explorerHref({ ...s, ...patch });
 
   const filterBar = (
@@ -87,11 +92,10 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
         { text: 'Funcționare', href: href({ sectiune: 'functionare', titlu: null }), current: s.sectiune === 'functionare' },
       ]}
       sectionsEnabled={s.view === 'economic'}
-      csvHref={href({}).replace('/explorator', '/api/explorator/csv')}
+      csvHref={csvHref}
     />
   );
 
-  // The section filter can leave nothing (no line of that section in the year).
   if (typeof explorer === 'string') {
     return (
       <Shell>
@@ -190,10 +194,6 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
       </section>
     </Shell>
   );
-}
-
-function pathOf(e: Explorer) {
-  return { domeniu: e.domeniu, cod: e.cod, titlu: e.titlu };
 }
 
 function toTile(c: ExplorerChild, e: Explorer, an: number): Tile {

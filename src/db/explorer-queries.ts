@@ -128,7 +128,7 @@ async function yearPayments(db: Db | Tx, an: number): Promise<bigint> {
   const result = await db.execute<{ r: string }>(sql`WITH ${batchOf(an)}
     SELECT coalesce(sum(l.plati_efectuate), 0)::text AS r
     FROM expense_lines l JOIN batch ON batch.id = l.import_id
-    WHERE l.block = 'functional' AND l.is_leaf AND NOT l.is_summary`);
+    WHERE l.block = 'functional' AND l.is_leaf AND NOT l.is_summary AND l.functional_code IS NOT NULL`);
   return BigInt(result.rows[0]!.r);
 }
 
@@ -232,6 +232,16 @@ const folded = (text: SQL) => sql`lower(translate(${text}, ${FOLD_FROM}, ${FOLD_
  * `q`, ignoring case and diacritics, per published year. `q` is a bound parameter; its % and _
  * are escaped, so they match themselves.
  */
+/**
+ * The explorer level that lists a functional line, with the line selected. The explorer's nodes stop
+ * at the subchapter (a paragraph is a leaf), so a deeper code selects the paragraph that holds it
+ * (review of PR #11, finding 4).
+ */
+function explorerLink(domeniu: string, parts: string[]): NonNullable<SearchResult['explorator']> {
+  const depth = Math.min(parts.length, 4);
+  return { domeniu, cod: depth === 2 ? null : parts.slice(0, depth - 1).join('.'), sel: parts.slice(0, depth).join('.') };
+}
+
 export async function searchLines(db: Db | Tx, q: string): Promise<Search> {
   const escaped = q.normalize('NFC').replace(/[\\%_]/g, (c) => `\\${c}`);
   const match = (name: SQL) => sql`${folded(name)} LIKE '%' || ${folded(sql`${escaped}::text`)} || '%' ESCAPE '\\'`;
@@ -273,10 +283,7 @@ export async function searchLines(db: Db | Tx, q: string): Promise<Search> {
       aprobat: BigInt(r.a),
       realizat: BigInt(r.r),
       rataExecutie: bp(r.rata),
-      explorator:
-        r.tip === 'cheltuieli' && parts.length >= 2
-          ? { domeniu: r.dom!, cod: parts.length === 2 ? null : parts.slice(0, -1).join('.'), sel: r.cod }
-          : null,
+      explorator: r.tip === 'cheltuieli' && parts.length >= 2 ? explorerLink(r.dom!, parts) : null,
     });
   }
   return { q, ani: [...byYear.values()] };

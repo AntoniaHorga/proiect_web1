@@ -215,3 +215,22 @@ export function explorerHref(s: Omit<ExplorerParams, 'sel' | 'an'> & { an: numbe
   const q = p.toString();
   return q ? `/explorator?${q}` : '/explorator';
 }
+
+/** C-005: the CSV of the same selection. */
+export const explorerCsvHref = (s: Parameters<typeof explorerHref>[0]) => explorerHref({ ...s, sel: null }).replace('/explorator', '/api/explorator/csv');
+
+/** What the page shows: the requested level, the root after a missing level, or nothing (a filter that matches no line). */
+export type ExplorerOutcome = 'ok' | 'missing' | 'empty';
+
+/**
+ * The selection the filter bar builds its links from (review of PR #11): always the year the query
+ * resolved; the root when the requested level was not shown; no CSV when there is nothing to export.
+ */
+export function filterBarState(
+  requested: Omit<ExplorerParams, 'sel'>,
+  an: number,
+  outcome: ExplorerOutcome,
+): { selection: Omit<ExplorerParams, 'sel'> & { an: number }; csvHref: string | null } {
+  const selection = outcome === 'ok' ? { ...requested, an } : { ...requested, an, domeniu: null, cod: null, titlu: null };
+  return { selection, csvHref: outcome === 'empty' ? null : explorerCsvHref(selection) };
+}

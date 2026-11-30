@@ -12,3 +12,10 @@ export function matchRange(text: string, q: string): [number, number] | null {
   const at = fold(name).indexOf(needle);
   return at < 0 || needle.length === 0 ? null : [at, at + needle.length];
 }
+
+/** [before, match, after] of the NFC form of `text` (the same string matchRange searched), or null. */
+export function highlightParts(text: string, q: string): [string, string, string] | null {
+  const name = text.normalize('NFC');
+  const range = matchRange(name, q);
+  return range ? [name.slice(0, range[0]), name.slice(range[0], range[1]), name.slice(range[1])] : null;
+}
