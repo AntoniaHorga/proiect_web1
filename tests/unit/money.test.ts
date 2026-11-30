@@ -70,7 +70,7 @@ describe('formatBasisPoints', () => {
     expect(formatBasisPoints(4550)).toBe('45,5%');
     expect(formatBasisPoints(0)).toBe('0,0%');
     expect(formatBasisPoints(999)).toBe('9,9%');
-    expect(formatBasisPoints(5)).toBe('0,0%');
+    expect(formatBasisPoints(5)).toBe('sub 0,1%'); // changed 2026-11-30: approved plan, „sub 0,1%”
   });
 
   it('adds a plus sign on request, for variations', () => {

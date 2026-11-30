@@ -49,12 +49,26 @@ export function formatLei(bani: bigint): string {
   return `${bani < 0n && lei > 0n ? '-' : ''}${groupThousands(lei.toString())} lei`;
 }
 
+/** Display only: a whole count with dot thousands separators, e.g. 4529 -> "4.529". */
+export function formatInteger(n: number): string {
+  return `${n < 0 ? '-' : ''}${groupThousands(String(Math.abs(Math.trunc(n))))}`;
+}
+
+/** Display only: a / b with one decimal, rounded half up, exact (bigint); null when b ≤ 0. */
+export function formatRatio(a: bigint, b: bigint): string | null {
+  if (b <= 0n) return null;
+  const tenths = (a * 20n + b) / (2n * b);
+  return `${groupThousands((tenths / 10n).toString())},${tenths % 10n}`;
+}
+
 /**
  * Display only: basis points (1/100 of a percent) with one decimal, e.g. 4550 -> "45,5%".
  * The second decimal is cut, not rounded, so a rate under 10% (D-010) never reads as "10,0%".
  */
 export function formatBasisPoints(bp: number, options: { signed?: boolean } = {}): string {
   const abs = Math.abs(bp);
+  // A non-zero value that would read as 0,0% (e.g. 8.000 lei of 20,78 mil.).
+  if (abs > 0 && abs < 10) return 'sub 0,1%';
   const text = `${groupThousands(String(Math.trunc(abs / 100)))},${Math.trunc((abs % 100) / 10)}%`;
   if (bp < 0 && abs >= 10) return `-${text}`;
   return options.signed && bp > 0 ? `+${text}` : text;

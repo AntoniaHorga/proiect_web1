@@ -2,8 +2,9 @@
 // `?an=` (PATTERN-004). Data from getSummary / getSignals, the same functions as C-001 / C-002.
 import { notFound } from 'next/navigation';
 import { getSignals, getSummary, listPublishedYears, type KeyRow, type Signals } from '../../db/budget-queries';
+import { investmentSummary, negativeBalanceNote } from '../../lib/budget/dashboard-texts';
 import { readYear } from '../../lib/budget/view-params';
-import { formatBasisPoints, formatLei } from '../../lib/money';
+import { formatBasisPoints, formatInteger, formatLei } from '../../lib/money';
 import { getDb } from '../../server/db';
 import { Bar, cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, PillLinks, pct, Section, SECTION_COLOR } from './budget-ui';
 
@@ -52,6 +53,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <strong className="tabular-nums">{formatLei(invest.realizat)}</strong> ({pct(invest.rataExecutie)}).
               </p>
             )}
+            <p className="mt-3 max-w-2xl text-sm text-white/90 tabular-nums">{investmentSummary(summary.investitii)}</p>
           </div>
           <aside className="rounded-xl border border-white/20 bg-brand-primary-fixed/80 p-5 shadow-lg" aria-label={`Bilanț rapid ${an}`}>
             <p className="mb-3 text-xs font-bold tracking-wide text-brand-gold-fixed uppercase">Bilanț rapid {an}</p>
@@ -62,7 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {summary.perLocuitor ? (
                 <Snapshot
                   value={formatLei(summary.perLocuitor.plati)}
-                  label={`plăți / locuitor (${summary.perLocuitor.populatie.toLocaleString('ro-RO')} loc., ${summary.perLocuitor.sursa})`}
+                  label={`plăți / locuitor (${formatInteger(summary.perLocuitor.populatie)} loc., ${summary.perLocuitor.sursa})`}
                 />
               ) : (
                 <Snapshot value={formatLei(kpi.incasari)} label={`încasări realizate (${pct(kpi.rataExecutieVenituri)})`} />
@@ -108,7 +110,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             value={formatLei(kpi.plati)}
             meta={kpi.platiPeSectiune.map((s) => `${s.denumire}: ${formatLei(s.realizat)}`)}
           />
-          <Kpi title="Sold (încasări − plăți)" value={formatLei(kpi.sold)} meta={[`încasări realizate minus plăți efectuate în ${an}`]} />
+          <Kpi
+            title="Sold (încasări − plăți)"
+            value={formatLei(kpi.sold)}
+            meta={[`încasări realizate minus plăți efectuate în ${an}`]}
+            note={negativeBalanceNote(kpi.sold)}
+          />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -149,7 +156,7 @@ function Snapshot({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Kpi({ title, value, badge, meta }: { title: string; value: string; badge?: string; meta: string[] }) {
+function Kpi({ title, value, badge, meta, note }: { title: string; value: string; badge?: string; meta: string[]; note?: string | null }) {
   return (
     <div className={`${cardClass} flex flex-col gap-2`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -157,6 +164,7 @@ function Kpi({ title, value, badge, meta }: { title: string; value: string; badg
         {badge && <span className="rounded bg-bg-surface-subtle px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-muted">{badge}</span>}
       </div>
       <p className="text-xl font-extrabold tabular-nums">{value}</p>
+      {note && <p className="rounded-md bg-bg-surface-subtle px-2.5 py-2 text-xs text-fg-muted">{note}</p>}
       <ul className="mt-auto flex flex-col gap-0.5 text-xs text-fg-subtle tabular-nums">
         {meta.map((m) => (
           <li key={m}>{m}</li>
@@ -219,10 +227,11 @@ function SectionSplit({ rows, total, an }: { rows: KeyRow[]; total: bigint; an: 
   );
 }
 
+// Large variations are not errors: one neutral attention colour, the level in the text (DESIGN.md §2).
 const LEVEL = {
-  majora: { text: 'Variație majoră > +50%', box: 'border-finance-critical/30 bg-finance-critical-bg', title: 'text-finance-critical' },
-  atentie: { text: 'Variație de atenție > +30%', box: 'border-finance-warning/30 bg-finance-warning-bg', title: 'text-finance-warning' },
-  nou: { text: 'Subcapitol nou', box: 'border-border-default bg-bg-surface-subtle', title: 'text-fg-default' },
+  majora: { text: 'Variație peste 50%', box: 'border-2 border-finance-warning/50 bg-finance-warning-bg', title: 'text-finance-warning' },
+  atentie: { text: 'Variație peste 30%', box: 'border border-finance-warning/30 bg-finance-warning-bg', title: 'text-finance-warning' },
+  nou: { text: 'Subcapitol nou', box: 'border border-border-default bg-bg-surface-subtle', title: 'text-fg-default' },
 } as const;
 
 function SignalsPanel({ signals }: { signals: Signals }) {
@@ -232,12 +241,15 @@ function SignalsPanel({ signals }: { signals: Signals }) {
       {signals.fataDeAn === null && (
         <p className="mb-3 text-sm text-fg-muted">Primul an publicat: nu există un an anterior pentru variații.</p>
       )}
+      <p className="mb-3 text-xs text-fg-muted">
+        Legendă: variație peste 30% / peste 50% față de anul publicat anterior; execuție 0% sau sub 10% din credite.
+      </p>
       {count === 0 && <p className="text-sm text-fg-muted">Niciun semnal pentru {signals.an}.</p>}
       <ul className="flex max-h-[36rem] flex-col gap-3 overflow-y-auto">
         {signals.variatii.map((v) => {
           const level = LEVEL[v.nivel];
           return (
-            <li key={v.cod} className={`rounded-lg border p-3 ${level.box}`}>
+            <li key={v.cod} className={`rounded-lg p-3 ${level.box}`}>
               <p className={`text-xs font-bold uppercase ${level.title}`}>
                 {level.text} · față de {signals.fataDeAn}
               </p>

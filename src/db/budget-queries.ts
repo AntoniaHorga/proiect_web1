@@ -344,6 +344,17 @@ export async function perCapitaAvailable(db: Db | Tx): Promise<boolean> {
   return result.rows[0]!.ok;
 }
 
+/** The population used for per capita, per published year (D-008, D-020). */
+export async function listPopulation(db: Db | Tx): Promise<{ an: number; populatie: number; sursa: string }[]> {
+  const result = await db.execute<{ an: number; populatie: number; sursa: string }>(sql`
+    WITH ${YEARS}
+    SELECT years.y AS an, s.population AS populatie, s.population_source AS sursa
+    FROM years JOIN locality_stats s ON s.year = years.y
+    WHERE s.population IS NOT NULL
+    ORDER BY years.y`);
+  return result.rows;
+}
+
 /** C-003. 'populatie_lipsa' when per capita is asked and a published year has no population. */
 export async function getComparison(
   db: Db | Tx,
