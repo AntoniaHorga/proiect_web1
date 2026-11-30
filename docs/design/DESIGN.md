@@ -47,6 +47,8 @@ board or Figma.
   inputs and focus rings ≥ 3:1 against their background. Check both themes.
 - Color never carries meaning alone: pair it with an icon or text.
 - Dark mode uses its own token values, not inverted light values.
+- Light is the default whatever the system setting; dark comes only from the header toggle
+  (`tema` cookie, dark tokens under `html.dark`, D-022).
 
 **Typography**
 - System font stack or standard web-safe fonts (`system-ui, -apple-system, sans-serif`).
@@ -200,6 +202,10 @@ Tokeni destinați exclusiv componentelor Apache ECharts. Nu se folosesc în CSS 
 | `chart-actual` | `#0F3B9D` (Brand Blue) | `#60A5FA` (Blue 400) | Linie realizată / plăți efective |
 | `chart-stacked-operating` | `#334155` (Slate 700) | `#94A3B8` (Slate 400) | Segment stacked bar: Funcționare |
 | `chart-stacked-investment` | `#0284C7` (Sky 600) | `#38BDF8` (Sky 400) | Segment stacked bar: Investiții |
+
+The DS-004 charts (2026-11-30) use the CSS tokens `--domain-*` and `--dual-operating` /
+`--dual-investment`, the same colours as the tables and DS-001; the `chart-*` values are not in
+`globals.css`.
 
 ### 5. Accessibility Tokens
 

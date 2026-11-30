@@ -16,6 +16,7 @@
 - PATTERN-008 · A Server Action reads its form through one read*Form function that names every accepted field · candidate
 - PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises · candidate
 - PATTERN-010 · View changes are links with scroll={false}; a selection inside a view is written with history.replaceState · candidate
+- PATTERN-011 · Canvas charts read the DESIGN.md tokens on the client and again on a theme change · candidate
 
 ---
 
@@ -108,3 +109,10 @@
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
 - **Confirmed:** 2026-11-30
 
+## PATTERN-011 · Canvas charts read the DESIGN.md tokens on the client and again on a theme change
+- **Status:** candidate
+- **Use when:** An ECharts chart (canvas) needs token colours, which CSS cannot reach.
+- **How:** The server passes the CSS custom property names (e.g. `TOKEN_VAR` in `src/app/(buget)/budget-ui.tsx`), never hex values. The client reads them with `getComputedStyle(document.documentElement)` and reads them again through `watchTheme` (`src/app/theme-toggle.tsx`, a MutationObserver on the `<html>` class, D-022). Label colours on fills come from `readableTextColor` (`src/lib/budget/contrast.ts`, accepts `#RGB` and `#RRGGBB`).
+- **Example:** `src/app/(buget)/comparatii/comparison-charts.tsx` (`useChrome`), `src/app/(buget)/explorator/explorer-view.tsx` (`usePalette`).
+- **Why:** Tokens only (DESIGN.md), both themes, and the contrast guardrail on canvas labels.
+- **Source:** build session 2026-11-30 · confidence medium (two implementations)
