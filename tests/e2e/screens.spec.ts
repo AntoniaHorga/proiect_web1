@@ -16,6 +16,12 @@ async function themedContext(browser: Browser, viewport: { width: number; height
   await context.addCookies([{ name: 'tema', value: theme, url: test.info().project.use.baseURL! }]);
   return context;
 }
+/** The DS-004 ECharts charts animate for 400 ms after the first paint; wait until both are drawn. */
+async function settleCharts(page: import('@playwright/test').Page, path: string) {
+  if (!path.startsWith('/comparatii')) return;
+  await expect(page.locator('canvas')).toHaveCount(2);
+  await page.waitForTimeout(800);
+}
 const shot = (name: string, theme: string, size: string) =>
   `docs/design/screens/${name}.${theme}${size === 'mobile' ? '.mobile' : ''}.png`;
 
@@ -66,6 +72,7 @@ test('DS-001 and DS-004', async ({ browser }) => {
         // The loading skeleton (aria-busy) streams first; wait for the content.
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await settleCharts(page, path);
         await page.screenshot({ path: shot(name, theme, size), fullPage: true });
       }
       await context.close();
@@ -91,6 +98,7 @@ test('DS-001 and DS-004 per capita (D-020)', async ({ browser }) => {
         for (const [name, path] of [['DS-001.per-locuitor', '/'], ['DS-004.per-locuitor', '/comparatii?unitate=per-locuitor']] as const) {
           await page.goto(path);
           await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+          await settleCharts(page, path);
           await page.screenshot({ path: shot(name, theme, size), fullPage: true });
         }
         await context.close();
