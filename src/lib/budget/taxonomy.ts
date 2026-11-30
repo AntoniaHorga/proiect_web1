@@ -37,6 +37,10 @@ export const CATEGORIES: Category[] = [
   { axis: 'revenue_source', key: 'fonduri_europene', label: 'Fonduri Europene' },
 ];
 
+/** D-009 note on the 70.02.05 mapping (DS-002): why chapter 70.02 appears under two domains. */
+export const WATER_NOTE =
+  'Alimentarea cu apă (70.02.05) este numărată la „Apă, Canalizare și Mediu”; restul capitolului 70.02 la „Iluminat Public și Dezvoltare Locală”.';
+
 const PNRR_NOTE = 'Banii PNRR vin de la Uniunea Europeană prin bugetul de stat.';
 
 const row = (axis: Axis, category: string, codePrefix: string, note: string | null = null): Mapping => ({
@@ -56,7 +60,8 @@ export const MAPPINGS: Mapping[] = [
   ...rows('section', 'investitii', ['56', '58', '60', '61', '71', '72']),
   // Axis 2: the functional code; 70.02.05 wins over 70.02 (longest prefix).
   ...rows('domain', 'drumuri_transport', ['84.02']),
-  ...rows('domain', 'apa_canalizare_mediu', ['70.02.05', '74.02']),
+  row('domain', 'apa_canalizare_mediu', '70.02.05', WATER_NOTE),
+  ...rows('domain', 'apa_canalizare_mediu', ['74.02']),
   ...rows('domain', 'iluminat_dezvoltare', ['70.02']),
   ...rows('domain', 'educatie_cultura', ['65.02', '67.02']),
   ...rows('domain', 'asistenta_sociala_sanatate', ['68.02', '66.02']),
