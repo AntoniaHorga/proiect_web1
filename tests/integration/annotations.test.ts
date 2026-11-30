@@ -108,6 +108,15 @@ describe('addAnnotation (D-025)', () => {
     });
   });
 
+  it('counts characters as PostgreSQL does (code points): 5 emoji are too short, 1000 emoji fit (security review of PR #14)', async () => {
+    await inRollback(async (tx) => {
+      const { userId, node } = await setup(tx);
+      expect(await addAnnotation(tx, userId, node, '😀'.repeat(5))).toEqual({ added: false, reason: 'too_short' });
+      expect(await addAnnotation(tx, userId, node, '😀'.repeat(1001))).toEqual({ added: false, reason: 'too_long' });
+      expect(await addAnnotation(tx, userId, node, '😀'.repeat(1000))).toMatchObject({ added: true });
+    });
+  });
+
   it('refuses a node that does not exist in that published year', async () => {
     await inRollback(async (tx) => {
       const { userId, node } = await setup(tx);

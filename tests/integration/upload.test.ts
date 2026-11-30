@@ -105,6 +105,15 @@ describe('importStoredFile', () => {
     });
   });
 
+  it('saves no layout when the file was already imported (security review of PR #14)', async () => {
+    await storeUpload(storage, file(), 'xlsx');
+    await inRollback(async (tx) => {
+      expect(await importStoredFile(tx, storage, input)).toMatchObject({ imported: true });
+      expect(await importStoredFile(tx, storage, { ...input, layoutName: 'Test dublura' })).toMatchObject({ imported: false, reason: 'already_imported' });
+      expect((await listLayouts(tx)).some((l) => l.name === 'Test dublura')).toBe(false);
+    });
+  });
+
   it('reports a file that was never stored', async () => {
     await inRollback(async (tx) => {
       expect(await importStoredFile(tx, storage, { ...input, sha256: 'd'.repeat(64) })).toEqual({ imported: false, reason: 'file_missing' });

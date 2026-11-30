@@ -296,9 +296,9 @@
 ## D-025 · Annotations on an explorer node, moderated before they are public
 - **Status:** approved
 - **Date:** 2026-11-30
-- **Rule:** A logged-in user (role `user` or `admin`) adds an annotation (CONTEXT.md, „Adnotare”) on the node selected in the DS-002 panel: fiscal year + view + the node's own `domeniu`/`cod`/`titlu` (PATTERN-004, no database ids); it is shown only on that node in that year. One text of 10 to 1000 characters after trimming, checked on the server and by a database constraint; no type field. It starts `pending`; an admin approves or rejects it once in /admin. Only `approved` annotations are public, shown with the account name as registered and the date; a rejected one stays stored and is never shown. Text is rendered as text only (React escaping, never raw HTML).
+- **Rule:** A logged-in user (role `user` or `admin`) adds an annotation (CONTEXT.md, „Adnotare”) on the node selected in the DS-002 panel: fiscal year + view + the node's own `domeniu`/`cod`/`titlu`, and `articol` (e.g. `20.01`) for an article of the economic view (PATTERN-004, no database ids); it is shown only on that node in that year. One text of 10 to 1000 characters after trimming, checked on the server and by a database constraint; no type field. It starts `pending`; an admin approves or rejects it once in /admin. Only `approved` annotations are public, shown with the account name as registered and the date; a rejected one stays stored and is never shown. Text is rendered as text only (React escaping, never raw HTML).
 - **Why:** The project sheet's annotations with moderation; answers given by the user to the plan.
 - **Rejected:** anonymous public cards; one annotation shown on the same code in every year.
-- **Evidence:** user answers 2026-11-30, plan "Upload with mapping assistant"; docs/brief.md; docs/SCOPE.md §4; docs/design/mocks/02-explorator.html, 07-admin.html
+- **Evidence:** user answers 2026-11-30, plan "Upload with mapping assistant"; docs/brief.md; docs/SCOPE.md §4; docs/design/mocks/02-explorator.html, 07-admin.html; `articol` added by the user 2026-12-01 (an article tile cannot be named by domeniu/cod/titlu alone)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
