@@ -56,7 +56,7 @@
 - **Status:** approved
 - **Date:** 2026-11-30
 - **Consumers:** the "Export CSV" link of DS-002 (`src/app/(buget)/explorator/filter-bar.tsx`); users' spreadsheets.
-- **Interface:** same parameters and errors as C-004. 200 `text/csv; charset=utf-8`, attachment `buget-sura-mare-<an>-<view>-<cod>.csv`: UTF-8 with BOM, first line `sep=;`, then `;`-separated with CRLF; amounts in whole lei, execution rate as a whole percent (no decimal separator, D-021); a code with no dot or one dot as `="<code>"`; ASCII header `An;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie`; one row per detail line under the node, in file order. Full description: `docs/API.md`.
+- **Interface:** same parameters and errors as C-004. 200 `text/csv; charset=utf-8`, attachment `buget-sura-mare-<an>-<view>-<cod>.csv`: UTF-8 with BOM, first line `sep=;`, then `;`-separated with CRLF; amounts in whole lei, execution rate as a whole percent (no decimal separator, D-021); a code with no dot or one dot, or shaped like a date (`20.01.30`), as `="<code>"`; ASCII header `An;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie`; one row per detail line under the node, in file order. Full description: `docs/API.md`.
 - **Evidence:** `src/app/api/explorator/csv/route.ts`, `src/lib/budget/csv.ts`, `tests/unit/csv.test.ts`, `tests/e2e/explorer.spec.ts`; plan "Explorer and search" approved 2026-11-30; format changed 2026-11-30, plan "Polish after the live check"
 - **Confirmed:** 2026-11-30
 

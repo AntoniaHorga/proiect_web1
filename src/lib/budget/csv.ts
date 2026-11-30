@@ -40,9 +40,18 @@ function textCell(value: string): string {
   return /[";\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-/** A budget code; one Excel would turn into a number ("55.02" -> 55.02, "20.30" -> 20.3) is written as ="…". */
+/** A code Excel with Romanian settings reads as a date (day.month.year), e.g. "20.01.30" (review of PR #12). */
+function looksLikeDate(code: string): boolean {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(code);
+  return m !== null && Number(m[1]) >= 1 && Number(m[1]) <= 31 && Number(m[2]) >= 1 && Number(m[2]) <= 12;
+}
+
+/**
+ * A budget code; one Excel would turn into a number ("55.02" -> 55.02, "20.30" -> 20.3) or a date
+ * ("20.01.30" -> 20.01.2030) is written as ="…" (D-021).
+ */
 function codeCell(code: string): string {
-  return /^\d+(\.\d+)?$/.test(code) ? `"=""${code}"""` : textCell(code);
+  return /^\d+(\.\d+)?$/.test(code) || looksLikeDate(code) ? `"=""${code}"""` : textCell(code);
 }
 
 export function explorerCsv(lines: CsvLine[]): string {

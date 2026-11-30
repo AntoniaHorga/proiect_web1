@@ -19,7 +19,7 @@ describe('explorerCsv', () => {
     const row = (cod: string, titluEconomic: string | null) =>
       explorerCsv([{ an: 2025, cod, denumire: 'X', titluEconomic, aprobat: 0n, realizat: 0n, rataExecutie: null }]).split('\r\n')[2];
     expect(row('55.02', '20.30')).toBe('2025;"=""55.02""";X;"=""20.30""";0;0;');
-    expect(row('70.02.05', '20.01.30')).toBe('2025;70.02.05;X;20.01.30;0;0;');
+    expect(row('70.02.05', '85.01.01')).toBe('2025;70.02.05;X;85.01.01;0;0;');
     expect(row('65.02', '10')).toBe('2025;"=""65.02""";X;"=""10""";0;0;');
     expect(row('51.02.01.03', null)).toBe('2025;51.02.01.03;X;;0;0;');
   });

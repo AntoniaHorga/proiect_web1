@@ -169,7 +169,8 @@ domain key or `toate`). UTF-8 with BOM, a first line `sep=;` (Excel then splits 
 language), `;` separator, CRLF. Amounts are whole lei and the rate a whole percent, rounded half away
 from zero, so no cell has a decimal separator (D-021). Excel ignores the BOM after `sep=;`, so the
 header is ASCII; the line names of the six files are ASCII too. A code Excel would read as a number
-(no dot or one dot, e.g. `55.02`, `20.30`) is written as `="55.02"`, so Excel keeps it as text:
+(no dot or one dot, e.g. `55.02`, `20.30`) or as a date in Romanian settings (`20.01.30`) is written as
+`="55.02"`, so Excel keeps it as text:
 
 ```text
 sep=;

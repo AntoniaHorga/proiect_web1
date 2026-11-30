@@ -57,3 +57,8 @@ export function sectionShares(c: Comparison): ChartSeries[] {
     .map(byYear(c, (v) => (v.pondere === null ? null : v.pondere / 100)))
     .filter((s) => s.cheie !== NECATEGORISIT || s.values.some((x) => x !== null && x > 0));
 }
+
+/** The points a tooltip lists: ECharts passes null, undefined, NaN or "-" for an empty point (review of PR #12). */
+export function tooltipValues<T extends { value: unknown }>(params: T[]): (T & { value: number })[] {
+  return params.filter((p): p is T & { value: number } => typeof p.value === 'number' && Number.isFinite(p.value));
+}
