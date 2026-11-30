@@ -25,6 +25,7 @@
 - D-017 · Authentication details
 - D-018 · Taxonomy exceptions, reconciliation explanation types and publication rules
 - D-019 · Year-over-year comparison base, new lines and the dashboard's totals
+- D-020 · Population: Census 2021 for every published year until annual INS data
 
 ---
 
@@ -137,7 +138,7 @@
 - **Rejected:** Balance including the previous years' surplus (not in the files); estimated CPI values.
 - **Evidence:** user answers 2026-11-26; CONTEXT.md („Rată de execuție”); D-008
 - **Source:** user · confidence high
-- **Owner note:** Bringing 2022 and 2024 to 2025 prices needs the annual indices of every later year, 2023 included; `locality_stats` can hold a 2023 row with CPI only. The exact INS series is part of Q-002.
+- **Owner note:** Bringing 2022 and 2024 to 2025 prices needs the annual indices of every later year, 2023 included; `locality_stats` can hold a 2023 row with CPI only. The exact INS series is part of Q-002. A display ratio of two amounts that SQL already returns (e.g. the DS-001 hero „de 7,1 ori”) may be computed on the page with exact bigint arithmetic, without a contract change (user approval 2026-11-30).
 - **Confirmed:** 2026-11-30
 
 ## D-012 · Citizen/Analytic display mode is a URL preference, not a role
@@ -227,5 +228,15 @@
 - **Why:** 70.02.07 (2025) and 65.02.11 (2024) have no previous value; 2023 is missing (SCOPE §2.1); amounts stay exact in JSON (D-007).
 - **Rejected:** comparing a key with the last year it appeared (silently skips a year); a percentage from 0.
 - **Evidence:** user answers and approval 2026-11-30, plan "Data API, DS-001 and DS-004"; D-010; D-011
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-020 · Population: Census 2021 for every published year until annual INS data
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Narrows D-008. The population of every published year (2022, 2024, 2025) is 4529, the resident population of Comuna Șura Mare at Census 2021 (INS, table 1.5.2, as of 1 December 2021; `data/raw/Tabel-1.05_1.05.2_actualizat.xls`, DATA.md §1). `population_source` is „populația rezidentă la Recensământul 2021 (INS, tabelul 1.5.2)” and is shown in full wherever a per-capita value is shown (DS-001, DS-004). The seed (`npm run db:seed-population`) only fills an empty population and never overwrites one; annual INS data, when entered, replaces it year by year. CPI stays open (Q-002); the inflation adjustment stays hidden.
+- **Why:** An official, dated value with its source, instead of no per-capita view; it is not an estimate.
+- **Rejected:** Waiting for annual INS population data before showing per capita; an interpolated value per year.
+- **Evidence:** user decision 2026-11-30; INS file checked 2026-11-30 (sheet „tab 1.5.2”, row ȘURA MARE → 4529, SHA-256 afd59cb1…); D-008; Q-002
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30

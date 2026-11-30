@@ -121,9 +121,9 @@ investment map and „proiecte” (SCOPE.md §7), JSON export (D-014), „Ai uit
 |---|---|---|---|
 | `finance-positive` | `#15803D` (Green 700) | `#4ADE80` (Green 400) | Încasări realizate, execuție bună (≥80%) |
 | `finance-positive-bg` | `#DCFCE7` (Green 100) | `#052E16` (Green 950) | Fundal badge pozitiv |
-| `finance-warning` | `#B45309` (Amber 700) | `#FBBF24` (Amber 400) | Atenție: Variație an/an +30%–+50% sau execuție slabă (<10%) |
+| `finance-warning` | `#B45309` (Amber 700) | `#FBBF24` (Amber 400) | Atenție: variație an/an peste +30% și peste +50% (nivelul e spus în text și în legendă, 2026-11-30) sau execuție slabă (<10%) |
 | `finance-warning-bg` | `#FEF3C7` (Amber 100) | `#451A03` (Amber 950) | Fundal badge avertisment |
-| `finance-critical` | `#B91C1C` (Red 700) | `#F87171` (Red 400) | Alertă: Variație majoră >+50%, discrepanță reconciliere |
+| `finance-critical` | `#B91C1C` (Red 700) | `#F87171` (Red 400) | Erori și discrepanță reconciliere; nu se folosește pentru variații an/an (2026-11-30) |
 | `finance-critical-bg` | `#FEE2E2` (Red 100) | `#450A0A` (Red 950) | Fundal badge critic |
 
 #### Comparație Duală: Funcționare vs. Investiții

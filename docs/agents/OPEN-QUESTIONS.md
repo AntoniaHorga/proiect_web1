@@ -36,6 +36,7 @@
 - **Blocks:** Calculele exacte per capita și ajustarea la inflație în interfață.
 - **Who answers:** Utilizatorul / INS Tempo Online.
 - **Proposed answer:** Preluarea populației după domiciliu/rezidență din INS Tempo Online pentru Comuna Șura Mare și a indicelui prețurilor de consum (IPC) pentru 2022, 2024, 2025; stocate în tabelul `locality_stats`, introduse de utilizator din INS Tempo Online. IPC: media anuală, cu sumele aduse la prețurile din 2025 (D-011). Nu se folosesc valori estimative sau inventate: până la introducere tabelul rămâne gol, iar calculele per capita și ajustarea la inflație nu se afișează.
+- **Partly answered (2026-11-30):** Population: 4529, the resident population at Census 2021 (INS, table 1.5.2, as of 1 December 2021), used for every published year until annual INS data (D-020; source in DATA.md §1). Still open: the annual average CPI series (inflation adjustment stays hidden).
 
 ## Q-003 · Cum sunt stocate fișierele originale încărcate pentru audit (Object storage vs. sistem de fișiere local)?
 - **Status:** answered
