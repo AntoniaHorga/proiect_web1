@@ -1,7 +1,7 @@
 // The explorer's levels (DS-002, Q-006): children of the current node from the SQL rollup rows,
 // the drill-down that skips single-child levels, the shares and the taxonomy notes per chapter.
 import { describe, expect, it } from 'vitest';
-import { buildExplorer, describeNode, explorerHref, type ExplorerRow } from '../../src/lib/budget/explorer';
+import { buildExplorer, describeNode, explorerHref, filterBarState, type ExplorerRow } from '../../src/lib/budget/explorer';
 import { readableTextColor } from '../../src/lib/budget/contrast';
 
 const LEI = 100n;
@@ -180,5 +180,33 @@ describe('labels for the tiles and the panel header (DS-002)', () => {
     expect(describeNode(at({ domeniu: 'apa', cod: '74.02' })!.copii.find((c) => c.cheie === '74.02.06')!, 2025)).toBe(
       'Linie de detaliu din fișierul oficial de cheltuieli 2025.',
     );
+  });
+});
+
+describe('filterBarState (review of PR #11, findings 1 and 2)', () => {
+  const requested = { an: null, view: 'economic' as const, domeniu: null, cod: '65.02', titlu: '20', sectiune: 'investitii' as const };
+
+  it('uses the year the query resolved, never 0, when the URL has no year', () => {
+    const s = filterBarState(requested, 2025, 'empty');
+    expect(s.selection.an).toBe(2025);
+    expect(explorerHref(s.selection)).not.toContain('an=0');
+  });
+
+  it('on an empty result, starts every link from the root of the view and offers no CSV', () => {
+    expect(filterBarState(requested, 2025, 'empty')).toEqual({
+      selection: { an: 2025, view: 'economic', domeniu: null, cod: null, titlu: null, sectiune: 'investitii' },
+      csvHref: null,
+    });
+  });
+
+  it('after a missing level, links and the CSV follow the root that is shown', () => {
+    expect(filterBarState(requested, 2024, 'missing')).toEqual({
+      selection: { an: 2024, view: 'economic', domeniu: null, cod: null, titlu: null, sectiune: 'investitii' },
+      csvHref: '/api/explorator/csv?an=2024&view=economic&sectiune=investitii',
+    });
+  });
+
+  it('keeps the requested path and gives its CSV when the level exists', () => {
+    expect(filterBarState(requested, 2025, 'ok').csvHref).toBe('/api/explorator/csv?an=2025&view=economic&cod=65.02&titlu=20&sectiune=investitii');
   });
 });

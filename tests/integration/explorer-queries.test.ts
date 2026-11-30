@@ -312,6 +312,31 @@ describe('searchLines (C-006, D-021)', () => {
   });
 });
 
+describe('review of PR #11', () => {
+  it('finding 4: a code deeper than a paragraph links to its subchapter with the paragraph selected', async () => {
+    await inRollback(async (tx) => {
+      const y = await year2990(tx);
+      await fn(tx, y.expense, '74.02.05.01.03', 'Colectare selectiva', 10n, 5n);
+      const hit = (await searchLines(tx, 'colectare selectiva')).ani.find((a) => a.an === 2990)!.rezultate[0]!;
+      expect(hit.explorator).toEqual({ domeniu: 'apa_canalizare_mediu', cod: '74.02.05', sel: '74.02.05.01' });
+    });
+  });
+
+  it('finding 6: the year total and the domains count the same lines (a functional line with no code is in neither)', async () => {
+    await inRollback(async (tx) => {
+      const y = await year2990(tx);
+      row += 1;
+      await tx.insert(expenseLines).values({
+        importId: y.expense, sourceRow: row, block: 'functional', functionalCode: null, name: 'fără cod',
+        isSummary: false, isLeaf: true, crediteBugetareDefinitive: 0n, platiEfectuate: 999n * LEI,
+      });
+      const e = await explorer(tx, {});
+      expect(e.totalAn).toBe(e.total.realizat);
+      expect(e.copii.reduce((t, c) => t + (c.ponderePlati ?? 0), 0)).toBe(10000);
+    });
+  });
+});
+
 describe('seedTaxonomy fills the 70.02.05 note on an existing mapping, never overwriting one', () => {
   it('sets a missing note and keeps an edited one', async () => {
     await inRollback(async (tx) => {

@@ -103,6 +103,15 @@ test.describe('DS-002 /explorator', () => {
   });
 });
 
+test('review of PR #11, finding 7: a selection is announced briefly; the panel header has a name', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/explorator?an=2025&domeniu=educatie_cultura&cod=65.02');
+  await expect(page.getByRole('complementary', { name: 'Detalii' })).not.toHaveAttribute('aria-live', /.+/);
+  await page.getByRole('button', { name: /Servicii auxiliare pentru educatie/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Selectat: Servicii auxiliare pentru educatie' })).toBeAttached();
+  await expect(page.getByRole('group', { name: /Servicii auxiliare pentru educatie/ })).toBeVisible();
+});
+
 test.describe('DS-003 /cautare', () => {
   test('finds a line in every published year and links expenses to the explorer', async ({ page }) => {
     await page.goto('/cautare?q=iluminat');
