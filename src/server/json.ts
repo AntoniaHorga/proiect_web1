@@ -21,3 +21,6 @@ export function withJsonErrors<A extends unknown[]>(handler: (...args: A) => Pro
     }
   };
 }
+
+/** C-004 / C-005: the selected node is not in the year. */
+export const levelNotFound = () => jsonResponse({ error: 'nivel_inexistent' }, 404);

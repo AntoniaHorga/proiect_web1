@@ -33,6 +33,8 @@ export interface ExplorerChild {
   /** The budget code; null for a domain. */
   cod: string | null;
   denumire: string;
+  /** The small tag on the tile and the panel header, e.g. "Domeniu · 65.02, 67.02", "Titlul 20 · Funcționare". */
+  eticheta: string;
   culoare: string;
   aprobat: bigint;
   realizat: bigint;
@@ -60,6 +62,33 @@ export interface ExplorerLevel {
 }
 
 const join = (keys: string[]) => keys.join('|');
+
+const LEVEL_LABEL: Record<Level, string> = {
+  domeniu: 'Domeniu',
+  capitol: 'Capitol',
+  subcapitol: 'Subcapitol',
+  paragraf: 'Paragraf',
+  titlu: 'Titlul',
+  articol: 'Articol',
+};
+const LEVEL_PLURAL: Record<Level, string> = {
+  domeniu: 'domenii',
+  capitol: 'capitole',
+  subcapitol: 'subcapitole',
+  paragraf: 'paragrafe',
+  titlu: 'titluri',
+  articol: 'articole',
+};
+const SECTION_LABEL: Record<string, string> = { functionare: 'Funcționare', investitii: 'Investiții' };
+
+/** The panel header's short description: what "Vezi detaliile" opens, from the data only. */
+export function describeNode(c: Pick<ExplorerChild, 'linieUnica' | 'subnivel'>, an: number): string {
+  if (c.linieUnica) return `Un singur rând de detaliu: ${c.linieUnica.cod} ${c.linieUnica.denumire}.`;
+  if (!c.subnivel) return `Linie de detaliu din fișierul oficial de cheltuieli ${an}.`;
+  const names = c.subnivel.primele.map((p) => (p.cod ? `${p.cod} ${p.denumire}` : p.denumire)).join('; ');
+  const more = c.subnivel.numar - c.subnivel.primele.length;
+  return `Cuprinde ${c.subnivel.numar} ${LEVEL_PLURAL[c.subnivel.nivel]}: ${names}${more > 0 ? ` și încă ${more}` : ''}.`;
+}
 
 /** Exact a / b in basis points, rounded half up; null when either is not positive. */
 function share(a: bigint, b: bigint): number | null {
@@ -136,8 +165,16 @@ export function buildExplorer(
     };
   };
 
+  const childLevel = LEVELS[view][keys.length]!;
+  const tag = (c: ExplorerRow): string => {
+    const code = c.keys.at(-1)!;
+    if (childLevel === 'domeniu') return `Domeniu · ${[...chapters(c.keys)].sort().join(', ')}`;
+    const section = view === 'economic' && childLevel !== 'capitol' ? SECTION_LABEL[c.culoare] : undefined;
+    return `${LEVEL_LABEL[childLevel]} ${code}${section ? ` · ${section}` : ''}`;
+  };
+
   return {
-    nivel: LEVELS[view][keys.length]!,
+    nivel: childLevel,
     cale: [...Array(keys.length + 1).keys()].map((i) => {
       const k = keys.slice(0, i);
       return {
@@ -152,6 +189,7 @@ export function buildExplorer(
       cheie: c.keys.at(-1)!,
       cod: codeOf(view, c.keys),
       denumire: c.denumire,
+      eticheta: tag(c),
       culoare: c.culoare,
       aprobat: c.aprobat,
       realizat: c.realizat,

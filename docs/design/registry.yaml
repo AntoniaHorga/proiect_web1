@@ -14,14 +14,18 @@ designs:
     kind: screen
     title: Explorator de Buget (Treemap & Adnotări)
     route: /explorator
-    status: approved  # 2026-11-30: mock redrawn from the approved version, only the Q-006 changes (two views, state in the URL), real 2025 figures, photos replaced by a fixed-height token header, „Vezi detaliile” drill-down (single-child levels skipped), table under the treemap; map, Mod Cetățean/Analitic and JSON removed; annotations kept in the mock (next cycle). Confirmed by the user 2026-11-30. Added 2026-11-30: the filter bar (an, vedere, secțiune, Export CSV) is sticky under the header; at 360 px it is one compact row of picks showing the current values; changing year, view or section, or drilling down, keeps the scroll position
+    status: implemented  # 2026-11-30: built from the confirmed mock: two Q-006 views (ECharts treemap, D-002), sticky filter bar, panel, „Vezi detaliile”, table, CSV (C-005). Not built: annotations panel (next cycle). Mock history: 2026-11-30: mock redrawn from the approved version, only the Q-006 changes (two views, state in the URL), real 2025 figures, photos replaced by a fixed-height token header, „Vezi detaliile” drill-down (single-child levels skipped), table under the treemap; map, Mod Cetățean/Analitic and JSON removed; annotations kept in the mock (next cycle). Confirmed by the user 2026-11-30. Added 2026-11-30: the filter bar (an, vedere, secțiune, Export CSV) is sticky under the header; at 360 px it is one compact row of picks showing the current values; changing year, view or section, or drilling down, keeps the scroll position
     mock: docs/design/mocks/02-explorator.html
+    source: ["src/app/(buget)/explorator/page.tsx", "src/app/(buget)/explorator/explorer-view.tsx", "src/app/(buget)/explorator/treemap.tsx", "src/app/(buget)/explorator/filter-bar.tsx"]
+    screens: docs/design/screens/DS-002.*.png
   - id: DS-003
     kind: screen
     title: Căutare Bugetară („Unde s-au dus banii?”)
     route: /cautare
-    status: approved
+    status: implemented  # 2026-11-30: search box (?q=), results per published year, highlighted match, amounts, execution bar, link to the explorer (D-021, C-006); without the thumbnails, citizen tags, suggestion chips, filters, summary card, CSV/JSON export (not in the plan) and Mod Analitic (D-012)
     mock: docs/design/mocks/03-cautare.html
+    source: ["src/app/(buget)/cautare/page.tsx"]
+    screens: docs/design/screens/DS-003.*.png
   - id: DS-004
     kind: screen
     title: Comparații An/An & Indicatori Per Capita (YoY LAG & IPC)

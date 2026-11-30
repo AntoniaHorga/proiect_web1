@@ -49,8 +49,7 @@
 - **Rejected:** Separate backend services / microservices (unnecessary complexity for coursework), client-side only aggregation, or non-relational database.
 - **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23; production database changed by the user, 2026-11-29 (D-015); charts on DS-001/DS-004 as tables with CSS bars until ECharts is added, user approval 2026-11-30 (plan "Data API, DS-001 and DS-004")
 - **Source:** user · confidence high
-- **Owner note:** DS-001 and DS-004 may use tables with CSS bars (widths from the SQL percentages, DESIGN.md tokens) until ECharts is installed; ECharts is not installed yet.
-- **Confirmed:** 2026-11-30
+- **Owner note:** DS-001 and DS-004 may use tables with CSS bars (widths from the SQL percentages, DESIGN.md tokens) until they are redrawn with charts. ECharts is installed since 2026-11-30 (`echarts` 6.0.0, pinned) for the DS-002 treemap (plan "Explorer and search").
 
 ## D-003 · Exact numeric representation for monetary values
 - **Status:** approved

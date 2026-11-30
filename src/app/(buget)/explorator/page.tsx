@@ -1,0 +1,250 @@
+// DS-002 (/explorator): the budget explorer in the two Q-006 views. The view is in the URL:
+// ?an=&view=functional|economic&domeniu=&cod=&titlu=&sectiune=&sel= (PATTERN-004). Data from
+// getExplorer, the same function as C-004 (PATTERN-009).
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { listPublishedYears } from '../../../db/budget-queries';
+import { getExplorer, type Explorer, type ExplorerSelection } from '../../../db/explorer-queries';
+import { describeNode, explorerHref, type ExplorerChild } from '../../../lib/budget/explorer';
+import { readExplorerParams } from '../../../lib/budget/view-params';
+import { formatBasisPoints, formatLei } from '../../../lib/money';
+import { getDb } from '../../../server/db';
+import { cardClass, EmptyState } from '../budget-ui';
+import { ExplorerView, type Tile } from './explorer-view';
+import { FilterBar } from './filter-bar';
+
+export const dynamic = 'force-dynamic';
+
+/** Tile colours: DESIGN.md tokens (7 domains, Funcționare / Investiții). */
+const COLOR_VAR: Record<string, string> = {
+  drumuri_transport: '--domain-drumuri',
+  apa_canalizare_mediu: '--domain-apa',
+  iluminat_dezvoltare: '--domain-iluminat',
+  educatie_cultura: '--domain-educatie',
+  asistenta_sociala_sanatate: '--domain-social',
+  administratie: '--domain-administratie',
+  agricultura: '--domain-agricultura',
+  functionare: '--dual-operating',
+  investitii: '--dual-investment',
+};
+const colorVar = (key: string) => COLOR_VAR[key] ?? '--fg-subtle';
+
+const LEVEL_TITLE: Record<Explorer['nivel'], string> = {
+  domeniu: 'Domeniu',
+  capitol: 'Capitol',
+  subcapitol: 'Subcapitol',
+  paragraf: 'Paragraf',
+  titlu: 'Titlu',
+  articol: 'Articol',
+};
+const pct = (bp: number | null) => (bp === null ? '—' : formatBasisPoints(bp));
+const ROOT = { domeniu: null, cod: null, titlu: null };
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6">{children}</main>;
+}
+
+export default async function ExplorerPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const read = readExplorerParams((name) => params[name]);
+  if (!read.ok) notFound();
+  const { sel, ...selection } = read.value;
+  const db = getDb();
+
+  let explorer = await getExplorer(db, selection);
+  if (explorer === 'an_nepublicat') {
+    const years = await listPublishedYears(db);
+    return (
+      <Shell>
+        <h1 className="text-2xl font-bold">Explorator de buget</h1>
+        <EmptyState years={years} hrefFor={(an) => explorerHref({ ...selection, ...ROOT, an })} />
+      </Shell>
+    );
+  }
+  // A level missing in the year (e.g. after a year switch): the root of that year, with a notice.
+  let missing = false;
+  if (explorer === 'nivel_inexistent' && (selection.domeniu || selection.cod)) {
+    missing = true;
+    explorer = await getExplorer(db, { ...selection, ...ROOT });
+  }
+
+  const s: ExplorerSelection = typeof explorer === 'string' ? selection : { ...selection, ...pathOf(explorer), an: explorer.an };
+  const an = typeof explorer === 'string' ? (selection.an ?? 0) : explorer.an;
+  const years = typeof explorer === 'string' ? await listPublishedYears(db) : explorer.aniPublicati;
+  const href = (patch: Partial<ExplorerSelection>) => explorerHref({ ...s, ...patch });
+
+  const filterBar = (
+    <FilterBar
+      urlKey={href({})}
+      years={years.map((y) => ({ text: String(y), href: href({ an: y }), current: y === an }))}
+      views={[
+        { text: 'Funcțională', href: explorerHref({ an, view: 'functional', ...ROOT, sectiune: null }), current: s.view === 'functional' },
+        { text: 'Economică', href: explorerHref({ an, view: 'economic', ...ROOT, sectiune: null }), current: s.view === 'economic' },
+      ]}
+      sections={[
+        { text: 'Toate (100%)', href: href({ sectiune: null, titlu: null }), current: s.sectiune === null },
+        { text: 'Investiții', href: href({ sectiune: 'investitii', titlu: null }), current: s.sectiune === 'investitii' },
+        { text: 'Funcționare', href: href({ sectiune: 'functionare', titlu: null }), current: s.sectiune === 'functionare' },
+      ]}
+      sectionsEnabled={s.view === 'economic'}
+      csvHref={href({}).replace('/explorator', '/api/explorator/csv')}
+    />
+  );
+
+  // The section filter can leave nothing (no line of that section in the year).
+  if (typeof explorer === 'string') {
+    return (
+      <Shell>
+        {filterBar}
+        <section className={`${cardClass} text-center`}>
+          <h1 className="mb-2 text-lg font-bold">Niciun rezultat pentru filtrele curente</h1>
+          <p className="mb-4 text-sm text-fg-muted">Nu există cheltuieli înregistrate pentru combinația de filtre selectată în anul {an}.</p>
+          <Link href={explorerHref({ an, view: s.view, ...ROOT, sectiune: null })} scroll={false} className="text-sm font-semibold text-brand-primary">
+            Resetează filtrele
+          </Link>
+        </section>
+      </Shell>
+    );
+  }
+
+  const e = explorer;
+  const tiles: Tile[] = e.copii.map((c) => toTile(c, e, an));
+  const drawn = tiles.filter((t) => t.realizat > 0n);
+  const initial = (sel && tiles.some((t) => t.cheie === sel) ? sel : (drawn[0] ?? tiles[0])!.cheie);
+  const level = LEVEL_TITLE[e.nivel];
+
+  return (
+    <Shell>
+      <nav aria-label="Nivel curent" className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
+        <span>Navigare:</span>
+        {e.cale.map((c, i) => {
+          const text = i === 0 ? `${c.denumire} ${an}` : c.cod ? `${c.cod} ${c.denumire}` : c.denumire;
+          return i === e.cale.length - 1 ? (
+            <span key={i} aria-current="location" className="font-bold text-fg-default">
+              {text}
+            </span>
+          ) : (
+            <span key={i} className="flex items-center gap-2">
+              <Link href={href({ ...c.selectie })} scroll={false} className="font-semibold text-brand-primary no-underline hover:underline">
+                {text}
+              </Link>
+              <span className="text-fg-subtle">/</span>
+            </span>
+          );
+        })}
+      </nav>
+
+      {filterBar}
+
+      {missing && (
+        <p role="status" className="rounded-lg border border-brand-gold/40 bg-brand-gold-subtle px-4 py-3 text-sm text-fg-default">
+          Nivelul cerut nu există în {an}; sunt afișate toate cheltuielile anului.
+        </p>
+      )}
+
+      <div className="grid items-start gap-5 min-[1120px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <ExplorerView
+          key={href({})}
+          title={`Hartă Ierarhică a Cheltuielilor (Treemap ${an}) · ${s.view === 'functional' ? 'Vederea funcțională' : 'Vederea economică'}`}
+          meta={`Suprafața fiecărui dreptunghi reflectă proporția din plățile efectuate (Total nivel: ${formatLei(e.total.realizat)})`}
+          note={e.note[0] ?? null}
+          an={an}
+          tiles={tiles}
+          initial={initial}
+          hiddenCount={tiles.length - drawn.length}
+          lastLevel={tiles.every((t) => t.href === null)}
+        />
+      </div>
+
+      <section className={cardClass} aria-labelledby="detaliu">
+        <h2 id="detaliu" className="mb-3 text-base font-bold">
+          Tabel: {level} ({e.copii.length})
+        </h2>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm max-[699px]:block">
+            <thead className="max-[699px]:hidden">
+              <tr className="bg-bg-surface-subtle text-left text-xs text-fg-muted">
+                <th className="px-3 py-2 font-semibold">{level}</th>
+                <th className="px-3 py-2 text-right font-semibold">Buget aprobat definitiv</th>
+                <th className="px-3 py-2 text-right font-semibold">Plăți efectuate</th>
+                <th className="px-3 py-2 text-right font-semibold">Rată de execuție</th>
+                <th className="px-3 py-2 text-right font-semibold">Pondere în nivel</th>
+              </tr>
+            </thead>
+            <tbody className="max-[699px]:block">
+              {e.copii.map((c, i) => (
+                <Row key={c.cheie} child={c} tile={tiles[i]!} />
+              ))}
+            </tbody>
+            <tfoot className="max-[699px]:block">
+              <tr className="bg-bg-surface-subtle font-bold max-[699px]:block max-[699px]:py-2">
+                <td className="px-3 py-2 max-[699px]:block max-[699px]:px-0">Total</td>
+                <Cell label="Buget aprobat definitiv">{formatLei(e.total.aprobat)}</Cell>
+                <Cell label="Plăți efectuate">{formatLei(e.total.realizat)}</Cell>
+                <Cell label="Rată de execuție">{pct(e.total.rataExecutie)}</Cell>
+                <Cell label="Pondere în nivel">{e.total.realizat > 0n ? '100,0%' : '—'}</Cell>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </Shell>
+  );
+}
+
+function pathOf(e: Explorer) {
+  return { domeniu: e.domeniu, cod: e.cod, titlu: e.titlu };
+}
+
+function toTile(c: ExplorerChild, e: Explorer, an: number): Tile {
+  return {
+    cheie: c.cheie,
+    eticheta: c.eticheta,
+    denumire: c.denumire,
+    culoare: colorVar(c.culoare),
+    aprobat: c.aprobat,
+    realizat: c.realizat,
+    rataExecutie: c.rataExecutie,
+    pondere: c.pondere,
+    ponderePlati: c.ponderePlati,
+    note: c.note,
+    descriere: describeNode(c, an),
+    href: c.detalii ? explorerHref({ an, view: e.view, sectiune: e.sectiune, ...c.detalii }) : null,
+    linieUnica: c.linieUnica !== null,
+  };
+}
+
+/** A value cell; below 700 px the rows stack and each value gets its column name. */
+function Cell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <td className="px-3 py-2 text-right tabular-nums max-[699px]:flex max-[699px]:justify-between max-[699px]:gap-2 max-[699px]:px-0 max-[699px]:py-0.5">
+      <span className="text-xs font-normal text-fg-subtle min-[700px]:hidden">{label}</span>
+      {children}
+    </td>
+  );
+}
+
+function Row({ child: c, tile }: { child: ExplorerChild; tile: Tile }) {
+  return (
+    <tr className="border-t border-border-default align-top max-[699px]:block max-[699px]:py-2">
+      <td className="px-3 py-2.5 max-[699px]:block max-[699px]:px-0">
+        <span aria-hidden="true" className="mr-1.5 inline-block size-2.5 rounded-xs" style={{ background: `var(${tile.culoare})` }} />
+        {tile.href ? (
+          <Link href={tile.href} scroll={false} className="font-semibold text-brand-primary no-underline hover:underline">
+            {c.denumire}
+          </Link>
+        ) : (
+          c.denumire
+        )}
+        {c.cod && <span className="block font-mono text-xs text-fg-subtle">{c.cod}</span>}
+        {c.realizat <= 0n && (
+          <span className="mt-1 inline-block rounded-sm bg-finance-warning-bg px-1.5 text-xs font-bold text-finance-warning">nu apare în treemap</span>
+        )}
+      </td>
+      <Cell label="Buget aprobat definitiv">{formatLei(c.aprobat)}</Cell>
+      <Cell label="Plăți efectuate">{formatLei(c.realizat)}</Cell>
+      <Cell label="Rată de execuție">{pct(c.rataExecutie)}</Cell>
+      <Cell label="Pondere în nivel">{pct(c.pondere)}</Cell>
+    </tr>
+  );
+}

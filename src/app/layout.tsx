@@ -26,6 +26,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <a href="/" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
                 Tablou de bord
               </a>
+              <a href="/explorator" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
+                Explorator
+              </a>
+              <a href="/cautare" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
+                Căutare
+              </a>
               <a href="/comparatii" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
                 Comparații an/an
               </a>

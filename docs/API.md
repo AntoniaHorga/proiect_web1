@@ -1,10 +1,12 @@
 # Data API
 
 Read-only REST endpoints (Next.js Route Handlers) over the **published** budget data. Each one
-is a provided contract in `docs/agents/CONTRACTS.md` (C-001…C-003). The screens DS-001 (`/`) and
-DS-004 (`/comparatii`) call the same functions (`src/db/budget-queries.ts`) directly.
+is a provided contract in `docs/agents/CONTRACTS.md` (C-001…C-006). The screens DS-001 (`/`),
+DS-002 (`/explorator`), DS-003 (`/cautare`) and DS-004 (`/comparatii`) call the same functions
+(`src/db/budget-queries.ts`, `src/db/explorer-queries.ts`) directly.
 
-This is a data interface, not a user-facing export: the export for users is CSV only (D-014).
+This is a data interface, not a user-facing export: the export for users is CSV only (D-014),
+C-005 below.
 The endpoints are public (visitor role), like the screens.
 
 ## Common rules
@@ -25,6 +27,7 @@ The endpoints are public (visitor role), like the screens.
 | 400 | `{ "error": "parametru_invalid", "parametru": "an" }` | a parameter has a value not listed below |
 | 404 | `{ "error": "an_nepublicat" }` | the year has no published data |
 | 400 | `{ "error": "populatie_lipsa" }` | `unitate=per-locuitor` while a published year has no population (C-003) |
+| 404 | `{ "error": "nivel_inexistent" }` | the explorer node is not in the year, or has nothing below it (C-004, C-005) |
 | 500 | `{ "error": "eroare_interna" }` | an unexpected server error (for example, the database is unreachable); details go only to the server log |
 
 ## C-001 · `GET /api/sinteza?an=2025`
@@ -108,10 +111,100 @@ Automatic signals per functional subchapter, on payments (D-010, D-019). Same `a
 this is how the moved chapters (FEADR 48.02.04 → 45.02.53, PNRR 42.02.88 → 43.02.49) stay
 comparable and explained.
 
+## C-004 · `GET /api/explorator?an=2025&view=functional&domeniu=educatie_cultura&cod=65.02`
+
+One level of the explorer (DS-002), in one of the two Q-006 views. Expenses only, payments
+(`plati_efectuate`) and credite bugetare definitive, from the detail lines of the published
+batch of the year (D-011).
+
+| Parameter | Values | Default |
+|---|---|---|
+| `an` | four digits | latest published year |
+| `view` | `functional` (Domeniu → Capitol → Subcapitol → Paragraf, functional block), `economic` (Capitol → Titlu → Articol, mixed block) | `functional` |
+| `domeniu` | a domain key (`functional` only); required with `cod` | root |
+| `cod` | `functional`: a chapter or subchapter (`65.02`, `65.02.04`); `economic`: a chapter (`65.02`) | — |
+| `titlu` | `economic` only, with `cod`: a titlu (`20`) | — |
+| `sectiune` | `economic` only: `functionare`, `investitii` (by the titlu, D-009 section axis) | both |
+| `sel` | accepted and ignored (the page's selected tile) | — |
+
+A parameter that does not belong to the view (e.g. `titlu` in `functional`) is a 400.
+
+```jsonc
+{
+  "an": 2025, "aniPublicati": [2022, 2024, 2025],
+  "view": "functional", "domeniu": "educatie_cultura", "cod": "65.02", "titlu": null, "sectiune": null,
+  "nivel": "subcapitol",                       // the level of copii[]
+  "cale": [                                    // breadcrumb, root first
+    { "nivel": null, "cod": null, "denumire": "Toate cheltuielile", "selectie": { "domeniu": null, "cod": null, "titlu": null } },
+    { "nivel": "domeniu", "cod": null, "denumire": "Educație și Cultură", "selectie": { … } },
+    { "nivel": "capitol", "cod": "65.02", "denumire": "INVATAMANT", "selectie": { … } }
+  ],
+  "total": { "aprobat": "583679000", "realizat": "452232300", "rataExecutie": 7748 },
+  "totalAn": "2194027900",                     // the year's payments (functional block)
+  "copii": [{
+    "cheie": "65.02.04", "cod": "65.02.04", "denumire": "Invatamant secundar",
+    "eticheta": "Subcapitol 65.02.04",
+    "culoare": "educatie_cultura",             // domain key, or functionare / investitii
+    "aprobat": "411027000", "realizat": "337308500", "rataExecutie": 8206,
+    "pondere": 7459,                           // share of the level's payments
+    "ponderePlati": 1537,                      // share of the year's payments
+    "note": [],                                // D-009 notes of the chapters in this node
+    "detalii": null,                           // where one level down leads (single-child levels skipped)
+    "linieUnica": { "cod": "65.02.04.01", "denumire": "Invatamant secundar inferior" },
+    "subnivel": null                           // { nivel, numar, primele[] } when detalii is set
+  }],
+  "note": []                                   // economic view: the Q-006 note on 70.02.05
+}
+```
+
+Children are ordered by payments, largest first (Necategorisit last). Children with 0 or negative
+payments are listed too (DS-002 shows them only in the table, D-021).
+
+## C-005 · `GET /api/explorator/csv?…`
+
+The detail lines under the same node as C-004 (same parameters and errors), as CSV (Q-004,
+D-014, D-021): `content-type: text/csv; charset=utf-8`, `content-disposition: attachment;
+filename="buget-sura-mare-<an>-<view>-<cod>.csv"` (`<cod>` is the code, `cod-titlu`, the
+domain key or `toate`). UTF-8 with BOM, `;` separator, CRLF, decimal comma:
+
+```text
+An;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție
+2025;65.02.04.01;Invatamant secundar inferior;;4110270,00;3373085,00;82,06
+```
+
+`Cod Capitol` is the functional code (functional view) or the chapter (economic view);
+`Titlu Economic` is the economic code of a mixed-block line, empty in the functional view.
+`Procent Execuție` is empty when the credite are not positive.
+
+## C-006 · `GET /api/cautare?q=iluminat`
+
+Line names that contain `q`, ignoring case and Romanian diacritics (D-021): functional expense
+lines and revenue lines, at every level, in every published year (newest first). At most 50
+results per year, largest `realizat` first, with the total count. `q`: 3 to 100 characters after
+trimming, else 400 `parametru_invalid` (`q`).
+
+```jsonc
+{
+  "q": "iluminat",
+  "ani": [{
+    "an": 2025, "total": 1,
+    "rezultate": [{
+      "tip": "cheltuieli",                     // or "venituri" (prevederi / încasări)
+      "cod": "70.02.06", "denumire": "Iluminat public si electrificari",
+      "aprobat": "34549000", "realizat": "34103400", "rataExecutie": 9871,
+      "explorator": { "domeniu": "iluminat_dezvoltare", "cod": "70.02", "sel": "70.02.06" }  // null for revenues
+    }]
+  }]
+}
+```
+
 ## Examples
 
 ```bash
 curl -s 'http://localhost:3000/api/sinteza?an=2024'
 curl -s 'http://localhost:3000/api/semnale'
 curl -s 'http://localhost:3000/api/comparatii?axa=capitol'
+curl -s 'http://localhost:3000/api/explorator?view=economic&cod=65.02&sectiune=investitii'
+curl -s -o explorator.csv 'http://localhost:3000/api/explorator/csv?domeniu=educatie_cultura&cod=65.02'
+curl -s 'http://localhost:3000/api/cautare?q=iluminat'
 ```
