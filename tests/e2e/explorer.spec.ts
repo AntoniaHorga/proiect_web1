@@ -32,7 +32,7 @@ test.describe('data API', () => {
     expect(res.headers()['content-type']).toBe('text/csv; charset=utf-8');
     expect(res.headers()['content-disposition']).toBe('attachment; filename="buget-sura-mare-2025-functional-65.02.csv"');
     const text = (await res.body()).toString('utf8');
-    expect(text.startsWith('﻿sep=;\r\nAn;Cod Capitol;Denumire;Titlu Economic;Sumă Aprobată;Sumă Executată;Procent Execuție\r\n')).toBe(true);
+    expect(text.startsWith('﻿sep=;\r\nAn;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie\r\n')).toBe(true);
     expect(text).toContain('\r\n2025;65.02.04.01;Invatamant secundar inferior;;4110270;3373085;82\r\n');
     expect((await request.get('/api/explorator/csv?view=economic&domeniu=apa_canalizare_mediu')).status()).toBe(400);
   });
