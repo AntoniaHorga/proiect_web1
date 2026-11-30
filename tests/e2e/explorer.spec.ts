@@ -167,17 +167,21 @@ test.describe('plan "Polish after the live check"', () => {
 });
 
 test.describe('plan "Polish after the second live check"', () => {
-  test('the filter bar controls keep their place when the view changes; the Secțiune slot stays empty in the functional view', async ({ page }) => {
-    for (const width of [1440, 900, 360]) {
+  test('the filter bar controls keep their place when the view changes; the Secțiune slot is reserved from 1120 px and at 360 px', async ({ page }) => {
+    const boxes = async () => {
+      const nav = page.getByRole('navigation', { name: 'Filtre' }).filter({ visible: true });
+      await expect(nav).toHaveCount(1);
+      return nav.locator(':scope > *').evaluateAll((els) =>
+        els
+          .filter((e) => getComputedStyle(e).display !== 'none')
+          .map((e) => {
+            const r = e.getBoundingClientRect();
+            return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+          }),
+      );
+    };
+    for (const width of [1440, 1120, 360]) {
       await page.setViewportSize({ width, height: 800 });
-      const boxes = async () => {
-        const nav = page.getByRole('navigation', { name: 'Filtre' }).filter({ visible: true });
-        await expect(nav).toHaveCount(1);
-        return nav.locator(':scope > *').evaluateAll((els) => els.map((e) => {
-          const r = e.getBoundingClientRect();
-          return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
-        }));
-      };
       await page.goto('/explorator?an=2025');
       const functional = await boxes();
       await page.goto('/explorator?an=2025&view=economic');
@@ -185,22 +189,35 @@ test.describe('plan "Polish after the second live check"', () => {
       expect(functional, `${width} px`).toEqual(economic);
       expect(functional.length, `${width} px`).toBe(4);
     }
+    // 700-1119 px: no empty row in the functional view; in the economic view Secțiune takes a new row
+    // and An, Vedere and Export CSV stay where they were.
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.goto('/explorator?an=2025');
+    const functional = await boxes();
+    await page.goto('/explorator?an=2025&view=economic');
+    const economic = await boxes();
+    expect(functional).toHaveLength(3);
+    expect(economic).toHaveLength(4);
+    expect([economic[0], economic[1], economic[3]]).toEqual(functional);
+    expect(economic[2]![1]).toBeGreaterThan(functional[0]![1] + functional[0]![3]);
   });
 
-  test('a legend under the treemap names the colours of the level: 7 domains, or the 2 sections below a chapter', async ({ page }) => {
+  test('a legend under the treemap names only the colours drawn', async ({ page }) => {
     const domains = ['Drumuri și Transport', 'Apă, Canalizare și Mediu', 'Iluminat Public și Dezvoltare Locală', 'Educație și Cultură',
       'Asistență Socială și Sănătate', 'Administrație, Ordine Publică și Datorie', 'Agricultură și Alte Acțiuni Economice'];
     for (const width of [1440, 360]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const path of ['/explorator?an=2025', '/explorator?an=2025&view=economic']) {
-        await page.goto(path);
-        const legend = page.getByRole('list', { name: 'Legenda culorilor' });
-        await expect(legend).toBeVisible();
-        for (const d of domains) await expect(legend.getByRole('listitem').filter({ hasText: d })).toHaveCount(1);
-      }
-      await page.goto('/explorator?an=2025&view=economic&cod=51.02');
       const legend = page.getByRole('list', { name: 'Legenda culorilor' });
+      await page.goto('/explorator?an=2025');
+      await expect(legend).toBeVisible();
+      await expect(legend.getByRole('listitem')).toHaveCount(7);
+      for (const d of domains) await expect(legend.getByRole('listitem').filter({ hasText: d })).toHaveCount(1);
+      await page.goto('/explorator?an=2025&domeniu=educatie_cultura');
+      await expect(legend.getByRole('listitem')).toHaveText(['Educație și Cultură']);
+      await page.goto('/explorator?an=2025&view=economic&cod=51.02');
       await expect(legend.getByRole('listitem')).toHaveText(['Funcționare', 'Investiții']);
+      await page.goto('/explorator?an=2025&view=economic&cod=51.02&sectiune=investitii');
+      await expect(legend.getByRole('listitem')).toHaveText(['Investiții']);
     }
   });
 

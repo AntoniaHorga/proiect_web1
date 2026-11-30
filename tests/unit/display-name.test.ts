@@ -1,5 +1,6 @@
-// D-023: official line names written only in capitals are shown in sentence case; Roman numerals,
-// the acronyms TVA, UE, FEN and code prefixes stay as in the file. Names with a lowercase letter are unchanged.
+// D-023: official line names written only in capitals, or a prefix such as „Titlul XII” followed by
+// capitals, are shown in sentence case; Roman numerals, the acronyms TVA, UE, FEN, PNRR and code
+// prefixes stay as in the file. Names with a lowercase letter are unchanged.
 import { describe, expect, it } from 'vitest';
 import { displayName } from '../../src/lib/budget/display-name';
 
@@ -25,6 +26,27 @@ describe('displayName', () => {
     expect(displayName('PROIECTE CU FINANTARE DIN FONDURI EXTERNE NERAMBURSABILE (FEN) POSTADERARE')).toBe(
       'Proiecte cu finantare din fonduri externe nerambursabile (FEN) postaderare',
     );
+  });
+
+  it('keeps the acronym PNRR', () => {
+    expect(displayName('COMPONENTEI DE IMPRUMUT A PNRR')).toBe('Componentei de imprumut a PNRR');
+  });
+
+  it('writes the capitals after a prefix word and a Roman numeral in sentence case, the prefix kept', () => {
+    expect(displayName('Titlul XII PROIECTE CU FINANTARE DIN SUMELE REPREZENTAND ASISTENTA FINANCIARA NERAMBURSABILA AFERENTA PNRR')).toBe(
+      'Titlul XII proiecte cu finantare din sumele reprezentand asistenta financiara nerambursabila aferenta PNRR',
+    );
+    expect(displayName('Titlul XXI PLATI EFECTUATE IN ANII PRECEDENTI SI RECUPERATE IN ANUL CURENT')).toBe(
+      'Titlul XXI plati efectuate in anii precedenti si recuperate in anul curent',
+    );
+    expect(displayName('Titlul XIII PROIECTE CU FINANTARE DIN SUMELE AFERENTE COMPONENTEI DE IMPRUMUT A PNRR')).toBe(
+      'Titlul XIII proiecte cu finantare din sumele aferente componentei de imprumut a PNRR',
+    );
+  });
+
+  it('leaves a prefixed name with lowercase after the prefix as it is', () => {
+    expect(displayName('Titlul XII Proiecte cu finantare')).toBe('Titlul XII Proiecte cu finantare');
+    expect(displayName('Plati efectuate in anii precedenti (SF)')).toBe('Plati efectuate in anii precedenti (SF)');
   });
 
   it('keeps code prefixes and numbers', () => {
