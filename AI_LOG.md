@@ -294,3 +294,59 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
   meu, cu link-ul citit ascuns.
 * Am publicat eu cele 6 importuri din /admin pe site-ul live; toate
   erau exact_match, deci fără justificare.
+
+---
+
+## Sesiunea 9: Ciclul 4 — API de date, tabloul de bord, comparații an/an și populația
+**Data:** 30 noiembrie 2026  
+**Context:** API-ul REST de date, ecranele DS-001 (`/`) și DS-004 (`/comparatii`) cu corecturile din review (PR #8); populația de la Recensământul 2021 și îmbunătățiri pe cele două ecrane (PR #9)
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: `/code-review` pe diff-ul PR #8.
+* Claude (chat), pentru a înțelege pașii și a formula prompturile.
+
+### 2. Ce am cerut
+* `/plan` cât mai mic (termen strâns) pentru API-ul de date (Route Handlers documentate în `docs/API.md`, fiecare cu un contract C-), agregări în SQL doar pe importurile publicate (GROUP BY, LAG pentru an/an) cu taxonomia (D-009, D-018), DS-001 care răspunde la întrebarea jurnalistei (semnale D-010, rate și sold D-011) și DS-004 cu capitolele mutate FEADR/PNRR și nota de mapare; fiecare vedere reproductibilă din URL (PATTERN-004); per capita doar când `locality_stats` are date; tokenii existenți.
+* `/build`, fiecare ecran verificat și pe mobil (360 px), cu capturile de mobil în raport; apoi push pe branch, PR, CI și `/code-review`; fără push pe `main`.
+* Corectarea constatărilor 1–8 din review pe același branch, fiecare cu un test care o reproduce întâi; constatarea 9 lăsată așa.
+* Reconfirmarea contractelor C-001…C-003 după corectarea căilor.
+* O PROPUNERE pentru populație (Recensământul 2021, aceeași valoare pentru toți anii publicați, cu eticheta vizibilă), sursa în DATA.md, valoarea în `locality_stats` local și pe Neon, Q-002 răspunsă pentru populație.
+* În același PR: notă neutră la soldul negativ, o frază de rezumat în hero, variațiile mari fără roșu, cu legendă, și „sub 0,1%" la procentele foarte mici; PROPUNEREA și planul arătate înainte de cod; comanda pentru Neon cu link-ul DIRECT citit ascuns.
+
+### 3. Ce am primit
+* **Plan și ledger:** D-002 modificată (tabele cu bare CSS pe DS-001/DS-004 până la ECharts), D-019 (comparația cu anul publicat anterior, un cod lipsă contează 0, „nou" fără procent, „buget aprobat" = credite bugetare definitive, anul implicit), contractele C-001…C-003 (`/api/sinteza`, `/api/semnale`, `/api/comparatii`), D-020 (populația de la Recensământul 2021 pentru 2022, 2024, 2025), o notă pe D-011 (multiplul „de X ori" calculat pe pagină din sumele SQL), Q-002 parțial răspunsă (populația; IPC rămâne deschis), DESIGN.md (variațiile doar în culoarea de atenție), pattern candidat PATTERN-009 (rutele API și paginile folosesc aceeași funcție de citire).
+* **Cod (PR #8):** `src/db/budget-queries.ts` (taxonomia prin prefixul cel mai lung, GROUP BY, LAG peste anii publicați), cele trei rute API cu sumele ca șiruri de bani, DS-001 (întrebarea jurnalistei, investițiile pe fiecare an, Funcționare vs. Investiții, 4 KPI-uri, cele 7 domenii, semnalele automate, nota despre 2023) și DS-004 (axele domeniu / secțiune / sursă / capitol, tabelul cu variația LAG, notele FEADR/PNRR ca note de subsol), stările de încărcare, eroare și „fără date".
+* **Review (PR #8):** 9 constatări, dintre care 3 importante: o eroare 500 posibilă (depășirea unui întreg la variații foarte mari), ratele per locuitor calculate după rotunjire și testele E2E care puteau modifica baza de test locală. Constatările 1–8 au fost corectate, fiecare cu un test care o reproducea întâi.
+* **Cod (PR #9):** `npm run db:seed-population` (completează doar o populație goală, nu suprascrie nimic), eticheta „populația rezidentă la Recensământul 2021 (INS, tabelul 1.5.2)" lângă fiecare valoare pe locuitor, fraza de rezumat din hero, nota la soldul negativ, variațiile în culoarea de atenție cu legendă, „sub 0,1%".
+* **Teste:** la PR #8, 129 unitare, 65 de integrare și 20 E2E; la PR #9, 137 unitare, 68 de integrare și 23 E2E; toate trecute local și în CI. La PR #9 s-a schimbat o singură aserțiune dintr-un test existent (`formatBasisPoints(5)` devine „sub 0,1%"), cum cerea planul aprobat.
+* **Capturi:** DS-001 și DS-004 în light/dark, desktop și mobil 360 px, inclusiv stările „fără date" și „per locuitor"; DS-006 și DS-007 refăcute la 360 px.
+* **Git:** branch-urile `feat/dashboard-comparisons` (PR #8) și `feat/population-dashboard-polish` (PR #9), ambele cu CI verde, merge făcut de mine pe GitHub.
+
+### 4. Ce am făcut cu ea
+* Pentru grafice am ales tabele cu bare CSS în loc de ECharts, ca să
+  câștig timp; ECharts rămâne pentru treemap (D-002 modificată).
+* Pentru subcapitolele care nu existau în anul anterior am decis să apară
+  „nou", fără procent, pentru că un procent față de 0 nu are sens (D-019).
+* Am construit din mock-urile aprobate, fără elementele scoase din scop,
+  în loc să le redesenez; diferențele sunt notate în registry.
+* Am cerut ca fiecare ecran să fie verificat și pe mobil (360 px).
+* Review-ul a găsit o eroare 500 posibilă (depășirea unui întreg la
+  variații foarte mari). Am cerut corectarea tuturor celor 8 probleme,
+  fiecare cu un test care o reproduce întâi. Agentul a corectat valoarea
+  așteptată într-un test nou scris de el și a spus-o deschis.
+* M-am uitat pe site-ul live și am cerut îmbunătățiri: o notă neutră la
+  soldul negativ, fără afirmații pe care fișierele nu le susțin; o frază
+  de rezumat pe toată perioada 2022–2025; variațiile mari fără roșu, cu
+  legendă, pentru că o creștere nu e neapărat ceva rău; „sub 0,1%" la
+  procentele foarte mici.
+* Populația din INS Tempo cerea cont, așa că am găsit tabelul oficial
+  1.5.2 de la Recensământul 2021 pe recensamantromania.ro. Am verificat
+  că 4529 e populația întregii comune (satele Șura Mare și Hamba), nu
+  doar a satului, pentru că bugetul e al comunei. Am decis să folosesc
+  aceeași valoare pentru toți anii, cu eticheta vizibilă (D-020).
+* Am uitat să pun link-ul sursei în mesaj; agentul nu l-a inventat și
+  mi l-a cerut.
+* Agentul a încercat push-ul fără să-i fi cerut explicit; auto mode l-a
+  blocat, iar apoi i l-am cerut eu.
+* Seed-ul populației pe Neon l-am rulat eu din terminalul meu.
