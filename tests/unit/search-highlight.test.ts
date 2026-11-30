@@ -28,3 +28,16 @@ describe('highlightParts (review of PR #11, finding 5)', () => {
     expect(highlightParts('Drumuri', 'poduri')).toBeNull();
   });
 });
+
+describe('a word split across lines in the file (Q-007)', () => {
+  it('marks the split word in the text as shown, "- " included', () => {
+    const name = 'finantarea sectiunii de dezvol- tare a bugetului';
+    expect(highlightParts(name, 'dezvoltare')).toEqual(['finantarea sectiunii de ', 'dezvol- tare', ' a bugetului']);
+    expect(highlightParts(name, 'Dezvoltare A')).toEqual(['finantarea sectiunii de ', 'dezvol- tare a', ' bugetului']);
+  });
+
+  it('still prefers the match in the text as it is', () => {
+    expect(highlightParts('dezvol- tare', 'dezvol- t')).toEqual(['', 'dezvol- t', 'are']);
+    expect(matchRange('intercomuni- tare', 'intercomunitare')).toEqual([0, 17]);
+  });
+});
