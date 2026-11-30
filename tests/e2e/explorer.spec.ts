@@ -67,8 +67,8 @@ test.describe('DS-002 /explorator', () => {
     await page.goto('/explorator?an=2025&view=economic&cod=65.02&sectiune=investitii');
     await expect(page.getByText('nu poate fi separată de restul capitolului 70.02')).toBeVisible();
     const table = page.getByRole('table');
-    await expect(table).toContainText('ACTIVE NEFINANCIARE');
-    await expect(table).not.toContainText('CHELTUIELI DE PERSONAL');
+    await expect(table).toContainText(/active nefinanciare/i);
+    await expect(table).not.toContainText(/cheltuieli de personal/i);
   });
 
   test('changing the year keeps the view and the scroll position; the CSV link carries the selection', async ({ page }) => {
@@ -163,5 +163,55 @@ test.describe('plan "Polish after the live check"', () => {
     await page.goto('/cautare?q=dezvoltare a bugetului');
     await expect(page.getByText('dezvol- tare a bugetului', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('poate să nu fie găsit întreg')).toHaveCount(0);
+  });
+});
+
+test.describe('plan "Polish after the second live check"', () => {
+  test('the filter bar controls keep their place when the view changes; the Secțiune slot stays empty in the functional view', async ({ page }) => {
+    for (const width of [1440, 900, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      const boxes = async () => {
+        const nav = page.getByRole('navigation', { name: 'Filtre' }).filter({ visible: true });
+        await expect(nav).toHaveCount(1);
+        return nav.locator(':scope > *').evaluateAll((els) => els.map((e) => {
+          const r = e.getBoundingClientRect();
+          return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+        }));
+      };
+      await page.goto('/explorator?an=2025');
+      const functional = await boxes();
+      await page.goto('/explorator?an=2025&view=economic');
+      const economic = await boxes();
+      expect(functional, `${width} px`).toEqual(economic);
+      expect(functional.length, `${width} px`).toBe(4);
+    }
+  });
+
+  test('a legend under the treemap names the colours of the level: 7 domains, or the 2 sections below a chapter', async ({ page }) => {
+    const domains = ['Drumuri și Transport', 'Apă, Canalizare și Mediu', 'Iluminat Public și Dezvoltare Locală', 'Educație și Cultură',
+      'Asistență Socială și Sănătate', 'Administrație, Ordine Publică și Datorie', 'Agricultură și Alte Acțiuni Economice'];
+    for (const width of [1440, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of ['/explorator?an=2025', '/explorator?an=2025&view=economic']) {
+        await page.goto(path);
+        const legend = page.getByRole('list', { name: 'Legenda culorilor' });
+        await expect(legend).toBeVisible();
+        for (const d of domains) await expect(legend.getByRole('listitem').filter({ hasText: d })).toHaveCount(1);
+      }
+      await page.goto('/explorator?an=2025&view=economic&cod=51.02');
+      const legend = page.getByRole('list', { name: 'Legenda culorilor' });
+      await expect(legend.getByRole('listitem')).toHaveText(['Funcționare', 'Investiții']);
+    }
+  });
+
+  test('capitals-only official names are shown in sentence case (D-023); the CSV keeps them as in the file', async ({ page, request }) => {
+    await page.goto('/explorator?an=2025&domeniu=educatie_cultura');
+    await expect(page.getByRole('table').getByRole('link', { name: 'Invatamant', exact: true })).toBeVisible();
+    await page.goto('/explorator?an=2025&view=economic&cod=65.02&sectiune=investitii');
+    await expect(page.getByRole('table')).toContainText(/Titlul XV active nefinanciare|Active nefinanciare/);
+    await page.goto('/cautare?q=defalcate din tva');
+    await expect(page.getByText('Sume defalcate din TVA').first()).toBeVisible();
+    const csv = (await (await request.get('/api/explorator/csv?an=2025&view=economic&cod=65.02')).body()).toString('utf8');
+    expect(csv).toMatch(/ACTIVE NEFINANCIARE/);
   });
 });
