@@ -89,15 +89,18 @@ export function FilterBar({
 }) {
   const hint = 'Funcționare = titlurile 10, 20, 30, 40, 55, 57, 59, 81, 85 · Investiții = titlurile 56, 58, 60, 61, 71, 72.';
   const currentText = (choices: Choice[]) => choices.find((c) => c.current)?.text ?? '—';
-  // Every control keeps its place in both views: the Secțiune and CSV slots are always there and
-  // stay empty (no text, nothing to focus) when they do not apply, so nothing moves on a view switch.
-  // Below 1120 px Secțiune takes the second row; its fixed height keeps the bar's height (2 hint lines).
+  // Every control keeps its place in both views: the CSV slot is always there, and from 1240 px (and at
+  // 360 px) so is the Secțiune slot, empty (no text, nothing to focus) when it does not apply; its fixed
+  // height keeps the bar's height (2 hint lines). Between 700 and 1239 px Secțiune takes a new row, only
+  // in the economic view, so the functional view has no empty row.
   return (
     <div data-testid="bara-filtre" className="sticky top-0 z-40 rounded-xl border border-border-default bg-bg-surface p-2 shadow-lg min-[700px]:px-5 min-[700px]:py-4">
       <nav aria-label="Filtre" className="hidden grid-cols-[auto_auto_minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 min-[700px]:grid">
         <Segmented label="An" choices={years} />
         <Segmented label="Vedere" choices={views} />
-        <div className="col-span-full row-start-2 flex min-h-20 flex-wrap content-start items-center gap-2 min-[1120px]:col-span-1 min-[1120px]:col-start-3 min-[1120px]:row-start-1 min-[1120px]:justify-center">
+        <div
+          className={`col-span-full row-start-2 flex-wrap content-start items-center gap-2 min-[1240px]:col-span-1 min-[1240px]:col-start-3 min-[1240px]:row-start-1 min-[1240px]:flex min-[1240px]:min-h-20 min-[1240px]:justify-center ${sectionsEnabled ? 'flex' : 'hidden'}`}
+        >
           {sectionsEnabled && (
             <>
               <Segmented label="Secțiune" choices={sections} />

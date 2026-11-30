@@ -167,7 +167,7 @@ test.describe('plan "Polish after the live check"', () => {
 });
 
 test.describe('plan "Polish after the second live check"', () => {
-  test('the filter bar controls keep their place when the view changes; the Secțiune slot is reserved from 1120 px and at 360 px', async ({ page }) => {
+  test('the filter bar controls keep their place when the view changes; the Secțiune slot is reserved from 1240 px and at 360 px', async ({ page }) => {
     const boxes = async () => {
       const nav = page.getByRole('navigation', { name: 'Filtre' }).filter({ visible: true });
       await expect(nav).toHaveCount(1);
@@ -180,7 +180,7 @@ test.describe('plan "Polish after the second live check"', () => {
           }),
       );
     };
-    for (const width of [1440, 1120, 360]) {
+    for (const width of [1440, 1240, 360]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/explorator?an=2025');
       const functional = await boxes();
@@ -189,17 +189,19 @@ test.describe('plan "Polish after the second live check"', () => {
       expect(functional, `${width} px`).toEqual(economic);
       expect(functional.length, `${width} px`).toBe(4);
     }
-    // 700-1119 px: no empty row in the functional view; in the economic view Secțiune takes a new row
-    // and An, Vedere and Export CSV stay where they were.
-    await page.setViewportSize({ width: 900, height: 800 });
-    await page.goto('/explorator?an=2025');
-    const functional = await boxes();
-    await page.goto('/explorator?an=2025&view=economic');
-    const economic = await boxes();
-    expect(functional).toHaveLength(3);
-    expect(economic).toHaveLength(4);
-    expect([economic[0], economic[1], economic[3]]).toEqual(functional);
-    expect(economic[2]![1]).toBeGreaterThan(functional[0]![1] + functional[0]![3]);
+    // 700-1239 px (Secțiune does not fit on one row there): no empty row in the functional view; in the
+    // economic view Secțiune takes a new row and An, Vedere and Export CSV stay where they were.
+    for (const width of [900, 1120]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/explorator?an=2025');
+      const functional = await boxes();
+      await page.goto('/explorator?an=2025&view=economic');
+      const economic = await boxes();
+      expect(functional, `${width} px`).toHaveLength(3);
+      expect(economic, `${width} px`).toHaveLength(4);
+      expect([economic[0], economic[1], economic[3]], `${width} px`).toEqual(functional);
+      expect(economic[2]![1]!, `${width} px`).toBeGreaterThan(functional[0]![1]! + functional[0]![3]!);
+    }
   });
 
   test('a legend under the treemap names only the colours drawn', async ({ page }) => {

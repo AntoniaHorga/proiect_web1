@@ -106,10 +106,11 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   const drawn = tiles.filter((t) => t.realizat > 0n);
   const initial = (sel && tiles.some((t) => t.cheie === sel) ? sel : (drawn[0] ?? tiles[0])!.cheie);
   const level = LEVEL_TITLE[e.nivel];
-  // The colours the level uses: below a chapter the economic view colours by section, otherwise by domain.
-  const axis = e.view === 'economic' && e.nivel !== 'capitol' ? 'section' : 'domain';
-  const legend = CATEGORIES.filter((c) => c.axis === axis).map((c) => ({ text: c.label, culoare: colorVar(c.key) }));
-  if (e.copii.some((c) => c.culoare === NECATEGORISIT && c.realizat > 0n)) legend.push({ text: NECATEGORISIT_LABEL, culoare: colorVar(NECATEGORISIT) });
+  // Only the colours drawn on the treemap (domains, or sections below a chapter in the economic view).
+  const drawnKeys = new Set(e.copii.filter((c) => c.realizat > 0n).map((c) => c.culoare));
+  const legend = [...CATEGORIES.map((c) => ({ key: c.key, text: c.label })), { key: NECATEGORISIT, text: NECATEGORISIT_LABEL }]
+    .filter((c) => drawnKeys.has(c.key))
+    .map((c) => ({ text: c.text, culoare: colorVar(c.key) }));
 
   return (
     <Shell>
