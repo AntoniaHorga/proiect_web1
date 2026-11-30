@@ -1,6 +1,8 @@
 // CSV export of the explorer's current selection (Q-004, D-014, D-021): UTF-8 with BOM, a first line
 // "sep=;", ";" separator, CRLF line ends (RFC 4180 quoting). Amounts are whole lei and the rate a whole
-// percent, with no decimal separator, so the file opens in columns in Excel in any language.
+// percent, with no decimal separator, so the file opens in columns in Excel in any language. Excel
+// ignores the BOM after "sep=;", so the header is ASCII (the line names of the six files are, checked
+// by tests/unit/real-files.test.ts), and a code Excel would read as a number is written as ="55.02".
 import { BANI_PER_LEU } from '../money';
 import type { ExplorerView } from './view-params';
 
@@ -17,7 +19,7 @@ export interface CsvLine {
   rataExecutie: number | null;
 }
 
-const HEADER = ['An', 'Cod Capitol', 'Denumire', 'Titlu Economic', 'Sumă Aprobată', 'Sumă Executată', 'Procent Execuție'];
+const HEADER = ['An', 'Cod Capitol', 'Denumire', 'Titlu Economic', 'Suma Aprobata', 'Suma Executata', 'Procent Executie'];
 
 /** Bani as whole lei, e.g. 411027000n -> "4110270". The import only stores whole lei (D-007); anything else is an error. */
 function leiCell(bani: bigint): string {
@@ -38,11 +40,16 @@ function textCell(value: string): string {
   return /[";\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
+/** A budget code; one Excel would turn into a number ("55.02" -> 55.02, "20.30" -> 20.3) is written as ="…". */
+function codeCell(code: string): string {
+  return /^\d+(\.\d+)?$/.test(code) ? `"=""${code}"""` : textCell(code);
+}
+
 export function explorerCsv(lines: CsvLine[]): string {
   const rows = ['sep=;', HEADER.join(';')];
   for (const l of lines) {
     rows.push(
-      [String(l.an), textCell(l.cod), textCell(l.denumire), textCell(l.titluEconomic ?? ''), leiCell(l.aprobat), leiCell(l.realizat), rateCell(l.rataExecutie)].join(';'),
+      [String(l.an), codeCell(l.cod), textCell(l.denumire), l.titluEconomic === null ? '' : codeCell(l.titluEconomic), leiCell(l.aprobat), leiCell(l.realizat), rateCell(l.rataExecutie)].join(';'),
     );
   }
   return `﻿${rows.join('\r\n')}\r\n`;
