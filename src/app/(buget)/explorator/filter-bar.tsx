@@ -13,7 +13,7 @@ export interface Choice {
 // The invisible bold copy (::after, from data-text) reserves the bold width, so a choice does not
 // change the control's width when it becomes current.
 const segment = (current: boolean) =>
-  `inline-flex flex-col rounded px-3 py-1.5 text-sm no-underline duration-150 after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-text)] ${
+  `inline-flex flex-col items-center rounded px-3 py-1.5 text-sm no-underline duration-150 after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-text)] ${
     current ? 'bg-bg-surface font-bold text-brand-primary shadow-sm' : 'font-medium text-fg-muted hover:text-brand-primary'
   }`;
 
