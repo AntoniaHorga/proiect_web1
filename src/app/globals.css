@@ -49,6 +49,8 @@
 
   /* Fixed brand colours: the same in both themes (DESIGN.md §6). */
   --brand-primary-fixed: #0F3B9D;
+  /* The current header link (aria-current="page"), DESIGN.md §6. */
+  --brand-primary-fixed-active: #0C2E7A;
   --brand-gold-fixed: #DFD400;
   --color-white: #FFFFFF;
   --shadow-brand: 0 4px 14px rgba(15, 59, 157, 0.25);
@@ -104,6 +106,7 @@ html.dark {
   --color-brand-gold: var(--brand-gold);
   --color-brand-gold-subtle: var(--brand-gold-subtle);
   --color-brand-primary-fixed: var(--brand-primary-fixed);
+  --color-brand-primary-fixed-active: var(--brand-primary-fixed-active);
   --color-brand-gold-fixed: var(--brand-gold-fixed);
   --color-white: var(--color-white);
   --color-finance-positive: var(--finance-positive);

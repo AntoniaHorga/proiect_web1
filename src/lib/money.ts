@@ -49,6 +49,17 @@ export function formatLei(bani: bigint): string {
   return `${bani < 0n && lei > 0n ? '-' : ''}${groupThousands(lei.toString())} lei`;
 }
 
+/**
+ * Display only: bani as lei with two decimals, exact, e.g. 1533618000n -> "15.336.180,00",
+ * -2000000n -> "−20.000,00"; `signed` adds "+" to a positive value (a difference).
+ */
+export function formatBani(bani: bigint, options: { signed?: boolean } = {}): string {
+  const abs = bani < 0n ? -bani : bani;
+  const text = `${groupThousands((abs / BANI_PER_LEU).toString())},${(abs % BANI_PER_LEU).toString().padStart(2, '0')}`;
+  if (bani < 0n) return `−${text}`;
+  return options.signed && bani > 0n ? `+${text}` : text;
+}
+
 /** Display only: a whole count with dot thousands separators, e.g. 4529 -> "4.529". */
 export function formatInteger(n: number): string {
   return `${n < 0 ? '-' : ''}${groupThousands(String(Math.abs(Math.trunc(n))))}`;

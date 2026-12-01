@@ -36,10 +36,12 @@ designs:
     screens: docs/design/screens/DS-004.*.png
   - id: DS-005
     kind: screen
-    title: Metodologie, Audit & Reconciliere (Toleranță ±1 leu & Date Deschise)
+    title: Metodologie, audit și reconciliere
     route: /audit
-    status: approved
+    status: implemented  # 2026-12-01: built from the confirmed mock (PR for plan "Cycle 7: /audit"); the totals table puts each label on its own line under 480 px and the map uses --brand-primary with fill-opacity instead of the mock's --map-fill. Mock: 2026-12-01 (plan "Cycle 7: /audit", D-026): mock redrawn from the approved layout with the user's 7 changes: real reconciliation reports per published year (totals reported vs computed, number of checks, per-chapter differences with the explanation type, justification and date; the „Cu diferențe” state is labelled as an example, no published file has a difference), map labelled „Schiță orientativă, nu la scară” with only verified facts (no CUI) and a „Surse” box, „Cum am comparat anii” (PNRR, FEADR, 70.02.05, 37.02 uncategorized), downloads of the imported files only plus the C-005 CSV link (no JSON, no „Open Data”), the live header with „Metodologie” and the current link (brand-primary-fixed-active + gold underline), sentence case headings, ?an= focus and the unpublished-year state. Confirmed by the user 2026-12-01 (amounts in the cards all with ,00).
     mock: docs/design/mocks/05-audit.html
+    source: ["src/app/(buget)/audit/page.tsx", "src/app/(buget)/audit/[an]/[tip]/route.ts", src/app/nav-links.tsx, src/lib/budget/audit-texts.ts, src/db/audit-queries.ts]
+    screens: docs/design/screens/DS-005.*.png
   - id: DS-006
     kind: screen
     title: Autentificare & Înregistrare Cetățean / Jurnalist

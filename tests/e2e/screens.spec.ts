@@ -156,3 +156,24 @@ test('DS-002 and DS-003', async ({ browser }) => {
     }
   }
 });
+
+test('DS-005', async ({ browser }) => {
+  const views = [
+    ['DS-005', '/audit'],
+    ['DS-005.an-2024', '/audit?an=2024'],
+    ['DS-005.an-2023', '/audit?an=2023'],
+  ] as const;
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    for (const theme of THEMES) {
+      const context = await themedContext(browser, viewport, theme);
+      const page = await context.newPage();
+      for (const [name, path] of views) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+        await page.screenshot({ path: shot(name, theme, size), fullPage: true });
+      }
+      await context.close();
+    }
+  }
+});

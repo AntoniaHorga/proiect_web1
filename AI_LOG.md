@@ -443,3 +443,29 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
 * Din review am decis ca legenda să arate doar culorile desenate.
   Agentul a ales pragul de 1240 px în loc de 1120 px, cu o măsurătoare
   care arăta de ce; am acceptat.
+
+## Sesiunea 12: Pagina /audit și linkul curent din header
+**Data:** 1 decembrie 2026  
+**Context:** Ciclul 7: pagina publică `/audit` „Metodologie, audit și reconciliere” (DS-005) cu rapoartele reale de reconciliere, descărcarea fișierelor originale prin `FileStorageService` (D-016) și secțiunea din header marcată pe fiecare pagină
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+
+### 2. Ce am cerut
+* `/plan` pentru `/audit` pornind de la mock-ul aprobat, cu șapte schimbări: fără cifre inventate, harta ca schiță cu surse, „Cum am comparat anii” (PNRR și FEADR), doar fișierele originale (fără JSON și „Open Data”), header-ul real cu „Metodologie”, titluri cu literă mică și secțiunea curentă marcată în header.
+* Mock-ul și capturile întâi, apoi oprire până la aprobarea mea.
+* `/build` cu testele întâi, ledger, AI_LOG, push, PR și CI; fără merge.
+
+### 3. Ce am primit
+* **Constatare înainte de plan:** fișierele publicate fuseseră importate cu `db:import`, care nu le salva în `FileStorageService`, deci pe live nicio descărcare n-ar fi mers. Toate rapoartele reale sunt „Potrivire exactă”, fără diferențe.
+* **Ledger:** D-026 (an în URL, fișierele servite după an și tip, `db:import` salvează originalele), tokenul `brand-primary-fixed-active`, nota lui D-016 și Q-009 actualizate, pattern-ul candidat PATTERN-014.
+* **Mock:** DS-005 redesenat cu valorile reale ale celor șase fișiere; capturi light/dark, desktop și 360 px.
+* **Cod:** pagina `/audit` (rapoarte pe ani, `?an=` pentru un an, „Anul 2023 nu este publicat”, propozițiile despre taxonomie generate din liniile publicate, ce rămâne necategorisit, ghid rapid, descărcări), ruta `/audit/<an>/<cheltuieli|venituri>`, `db:import` care salvează originalele și linkul curent în header pe toate paginile.
+* **Teste:** 286 unitare, 115 de integrare și 71 E2E, toate trecute local.
+
+### 4. Ce am făcut cu ea
+* Am cerut să nu se ruleze `db:import` pe live (Blob folosește OIDC, nu există token, și ar fi riscat importuri dublate); în schimb reîncarc cele șase fișiere din `/admin`, iar descărcarea găsește fișierul după sha256.
+* Am ales ca `?an=` să evidențieze anul pe aceeași pagină și ca un CSV încărcat să fie oferit ca CSV-ul original.
+* Am păstrat 37.02.01 (donații și sponsorizări) necategorisit, cum spune pagina; îl notez ca un compromis al taxonomiei în SUBMISSION.
+* Am cerut ca sumele din carduri să aibă toate același format (cu „,00”).
+* La conflictul dintre „sari peste un fișier după sha256” și PATTERN-005 am ales varianta care păstrează re-parsarea la o versiune nouă a parserului.

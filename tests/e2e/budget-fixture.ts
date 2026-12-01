@@ -3,16 +3,24 @@
 // puts back the status of every batch of those kinds and years, and removes the taxonomy
 // only when this fixture seeded it.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../src/db/client';
-import { importBudgetFile } from '../../src/db/import';
+import { importOriginal } from '../../src/db/upload';
 import { publishBatch } from '../../src/db/publish';
 import { budgetCategories, budgetTaxonomyMapping, importBatches } from '../../src/db/schema';
 import { seedTaxonomy } from '../../src/db/taxonomy';
 import { EXPENSE_LAYOUT, REVENUE_LAYOUT } from '../../src/lib/budget/layout';
+import { filesystemStorage } from '../../src/server/file-storage';
 import { RAW_FILES } from './fixtures';
 
 const sameKindAndYear = or(...RAW_FILES.map((f) => and(eq(importBatches.kind, f.kind), eq(importBatches.fiscalYear, f.year))));
+
+/**
+ * The originals go to uploads/ (the filesystem storage `next start` uses without Blob settings),
+ * for the /audit downloads (D-026); they are content addresses, so they are left in place.
+ */
+const storage = filesystemStorage(join(process.cwd(), 'uploads'));
 
 /** `restore(target)` may get another connection to the same database (the setup's pool is closed by then). */
 export async function installBudgetFixture(db: Db | Tx): Promise<(target?: Db | Tx) => Promise<void>> {
@@ -26,7 +34,7 @@ export async function installBudgetFixture(db: Db | Tx): Promise<(target?: Db | 
     .where(sameKindAndYear);
   const created: number[] = [];
   for (const file of RAW_FILES) {
-    const outcome = await importBudgetFile(db, {
+    const outcome = await importOriginal(db, storage, {
       data: readFileSync(`data/raw/${file.filename}`),
       filename: file.filename,
       format: 'xlsx',

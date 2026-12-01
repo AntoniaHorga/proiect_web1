@@ -31,6 +31,7 @@
 - D-023 · Official names in capitals are displayed in sentence case
 - D-024 · Upload limits and the two-step upload with saved column layouts
 - D-025 · Annotations on an explorer node, moderated before they are public
+- D-026 · /audit: year focus, originals served by year and kind, import stores the originals
 
 ---
 
@@ -195,7 +196,7 @@
 - **Rejected:** A public Blob store with direct URLs (bypasses `/audit`); storing files in PostgreSQL as BLOBs.
 - **Evidence:** user approval 2026-11-29; D-005; D-015
 - **Source:** user · confidence high
-- **Owner note:** The interface and both implementations are in `src/server/file-storage.ts` since 2026-11-30 (plan "Upload with mapping assistant", `@vercel/blob` pinned); the Blob implementation is chosen when `BLOB_READ_WRITE_TOKEN` is set, or when only `BLOB_STORE_ID` is set (a store connected on Vercel; `@vercel/blob` 2.9.0 then authenticates with the request's Vercel OIDC token; user, 2026-12-01). `/audit` (serving the files) is not built yet.
+- **Owner note:** The interface and both implementations are in `src/server/file-storage.ts` since 2026-11-30 (plan "Upload with mapping assistant", `@vercel/blob` pinned); the Blob implementation is chosen when `BLOB_READ_WRITE_TOKEN` is set, or when only `BLOB_STORE_ID` is set (a store connected on Vercel; `@vercel/blob` 2.9.0 then authenticates with the request's Vercel OIDC token; user, 2026-12-01). `/audit` serves the files since 2026-12-01 (D-026, `src/app/(buget)/audit/[an]/[tip]/route.ts`).
 - **Confirmed:** 2026-12-01
 
 ## D-017 · Authentication details
@@ -300,5 +301,19 @@
 - **Why:** The project sheet's annotations with moderation; answers given by the user to the plan.
 - **Rejected:** anonymous public cards; one annotation shown on the same code in every year.
 - **Evidence:** user answers 2026-11-30, plan "Upload with mapping assistant"; docs/brief.md; docs/SCOPE.md §4; docs/design/mocks/02-explorator.html, 07-admin.html; `articol` added by the user 2026-12-01 (an article tile cannot be named by domeniu/cod/titlu alone)
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-026 · /audit: year focus, originals served by year and kind, import stores the originals
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Narrows D-016.
+  - `/audit` is public. Without `?an=` it shows every published year; `?an=<year>` focuses that year on the same page and the other published years stay visible as links. A year with no published batch shows „Anul <an> nu este publicat” and the published years.
+  - The originals are served at `/audit/<an>/<cheltuieli|venituri>` (no database ids, PATTERN-004), only for the **published** batch of that kind and year, read through `FileStorageService` by the batch's sha256 (`original_files/<sha256>.<xlsx|csv>`, D-024), with the format of `source_filename`, as stored (an XLSX as XLSX, a CSV upload as its original CSV), as an attachment named `source_filename`. Anything else (unpublished, unknown year or kind, file missing from storage) is a 404.
+  - Locally, `npm run db:import` also stores every file through `FileStorageService`, and never creates a second batch for a file already imported (skipped by sha256). On live it is not re-run: the user re-uploads the six files through `/admin`, whose step 1 stores the original under the same sha256 even when the file is already imported.
+  - No JSON and no „Open Data” label: the source has no open licence (DATA.md §1). The CSV link is C-005 for the whole year.
+- **Why:** The page and the download route of D-016; the six published batches were imported with `db:import`, which did not store the originals, and live Blob uses OIDC (no `BLOB_READ_WRITE_TOKEN` for a local run).
+- **Rejected:** links by batch id; re-running `db:import` on live (no token, risk of duplicate batches); serving only XLSX (a published CSV upload offers its original CSV).
+- **Evidence:** user approval 2026-12-01, plan "Cycle 7: /audit"; D-016; D-024; DATA.md §1
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01

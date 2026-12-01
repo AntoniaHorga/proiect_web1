@@ -1,16 +1,19 @@
-// npm run db:import — imports data/raw/{cheltuieli,venituri}<year>.xlsx. Never publishes.
+// npm run db:import — imports data/raw/{cheltuieli,venituri}<year>.xlsx and stores each original
+// through FileStorageService for /audit (D-026). Never publishes; a file already imported is skipped.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createDb } from '../src/db/client';
 import { loadEnv, requireEnv } from '../src/db/env';
-import { importBudgetFile } from '../src/db/import';
+import { importOriginal } from '../src/db/upload';
 import { EXPENSE_LAYOUT, REVENUE_LAYOUT } from '../src/lib/budget/layout';
+import { getFileStorage } from '../src/server/file-storage';
 
 const RAW_DIR = 'data/raw';
 const FILE_NAME = /^(cheltuieli|venituri)(\d{4})\.xlsx$/;
 
 loadEnv();
 const { db, pool } = createDb(requireEnv('DATABASE_URL'));
+const storage = getFileStorage();
 
 let failed = false;
 try {
@@ -19,7 +22,7 @@ try {
     if (!match) continue;
     const layout = match[1] === 'cheltuieli' ? EXPENSE_LAYOUT : REVENUE_LAYOUT;
     try {
-      const outcome = await importBudgetFile(db, {
+      const outcome = await importOriginal(db, storage, {
         data: readFileSync(join(RAW_DIR, filename)),
         filename,
         format: 'xlsx',
