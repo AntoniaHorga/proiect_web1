@@ -1,12 +1,12 @@
 # Data API
 
 Read-only REST endpoints (Next.js Route Handlers) over the **published** budget data. Each one
-is a provided contract in `docs/agents/CONTRACTS.md` (C-001…C-006). The screens DS-001 (`/`),
+is a provided contract in `docs/agents/CONTRACTS.md` (C-001…C-008). The screens DS-001 (`/`),
 DS-002 (`/explorator`), DS-003 (`/cautare`) and DS-004 (`/comparatii`) call the same functions
 (`src/db/budget-queries.ts`, `src/db/explorer-queries.ts`) directly.
 
 This is a data interface, not a user-facing export: the export for users is CSV only (D-014),
-C-005 below.
+C-005, C-007 and C-008 below.
 The endpoints are public (visitor role), like the screens.
 
 ## Common rules
@@ -204,6 +204,38 @@ trimming, else 400 `parametru_invalid` (`q`).
     }]
   }]
 }
+```
+
+## C-007 · `GET /api/cautare/csv?q=iluminat`
+
+Every result of C-006 (same `q` and 400), with no 50 cap, as CSV (D-028): attachment
+`buget-sura-mare-cautare-<q>.csv` (`<q>` in ASCII lower case, every other character `-`). The
+C-005 format rules, the C-005 header plus `Tip` (`Cheltuieli` or `Venituri`); `Titlu Economic` is
+empty; for a revenue line the amounts are prevederi definitive and încasări realizate. Newest year
+first, in the page's order.
+
+```text
+sep=;
+An;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie;Tip
+2025;70.02.06;Iluminat public si electrificari;;345490;341034;99;Cheltuieli
+```
+
+## C-008 · `GET /api/comparatii/csv?axa=sectiune`
+
+The comparison of C-003 for one axis (same `axa`, default `domeniu`), always in lei (D-028): a
+`unitate` parameter is refused with 400 `parametru_invalid` (`unitate`), because a per-capita
+amount is not whole lei. Attachment `buget-sura-mare-comparatii-<axa>.csv`, the C-005 format
+rules. One row per category and published year (every category of the axis, also those with 0),
+then one `Total` row per year. `Cod` is the category key, or the chapter for `axa=capitol`;
+`Variatie Procent` is against the previous published year, empty for the first year and for a
+value new against 0.
+
+```text
+sep=;
+An;Axa;Cod;Categorie;Suma Aprobata;Suma Executata;Procent Executie;Variatie Procent
+2022;sectiune;investitii;Investitii;…;…;…;
+2024;sectiune;investitii;Investitii;…;…;…;…
+2025;sectiune;;Total;48258490;…;…;…
 ```
 
 ## Examples

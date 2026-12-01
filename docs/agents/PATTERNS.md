@@ -21,6 +21,7 @@
 - PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request · candidate
 - PATTERN-014 · Header links go through HeaderLink, which marks the current section with aria-current="page" · candidate
 - PATTERN-015 · A link that must land at a section scrolls in code after navigation, not with a hash · candidate
+- PATTERN-016 · A page checks its URL before its own Suspense boundary, so notFound() sends a real 404 · candidate
 
 ---
 
@@ -157,3 +158,11 @@
 - **Example:** `src/app/(buget)/audit/scroll-to-reports.tsx`; `tests/e2e/audit.spec.ts` ("a year, „Toți anii” and the back button land at the reports").
 - **Why:** The user asked that a year link on /audit lands at the reports, without a hash (2026-12-01).
 - **Source:** build session 2026-12-01 · confidence medium (one implementation)
+
+## PATTERN-016 · A page checks its URL before its own Suspense boundary, so notFound() sends a real 404
+- **Status:** candidate
+- **Use when:** A page whose state is in the URL (PATTERN-004) streams its data and must answer a bad parameter with a 404.
+- **How:** No `loading.tsx` above the page. The page `await`s `searchParams`, validates them with the `read*` functions (no database call) and calls `notFound()` before any Suspense; then it renders `<Suspense fallback={<BudgetSkeleton />}><…Body params={…} /></Suspense>`, the body doing the SQL. `generateMetadata` reads the same parameters and returns `{}` for a bad one. Text that does not need the data (h1, method text) can sit outside the Suspense. Check with an E2E `request.get` that the status is 404.
+- **Example:** `src/app/(buget)/page.tsx`, `explorator/page.tsx`, `comparatii/page.tsx`, `cautare/page.tsx`, `audit/page.tsx`; `tests/e2e/seo.spec.ts` ("a parameter that is not valid gets a real 404").
+- **Why:** With a route-level `loading.tsx` the 200 status is sent before the page runs, so `notFound()` gave a soft 404 (review #4, D-029).
+- **Source:** build session 2026-12-01 · confidence medium (one implementation, five pages)

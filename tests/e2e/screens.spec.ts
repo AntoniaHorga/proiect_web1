@@ -177,3 +177,15 @@ test('DS-005', async ({ browser }) => {
     }
   }
 });
+
+test('DS-008 (the 404 page, D-029)', async ({ browser }) => {
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    for (const theme of THEMES) {
+      const context = await themedContext(browser, viewport, theme);
+      const page = await context.newPage();
+      await page.goto('/nuexista');
+      await page.screenshot({ path: shot('DS-008', theme, size), fullPage: true });
+      await context.close();
+    }
+  }
+});

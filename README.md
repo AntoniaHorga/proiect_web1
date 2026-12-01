@@ -26,7 +26,7 @@ Documentul complet de scop se găsește în [docs/SCOPE.md](docs/SCOPE.md).
 * **Localitate:** Comuna Șura Mare, Județul Sibiu (CUI: 4241184).
 * **Ani de date:** **2022**, **2024**, **2025** (date complete de execuție bugetară publicate).
 * **Decalajul 2023:** Rapoartele pe 2023 lipsesc din arhiva publică online (existau doar date parțiale până în luna septembrie). Discontinuitatea 2022 → 2024 este marcată explicit pe grafice și tabele, fără estimări fictive.
-* **Indicatori de context:** Populația INS și Indicele Prețurilor de Consum (IPC) sunt gestionate în baza de date via `locality_stats`.
+* **Indicatori de context:** Populația (Recensământul 2021, INS, D-020) este în `locality_stats`, încărcată cu `npm run db:seed-population`; IPC nu este introdus (Q-002), deci ajustarea la inflație nu este afișată. Nu există editor în `/admin` (D-027).
 
 ### Variabila 2: Taxonomia Comună pe Două Axe
 * **Axa 1 (Funcționare vs. Investiții/Dezvoltare) — Clasificație Economică:**
@@ -63,7 +63,7 @@ Conform deciziei arhitecturale [D-002](docs/agents/DECISIONS.md#d-002--full-tech
 * **Bază de date & SQL:** PostgreSQL 16 (local prin Docker Compose, în producție pe Neon, D-015), accesat prin `pg` / Drizzle ORM
   * Calcule analitice și comparații an/an executate nativ în SQL (`GROUP BY`, `CTE`, `LAG()`)
   * Conform [D-003](docs/agents/DECISIONS.md#d-003--exact-numeric-representation-for-monetary-values) și D-007: sume monetare stocate exact ca `BIGINT` (în bani), fără `FLOAT`
-* **Vizualizări Interactive:** Apache ECharts (`echarts-for-react`) cu Treemap pentru drill-down ierarhic și export grafic
+* **Vizualizări Interactive:** Apache ECharts (`echarts`, importat modular) cu Treemap pentru drill-down ierarhic; fără export PNG/SVG al graficelor (D-027), datele se exportă în CSV
 * **Parsare Fișiere:** `xlsx` (SheetJS) server-side cu parsare structurată a rapoartelor financiare oficiale
 * **Motor de Reconciliere:** Conform [D-004](docs/agents/DECISIONS.md#d-004--reconciliation-tolerance-and-publication-gate): toleranță de rotunjire ±1,00 leu, justificare textuală obligatorie (≥20 caractere) pentru publicarea fișierelor cu discrepanțe
 * **Testare:** Vitest (unit/integration) + Playwright (end-to-end)
@@ -73,12 +73,12 @@ Conform deciziei arhitecturale [D-002](docs/agents/DECISIONS.md#d-002--full-tech
 ## 4. Structura Ecranelor
 
 1. `/` — **Tablou de bord principal:** Răspunsul direct la întrebarea din interviu, KPI-uri anuale, semnale automate.
-2. `/explorator` — **Explorator de Buget:** Treemap în vederea funcțională și în cea economică (Q-006), filtre dinamice, export CSV (doar CSV, D-014), adnotări pe linii bugetare.
+2. `/explorator` — **Explorator de Buget:** Treemap în vederea funcțională și în cea economică (Q-006), filtre dinamice, export CSV (doar CSV, D-014), adnotări pe linii bugetare. `/cautare` și `/comparatii` au și ele export CSV (D-028).
 3. `/cautare` — **Căutare & Detalii:** Căutare liberă după cuvinte-cheie în denumirile de indicatori pe toți anii.
 4. `/comparatii` — **Comparații An/An & Indicatori:** Analiză temporală comparativă YoY, indicatori per capita și ajustare inflație.
 5. `/audit` — **Metodologie, Audit & Reconciliere:** Rapoarte publice de reconciliere, descărcare fișiere originale (XLSX/PDF).
 6. `/login` / `/register` — **Autentificare:** Sistem simplu email/parolă securizat cu bcrypt și sesiuni HTTP-only. Parolele le resetează adminul (D-013).
-7. `/admin` — **Panou Administrare:** Import fișiere, reconciliere și aprobare publicare, moderare adnotări, configurare mapări.
+7. `/admin` — **Panou Administrare:** Import fișiere, reconciliere și aprobare publicare, moderare adnotări, resetarea parolelor. Mapările taxonomiei vin din `npm run db:seed-taxonomy` (fără editor, D-027).
 
 ---
 

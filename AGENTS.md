@@ -98,6 +98,7 @@ npm run db:import      # import data/raw/*.xlsx (status reconciled, never publis
 npm run test:db        # integration tests on TEST_DATABASE_URL (*_test only, each test rolls back)
 npm run db:seed-admin  # first admin from ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME (never overwrites)
 npm run db:seed-taxonomy  # categories and mappings of docs/SCOPE.md §2.2 (D-009, D-018; never overwrites)
+npm run db:seed-population  # population 4529, Census 2021, for every published year (D-020; fills only an empty value)
 npm run dev            # Next.js dev server on DATABASE_URL (http://localhost:3000)
 npm run build          # production build
 npm run test:e2e       # Playwright on `next start` with TEST_DATABASE_URL; run `npm run build` first
