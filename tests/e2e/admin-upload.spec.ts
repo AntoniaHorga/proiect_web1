@@ -80,3 +80,10 @@ test('360 px: /admin has no horizontal page scroll, with the preview open', asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBe(width);
   }
 });
+
+test('/admin has one page heading (SEO review of PR #14, user 2026-12-01)', async ({ browser }) => {
+  const page = await adminPage(browser);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Administrare');
+  await expect(page.getByRole('heading', { level: 2, name: 'Import fișier' })).toBeVisible();
+});

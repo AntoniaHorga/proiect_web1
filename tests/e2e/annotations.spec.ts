@@ -1,7 +1,9 @@
 // Annotations (D-025): a logged-in user writes on the node selected in the DS-002 panel; it is
 // public only after an admin approves it in /admin (DS-007). Text is shown as text (XSS).
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { E2E_ADMIN, E2E_EMAIL_DOMAIN } from './fixtures';
+import { eq } from 'drizzle-orm';
+import { annotations, users } from '../../src/db/schema';
+import { connectE2eDb, E2E_ADMIN, E2E_EMAIL_DOMAIN } from './fixtures';
 
 const uniqueEmail = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}${E2E_EMAIL_DOMAIN}`;
 const NODE = '/explorator?an=2025&domeniu=educatie_cultura&sel=65.02';
@@ -34,6 +36,53 @@ test('a visitor reads the section and gets a login link back to the same node, n
   await expect(s.getByRole('textbox')).toHaveCount(0);
   const link = s.getByRole('link', { name: /Autentifică-te/ });
   await expect(link).toHaveAttribute('href', `/login?next=${encodeURIComponent(NODE)}`);
+  // SEO review of PR #14 (user, 2026-12-01): crawlers do not follow it, and /login is not indexed.
+  await expect(link).toHaveAttribute('rel', 'nofollow');
+  await link.click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});
+
+// SEO review of PR #14 (user, 2026-12-01): every table row links to its node (sel=), so the
+// annotations of any line, a line with 0 payments too, are in the HTML a crawler reads.
+const ZERO_PARENT = '/explorator?an=2025&domeniu=asistenta_sociala_sanatate';
+const ZERO = { fiscalYear: 2025, view: 'functional', domeniu: 'asistenta_sociala_sanatate', cod: '66.02' } as const;
+
+test('a row links to its node; the served HTML of that page has its approved annotations, dated', async ({ browser }) => {
+  const email = uniqueEmail('rand');
+  const anon = await browser.newPage();
+  await register(anon, 'Rand Test', email, 'parola-rand-1');
+  const marker = `z${Date.now()}`;
+  const { db, pool } = connectE2eDb();
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  await db.insert(annotations).values({ ...ZERO, userId: user!.id, body: `${marker} De ce nu s-a plătit nimic la sănătate?`, status: 'approved' });
+  await pool.end();
+
+  // The HTML as served (what a crawler reads): the row of the line with 0 payments links to its node…
+  const parent = await (await anon.request.get(ZERO_PARENT)).text();
+  const href = `${ZERO_PARENT}&sel=66.02#adnotari`;
+  expect(parent).toContain(`href="${href.replace(/&/g, '&amp;')}"`);
+  // …and that page has its approved annotation, with a machine-readable date.
+  const target = await (await anon.request.get(href)).text();
+  expect(target).toContain(marker);
+  expect(target).toMatch(/<time [^>]*datetime="\d{4}-\d{2}-\d{2}T[^"]+"[^>]*>/i);
+
+  // In the browser: the row, its link with the count, and the panel on that node.
+  await anon.goto(ZERO_PARENT);
+  const row = anon.getByRole('region', { name: /Tabel:/ }).getByRole('row').filter({ hasText: '66.02' });
+  await expect(row).toContainText('nu apare în treemap');
+  await row.getByRole('link', { name: 'Adnotări (1)' }).click();
+  await expect(anon).toHaveURL(/sel=66\.02/);
+  await expect(section(anon)).toContainText(marker);
+});
+
+test('with JavaScript, a row link selects its node in the panel', async ({ page }) => {
+  await page.goto(ZERO_PARENT);
+  const panel = page.getByRole('complementary', { name: 'Detalii' });
+  await expect(panel.getByRole('heading', { level: 2 })).not.toHaveText(/s[aă]n[aă]tate/i);
+  await page.getByRole('region', { name: /Tabel:/ }).getByRole('row').filter({ hasText: '66.02' }).getByRole('link', { name: /^Adnotări/ }).click();
+  await expect(page).toHaveURL(/sel=66\.02/);
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText(/s[aă]n[aă]tate/i);
 });
 
 test('pending until approved; shown as text; a user cannot moderate', async ({ browser }) => {
