@@ -242,7 +242,8 @@ function explorerLink(domeniu: string, parts: string[]): NonNullable<SearchResul
   return { domeniu, cod: depth === 2 ? null : parts.slice(0, depth - 1).join('.'), sel: parts.slice(0, depth).join('.') };
 }
 
-export async function searchLines(db: Db | Tx, q: string): Promise<Search> {
+/** `limit`: results per year (the page shows SEARCH_LIMIT); null for every match (the CSV, D-028). */
+export async function searchLines(db: Db | Tx, q: string, { limit = SEARCH_LIMIT }: { limit?: number | null } = {}): Promise<Search> {
   const escaped = q.normalize('NFC').replace(/[\\%_]/g, (c) => `\\${c}`);
   const pattern = sql`'%' || ${folded(sql`${escaped}::text`)} || '%'`;
   // Also without "- ": a word split across lines in the file („dezvol- tare”) is found whole (Q-007).
@@ -271,7 +272,7 @@ export async function searchLines(db: Db | Tx, q: string): Promise<Search> {
           row_number() OVER (PARTITION BY y ORDER BY r DESC, cod, tip) AS rn
         FROM hits)
       SELECT y, tip, cod, denumire, a::text AS a, r::text AS r, ${rate(sql`a`, sql`r`)} AS rata, dom, total::text AS total
-      FROM ranked WHERE rn <= ${SEARCH_LIMIT}
+      FROM ranked WHERE ${limit === null ? sql`true` : sql`rn <= ${limit}`}
       ORDER BY y DESC, rn`),
   ]);
   const byYear = new Map(years.rows.map((r) => [r.y, { an: r.y, total: 0, rezultate: [] as SearchResult[] }]));

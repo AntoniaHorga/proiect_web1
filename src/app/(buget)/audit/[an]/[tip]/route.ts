@@ -19,7 +19,8 @@ const notFound = () => new Response('Fișierul nu există.', { status: 404, head
 
 export async function GET(_request: Request, { params }: { params: Promise<{ an: string; tip: string }> }) {
   const { an, tip } = await params;
-  const kind = KIND[tip];
+  // Own keys only: `constructor`, `toString`… are not kinds (review #19).
+  const kind = Object.hasOwn(KIND, tip) ? KIND[tip] : undefined;
   if (!/^\d{4}$/.test(an) || !kind) return notFound();
   const file = await readPublishedOriginal(getDb(), getFileStorage(), Number(an), kind);
   if (!file) return notFound();

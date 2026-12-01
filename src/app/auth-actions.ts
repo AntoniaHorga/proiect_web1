@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from '../lib/auth/account-rule';
 import { safeNextPath } from '../lib/auth/next-path';
 import { PasswordPolicyError } from '../lib/auth/password';
-import { createSession, deleteSession, SESSION_COOKIE } from '../lib/auth/session';
+import { deleteSession, SESSION_COOKIE, startSession } from '../lib/auth/session';
 import { authenticate, RegistrationError, registerUser } from '../lib/auth/users';
 import { getDb } from '../server/db';
 import { type FormState, passwordMessage } from './auth-messages';
@@ -27,8 +27,9 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   // The same message for an unknown email and a wrong password.
   if (!user) return { error: 'Email sau parolă greșită.', values: { email } };
 
-  const { token, expiresAt } = await createSession(getDb(), user.id);
-  (await cookies()).set(SESSION_COOKIE, token, {
+  const store = await cookies();
+  const { token, expiresAt } = await startSession(getDb(), user.id, store.get(SESSION_COOKIE)?.value ?? null);
+  store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',

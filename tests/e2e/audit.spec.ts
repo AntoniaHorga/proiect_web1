@@ -53,10 +53,10 @@ test('/audit?an=2024 focuses 2024; ?an=2023 says it is not published and lists t
   const notice = page.getByRole('status');
   await expect(notice.getByRole('heading', { name: 'Anul 2023 nu este publicat' })).toBeVisible();
   for (const year of ['2022', '2024', '2025']) await expect(notice.getByRole('link', { name: year, exact: true })).toHaveAttribute('href', `/audit?an=${year}`);
-  // A malformed year renders the not-found page. Its status stays 200 because (buget)/loading.tsx
-  // has already started streaming, the same as /cautare and /comparatii.
+  // A malformed year renders the Romanian not-found page with a real 404 status: the year is
+  // checked before the page's Suspense starts streaming (PATTERN-016, review #4, #27).
   await page.goto('/audit?an=abc');
-  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pagina nu există' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Rapoarte de reconciliere' })).toHaveCount(0);
 });
 
@@ -175,4 +175,10 @@ test.describe('sticky year bar and back button (plan "sticky year bar and back b
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
     }
   });
+});
+
+test('the original route accepts only cheltuieli and venituri, never inherited keys (review #19)', async ({ request }) => {
+  for (const tip of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    expect((await request.get(`/audit/2025/${tip}`)).status(), tip).toBe(404);
+  }
 });

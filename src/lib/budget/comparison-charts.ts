@@ -1,6 +1,7 @@
 // DS-004 charts (D-002): the values drawn come from getComparison as they are. A year with no
 // published data (2023) gets no value, never an estimate (SCOPE §2.1). Numbers are for drawing only;
 // the amounts stay bigint everywhere else (D-007).
+import { format } from 'echarts/core';
 import type { Comparison } from '../../db/budget-queries';
 import { BANI_PER_LEU } from '../money';
 import { NECATEGORISIT } from './taxonomy';
@@ -61,4 +62,33 @@ export function sectionShares(c: Comparison): ChartSeries[] {
 /** The points a tooltip lists: ECharts passes null, undefined, NaN or "-" for an empty point (review of PR #12). */
 export function tooltipValues<T extends { value: unknown }>(params: T[]): (T & { value: number })[] {
   return params.filter((p): p is T & { value: number } => typeof p.value === 'number' && Number.isFinite(p.value));
+}
+
+/** One point of an axis tooltip, as ECharts passes it; `marker` is ECharts' own coloured dot. */
+export interface TooltipPoint {
+  seriesId?: string;
+  seriesName: string;
+  value: unknown;
+  marker: string;
+  axisValue: string;
+}
+
+/** Review #16: a series name is a category label from the database, written as text, never as HTML. */
+const row = (p: TooltipPoint & { value: number }, value: string) => `${p.marker}${format.encodeHTML(p.seriesName)}: <b>${value}</b>`;
+
+/** Payments by domain (DS-004): the lines only (not the dashed bridges), largest first. */
+export function linesTooltip(params: TooltipPoint[], o: { missing: number[]; unitLabel: string; format: (value: number) => string }): string {
+  const year = params[0]?.axisValue ?? '';
+  if (o.missing.includes(Number(year))) return `${year}: lipsește din arhiva publică`;
+  const rows = tooltipValues(params.filter((p) => p.seriesId?.startsWith('linie-')))
+    .sort((a, b) => b.value - a.value)
+    .map((p) => row(p, o.format(p.value)));
+  return [`<b>${year}</b> · ${o.unitLabel}`, ...rows].join('<br/>');
+}
+
+/** Funcționare / Investiții shares (DS-004). */
+export function sharesTooltip(params: TooltipPoint[], o: { missing: number[]; format: (value: number) => string }): string {
+  const year = params[0]?.axisValue ?? '';
+  if (o.missing.includes(Number(year))) return `${year}: lipsește din arhiva publică`;
+  return [`<b>${year}</b> · pondere în plăți`, ...tooltipValues(params).map((p) => row(p, o.format(p.value)))].join('<br/>');
 }

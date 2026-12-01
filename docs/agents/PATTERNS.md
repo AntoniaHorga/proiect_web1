@@ -21,6 +21,7 @@
 - PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request · candidate
 - PATTERN-014 · Header links go through HeaderLink, which marks the current section with aria-current="page" · candidate
 - PATTERN-015 · A link that must land at a section scrolls in code after navigation, not with a hash · candidate
+- PATTERN-016 · A page checks its URL before its own Suspense boundary, so notFound() sends a real 404 · candidate
 
 ---
 
@@ -67,7 +68,7 @@
 - **Example:** `PARSER_VERSION = 2` (raw name fragments, `nameParts`), commit for review findings 2–4 of PR #1.
 - **Why:** The import skips a file already stored with the same sha256 and parser version, so without the bump a parser fix would never reach the stored data.
 - **Source:** user, review of PR #1, 2026-11-25 · confidence medium (one implementation)
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-006 · Every protected page and every Server Action calls requireRole() itself
 - **Status:** candidate
@@ -94,7 +95,7 @@
 - **Example:** `readPublishForm` and `publishBatch` in `src/db/publish.ts`; `tests/integration/publish.test.ts` ("readPublishForm (Q-009)").
 - **Why:** Q-009: the client must never be able to set the state the gate checks.
 - **Source:** build session 2026-11-29 · confidence medium (one implementation)
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-009 · Route Handlers and pages share one read function; the handler only parses and serialises
 - **Status:** candidate
@@ -112,7 +113,7 @@
 - **Example:** `src/app/(buget)/explorator/filter-bar.tsx`, `explorer-view.tsx` (`select`), `src/lib/budget/view-params.ts` (`readExplorerParams`); E2E: `tests/e2e/explorer.spec.ts` (scroll kept after a year change, `sel=` after a tile click).
 - **Why:** Every view is reproducible from its URL, and the user asked that changing the year, view, section or level keeps the scroll position (DS-002, 2026-11-30).
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-011 · Canvas charts read the DESIGN.md tokens on the client and again on a theme change
 - **Status:** candidate
@@ -121,6 +122,7 @@
 - **Example:** `src/app/(buget)/comparatii/comparison-charts.tsx` (`useChrome`), `src/app/(buget)/explorator/explorer-view.tsx` (`usePalette`).
 - **Why:** Tokens only (DESIGN.md), both themes, and the contrast guardrail on canvas labels.
 - **Source:** build session 2026-11-30 · confidence medium (two implementations)
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-012 · A control bar keeps every slot in place: empty slots, and the bold width reserved
 - **Status:** candidate
@@ -138,6 +140,7 @@
 - **Example:** `tests/e2e/annotations.spec.ts` ("pending until approved; shown as text; a user cannot moderate").
 - **Why:** The first version of that test passed although its request was refused for its shape, not for the role.
 - **Source:** build session 2026-12-01 · confidence medium (one implementation)
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-014 · Header links go through HeaderLink, which marks the current section with aria-current="page"
 - **Status:** candidate
@@ -151,7 +154,15 @@
 ## PATTERN-015 · A link that must land at a section scrolls in code after navigation, not with a hash
 - **Status:** candidate
 - **Use when:** A view link (PATTERN-010, `scroll={false}`) should bring the page to one section, just under a sticky bar, and the URL must stay without `#`.
-- **How:** A client component with no output listens to clicks (capture) on the page's links to that path and sets a module-level flag; an effect keyed on the URL scrolls once when the flag is set: the top of the element right after the sticky bar, minus the bar's height and the column's `row-gap`. The flag is module state so it survives a remount while `loading.tsx` streams. A direct visit does not scroll. Check with an E2E test that the section's heading sits just under the bar and the URL has no `#`.
+- **How:** A client component with no output listens to clicks (capture) on the page's links to that path and sets a module-level flag; an effect keyed on the URL scrolls once when the flag is set: the top of the element right after the sticky bar, minus the bar's height and the column's `row-gap`. The flag is module state so it survives a remount while the page's Suspense boundary streams. A direct visit does not scroll. Check with an E2E test that the section's heading sits just under the bar and the URL has no `#`.
 - **Example:** `src/app/(buget)/audit/scroll-to-reports.tsx`; `tests/e2e/audit.spec.ts` ("a year, „Toți anii” and the back button land at the reports").
 - **Why:** The user asked that a year link on /audit lands at the reports, without a hash (2026-12-01).
 - **Source:** build session 2026-12-01 · confidence medium (one implementation)
+
+## PATTERN-016 · A page checks its URL before its own Suspense boundary, so notFound() sends a real 404
+- **Status:** candidate
+- **Use when:** A page whose state is in the URL (PATTERN-004) streams its data and must answer a bad parameter with a 404.
+- **How:** No `loading.tsx` above the page. The page `await`s `searchParams`, validates them with the `read*` functions (no database call) and calls `notFound()` before any Suspense; then it renders `<Suspense fallback={<BudgetSkeleton />}><…Body params={…} /></Suspense>`, the body doing the SQL. `generateMetadata` reads the same parameters and returns `{}` for a bad one. Text that does not need the data (h1, method text) can sit outside the Suspense. Check with an E2E `request.get` that the status is 404.
+- **Example:** `src/app/(buget)/page.tsx`, `explorator/page.tsx`, `comparatii/page.tsx`, `cautare/page.tsx`, `audit/page.tsx`; `tests/e2e/seo.spec.ts` ("a parameter that is not valid gets a real 404").
+- **Why:** With a route-level `loading.tsx` the 200 status is sent before the page runs, so `notFound()` gave a soft 404 (review #4, D-029).
+- **Source:** build session 2026-12-01 · confidence medium (one implementation, five pages)

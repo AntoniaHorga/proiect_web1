@@ -1,6 +1,7 @@
 // Parses a budget execution file (XLSX or UTF-8 CSV) into logical lines, applying
 // the cleaning rules of DATA.md §4.2. Pure: no I/O, no database.
 import * as XLSX from 'xlsx';
+import { readCsv } from './csv-read';
 import { AmountCellError, parseAmountCell } from '../money';
 import {
   amountFieldsFor,
@@ -175,8 +176,10 @@ function readSheet(data: Uint8Array, format: FileFormat, limits: UploadLimits): 
     } catch {
       throw new BudgetParseError('CSV file is not valid UTF-8 (Q-005: only UTF-8 is accepted)', undefined, undefined, { kind: 'not_utf8' });
     }
-    // raw: keep every CSV value as text, so codes such as "02" keep their leading zero.
-    workbook = XLSX.read(text, { ...options, type: 'string', raw: true });
+    // D-030: read as CSV only, never by SheetJS format detection; every value stays text, so codes
+    // such as "02" keep their leading zero. The column limit is checked while reading.
+    const sheet = XLSX.utils.aoa_to_sheet(readCsv(text, limits));
+    workbook = { SheetNames: ['csv'], Sheets: { csv: sheet } };
   } else {
     if (!ZIP_SIGNATURE.every((byte, i) => data[i] === byte)) {
       throw new UploadLimitError('not_xlsx', 'the file is not an XLSX workbook (no ZIP signature)');

@@ -30,8 +30,8 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
 | Import | `src/db/import.ts`, `scripts/import-raw.ts` | parse + reconcile + store in one transaction; a file already stored with the same sha256 and `PARSER_VERSION` is reported as `already_imported` (`ON CONFLICT DO NOTHING`); a newer parser version re-parses it into a new batch and keeps the old one (PATTERN-005) | PostgreSQL |
 | Auth | `src/lib/auth/` | password rule and bcrypt (D-006, D-017), sessions (sha256 of the cookie token, 7 days), `authorize(user, role)`, users: register, authenticate, admin reset (D-013), seed admin | PostgreSQL |
 | Budget queries | `src/db/budget-queries.ts`, `src/lib/budget/view-params.ts` | SQL over published batches only: taxonomy matching by LATERAL join (D-009), GROUP BY, LAG over the published years (D-019); KPIs, signals (D-010), comparisons; URL parameters (PATTERN-004) | PostgreSQL |
-| Data API | `src/app/api/{sinteza,semnale,comparatii}/route.ts`, `src/server/json.ts` | C-001…C-003: thin handlers over the budget queries; bigint as strings of bani | Budget queries |
-| Web | `src/app/`, `src/server/` | Next.js App Router: `/` (DS-001) and `/comparatii` (DS-004) in the `(buget)` route group with their loading and error states, `/login`, `/register` (DS-006), `/admin` (DS-007 "Importuri & raport de reconciliere", "Utilizatori"); Server Actions; `requireRole()` in every protected page and action; one small `pg` pool per server process | Auth, PostgreSQL |
+| Data API | `src/app/api/**/route.ts`, `src/server/json.ts` | C-001…C-008: thin handlers over the budget queries; bigint as strings of bani; the three CSV routes (C-005, C-007, C-008) | Budget queries |
+| Web | `src/app/`, `src/server/` | Next.js App Router: `/` (DS-001) and `/comparatii` (DS-004) in the `(buget)` route group with their error state; each page checks its URL, then streams its data inside its own Suspense (`BudgetSkeleton`), so a bad parameter is a real 404 (D-029); `robots.ts`, `sitemap.ts`, `not-found.tsx` and per-page metadata (`src/lib/site.ts`); `/login`, `/register` (DS-006), `/admin` (DS-007 "Importuri & raport de reconciliere", "Utilizatori"); Server Actions; `requireRole()` in every protected page and action; one small `pg` pool per server process | Auth, PostgreSQL |
 | Repository docs & ledger | `docs/agents/` | rules, decisions, architecture | agent / developer |
 | Agentic workflows | `.claude/`, `.agents/` | planning and building automations | agent CLI / IDE |
 
@@ -58,8 +58,8 @@ data/raw/*.xlsx ──► parseBudgetFile ──► reconcile ──► importBu
 | Revenue lines | `revenue_lines` | import | 8 BIGINT amounts in bani; `name_parts` keeps the raw name fragments |
 | Reconciliation checks | `reconciliation_checks` | import | one row per check and amount column; `possible_explanation` on every non-zero difference (D-018) |
 | Accounts | `users` | registration, `db:seed-admin` (D-017) | email lowercase and unique; role `user` or `admin`; bcrypt hash only |
-| Sessions | `sessions` | login / logout / admin reset | sha256 of the cookie token, fixed 7-day expiry; deleted on logout and on password reset; cascade with the user |
-| Population and CPI | `locality_stats` | user (D-008) | empty until INS data is entered |
+| Sessions | `sessions` | login / logout / admin reset | sha256 of the cookie token, fixed 7-day expiry; deleted on logout and on password reset; at login the expired ones and the browser's previous one are deleted (D-030); cascade with the user |
+| Population and CPI | `locality_stats` | `db:seed-population` (D-020) | population 4529 (Census 2021) for every published year, never overwritten; CPI empty (Q-002); no editor (D-027) |
 | Taxonomy | `budget_categories`, `budget_taxonomy_mapping` | `db:seed-taxonomy` (D-009, D-018) | 12 categories, 50 mappings from SCOPE §2.2; year-dependent, with notes; no editor yet |
 | Database data | Docker volume `pgdata` | Docker | `budget` (dev) and `budget_test` (integration tests) |
 | Knowledge ledger | `docs/agents/` | Git | maintained via `ledger-lint.py` |
@@ -171,7 +171,7 @@ erDiagram
     }
     locality_stats {
         smallint year PK
-        integer population "D-008, no seed"
+        integer population "D-008, D-020 seed"
         text population_source
         numeric cpi_index
         text cpi_source

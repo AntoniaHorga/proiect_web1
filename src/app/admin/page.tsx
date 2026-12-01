@@ -1,5 +1,6 @@
 // DS-007: upload (D-024), annotation moderation (D-025), "Importuri & reconciliere" (D-004,
 // D-018) and "Utilizatori"; taxonomy editing and locality_stats come with later plans.
+import type { Metadata } from 'next';
 import { countPending, listPending } from '../../db/annotations';
 import { listLayouts } from '../../db/layouts';
 import { listBatchesWithChecks, type BatchReport } from '../../db/publish';
@@ -14,6 +15,9 @@ import { Moderation } from './moderation';
 import { ResetPasswordForm } from './reset-form';
 import { UploadForm } from './upload-form';
 import { MAPPING_SLOT } from './upload-messages';
+
+/** Never indexed (D-029); robots.txt also disallows /admin. */
+export const metadata: Metadata = { title: 'Administrare', robots: { index: false, follow: false } };
 
 const formatDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' });
 const formatLei = new Intl.NumberFormat('ro-RO');

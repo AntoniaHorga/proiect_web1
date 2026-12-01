@@ -1,15 +1,23 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { getCurrentUser } from '../server/guard';
+import { SITE_NAME, siteUrl } from '../lib/site';
 import { readTheme, THEME_COOKIE } from '../lib/theme';
+import coatOfArms from '../../public/images/stema-sura-mare.png';
 import { logoutAction } from './auth-actions';
 import { HeaderLink, NavLinks } from './nav-links';
 import { ThemeToggle } from './theme-toggle';
 import './globals.css';
 
+// D-029: a title template, a default description and the site URL for canonical and Open Graph links.
 export const metadata: Metadata = {
-  title: 'Explorator de buget local — Comuna Șura Mare',
+  metadataBase: siteUrl(),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description:
+    'Bugetul local al Comunei Șura Mare (județul Sibiu) din execuțiile bugetare oficiale: cheltuieli, venituri, investiții, comparații între ani și rapoarte de reconciliere.',
+  openGraph: { siteName: SITE_NAME, locale: 'ro_RO', type: 'website' },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -22,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <header className="bg-brand-primary-fixed text-white border-b-3 border-brand-gold-fixed shadow-brand px-6">
           <div className="mx-auto flex min-h-19 max-w-7xl flex-wrap items-center justify-between gap-4 py-2">
             <a href="/" className="flex items-center gap-3 text-white no-underline">
-              <img src="/images/stema-sura-mare.png" alt="Stema Comunei Șura Mare" className="h-12 w-auto" />
+              <Image src={coatOfArms} alt="Stema Comunei Șura Mare" width={32} height={48} className="h-12 w-auto" />
               <div>
                 <div className="text-base leading-tight font-extrabold">COMUNA ȘURA MARE</div>
                 <div className="mt-0.5 text-xs font-bold tracking-wide text-brand-gold-fixed">EXPLORATOR DE BUGET LOCAL</div>

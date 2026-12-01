@@ -1,10 +1,12 @@
-// CSV export of the explorer's current selection (Q-004, D-014, D-021): UTF-8 with BOM, a first line
+// CSV export of the explorer's current selection (Q-004, D-014, D-021), of the search results and of the comparisons (D-028): UTF-8 with BOM, a first line
 // "sep=;", ";" separator, CRLF line ends (RFC 4180 quoting). Amounts are whole lei and the rate a whole
 // percent, with no decimal separator, so the file opens in columns in Excel in any language. Excel
 // ignores the BOM after "sep=;", so the header and the names are ASCII (names transliterated, since an
 // uploaded file may have diacritics, D-021), and a code Excel would read as a number is written as ="55.02".
+import type { Comparison, YearValue } from '../../db/budget-queries';
+import type { SearchResult } from '../../db/explorer-queries';
 import { BANI_PER_LEU } from '../money';
-import type { ExplorerView } from './view-params';
+import type { ComparisonAxis, ExplorerView } from './view-params';
 
 export interface CsvLine {
   an: number;
@@ -61,14 +63,17 @@ function codeCell(code: string): string {
   return /^\d+(\.\d+)?$/.test(code) || looksLikeDate(code) ? `"=""${code}"""` : textCell(code);
 }
 
+const FILE_HEAD = 'sep=;';
+const finish = (rows: string[]) => `\uFEFF${rows.join('\r\n')}\r\n`;
+
 export function explorerCsv(lines: CsvLine[]): string {
-  const rows = ['sep=;', HEADER.join(';')];
+  const rows = [FILE_HEAD, HEADER.join(';')];
   for (const l of lines) {
     rows.push(
       [String(l.an), codeCell(l.cod), textCell(asciiName(l.denumire)), l.titluEconomic === null ? '' : codeCell(l.titluEconomic), leiCell(l.aprobat), leiCell(l.realizat), rateCell(l.rataExecutie)].join(';'),
     );
   }
-  return `﻿${rows.join('\r\n')}\r\n`;
+  return finish(rows);
 }
 
 /** D-021: buget-sura-mare-<an>-<view>-<cod>.csv; the node is the code (and titlu), the domain, or "toate". */
@@ -76,3 +81,41 @@ export function csvFileName(s: { an: number; view: ExplorerView; domeniu: string
   const node = s.cod ? (s.titlu ? `${s.cod}-${s.titlu}` : s.cod) : (s.domeniu ?? 'toate');
   return `buget-sura-mare-${s.an}-${s.view}-${node}.csv`;
 }
+
+
+const SEARCH_HEADER = [...HEADER, 'Tip'];
+const TIP_LABEL: Record<SearchResult['tip'], string> = { cheltuieli: 'Cheltuieli', venituri: 'Venituri' };
+
+/** C-007 (D-028): every search result of every year, in the order given (newest year first). */
+export function searchCsv(ani: { an: number; rezultate: SearchResult[] }[]): string {
+  const rows = [FILE_HEAD, SEARCH_HEADER.join(';')];
+  for (const y of ani) {
+    for (const r of y.rezultate) {
+      rows.push([String(y.an), codeCell(r.cod), textCell(asciiName(r.denumire)), '', leiCell(r.aprobat), leiCell(r.realizat), rateCell(r.rataExecutie), TIP_LABEL[r.tip]].join(';'));
+    }
+  }
+  return finish(rows);
+}
+
+/** D-028: buget-sura-mare-cautare-<q>.csv, the query in ASCII lower case, every other character as "-". */
+export function searchCsvFileName(q: string): string {
+  return `buget-sura-mare-cautare-${asciiName(q).toLowerCase().replace(/[^a-z0-9]/g, '-')}.csv`;
+}
+
+const COMPARISON_HEADER = ['An', 'Axa', 'Cod', 'Categorie', 'Suma Aprobata', 'Suma Executata', 'Procent Executie', 'Variatie Procent'];
+
+/**
+ * C-008 (D-028): one row per category and year, then a Total row per year. Lei only: a per-capita
+ * amount is not whole lei, and D-021 never rounds an amount.
+ */
+export function comparisonCsv(c: Comparison): string {
+  if (c.unitate !== 'lei') throw new Error('CSV: the comparison is exported in lei only');
+  const row = (cod: string, categorie: string, v: YearValue) =>
+    [String(v.an), c.axa, cod, categorie, leiCell(v.aprobat), leiCell(v.realizat), rateCell(v.rataExecutie), rateCell(v.variatie)].join(';');
+  const rows = [FILE_HEAD, COMPARISON_HEADER.join(';')];
+  for (const r of c.randuri) for (const v of r.ani) rows.push(row(codeCell(r.cheie), textCell(asciiName(r.denumire)), v));
+  for (const v of c.totaluri) rows.push(row('', 'Total', v));
+  return finish(rows);
+}
+
+export const comparisonCsvFileName = (axa: ComparisonAxis) => `buget-sura-mare-comparatii-${axa}.csv`;

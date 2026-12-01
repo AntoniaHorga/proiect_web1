@@ -19,7 +19,7 @@ Aplicația **Explorator de Buget Local (Comuna Șura Mare)** este o platformă w
 * **Localitate:** Comuna Șura Mare, Județul Sibiu (CUI: 4241184).
 * **Ani analizați:** **2022**, **2024** și **2025** (3 ani compleți de execuție bugetară).
 * **Tratarea anului 2023:** Datele pentru 2023 lipsesc din arhiva publică a primăriei (au fost publicate doar execuții parțiale până la luna 09). Decalajul temporal 2022 → 2024 este marcat explicit în toate graficele și tabelele de comparație an/an (YoY), cu notă vizuală transparentă că anul 2023 este indisponibil în datele oficiale.
-* **Indicatori de context (Populație & IPC):** Valorile exacte din baza INS Tempo Online sunt urmărite în [Q-002](file:///home/antonia/Work/proiect_web1/docs/agents/OPEN-QUESTIONS.md#L21-L26) și vor fi stocate într-un tabel dedicat (`locality_stats` / `macro_indicators`), seed-uite inițial și editabile de către Admin.
+* **Indicatori de context (Populație & IPC):** Valorile exacte din baza INS Tempo Online sunt urmărite în [Q-002](file:///home/antonia/Work/proiect_web1/docs/agents/OPEN-QUESTIONS.md#L21-L26) și vor fi stocate într-un tabel dedicat (`locality_stats` / `macro_indicators`), seed-uite inițial (populația: Recensământul 2021, D-020, `npm run db:seed-population`). Fără editor în `/admin` (D-027).
 
 ### 2.2. Variabila 2 — Taxonomia Comună pe Două Axe
 Pentru a elimina jargonul contabil și a asigura comparabilitatea între ani:
@@ -58,11 +58,11 @@ Pentru a elimina jargonul contabil și a asigura comparabilitatea între ani:
 ## 3. Stiva Tehnologică și Constrângeri Tehnice
 
 * **Runtime & Framework:** Node.js + TypeScript cu Next.js (App Router, Server Actions și Route Handlers).
-* **Frontend & Design:** React, Tailwind CSS configurat strict cu tokenii din `docs/design/DESIGN.md`, suport complet Light/Dark mode, stare a filtrelor sincronizată în URL (`searchParams`), inclusiv modul de afișare „Cetățean / Analitic”, care este doar o preferință de afișare, fără legătură cu rolurile (D-012).
+* **Frontend & Design:** React, Tailwind CSS configurat strict cu tokenii din `docs/design/DESIGN.md`, suport complet Light/Dark mode, stare a filtrelor sincronizată în URL (`searchParams`), fără mod de afișare „Cetățean / Analitic” (scos din proiect, D-027).
 * **Bază de Date & SQL:** PostgreSQL 16 (orchestrat în Docker Compose) accesat via `pg` (node-postgres) și Drizzle ORM.
   * Toate agregările și comparațiile an/an sunt calculate în SQL folosind `GROUP BY`, `CTE` și window functions (`LAG()`).
   * Toate valorile monetare sunt stocate în mod exact ca `BIGINT` (în bani — 1 leu = 100 bani, D-007), fiind interzise tipurile `FLOAT`.
-* **Vizualizări:** Apache ECharts (`echarts-for-react`) cu Treemap pentru explorarea ierarhică în două vederi: funcțională (Domeniu → Capitol → Subcapitol → Paragraf) și economică (Capitol → Titlu → Articol), vezi Q-006, grafice compuse (bare + linie) pentru evoluție și export direct PNG/SVG.
+* **Vizualizări:** Apache ECharts (`echarts`) cu Treemap pentru explorarea ierarhică în două vederi: funcțională (Domeniu → Capitol → Subcapitol → Paragraf) și economică (Capitol → Titlu → Articol), vezi Q-006, grafice compuse (bare + linie) pentru evoluție; fără export PNG/SVG (D-027), datele se exportă în CSV (D-014, D-021, D-028).
 * **Parsare fișiere:** Server-side via `xlsx` (SheetJS) cu detectarea antetelor pe 2 rânduri, concatenarea rândurilor cu denumiri multi-line, excluderea rândurilor agregatoare superioare (`is_summary = true`) și tratarea valorilor negative legitime (stornări/recuperări).
 * **Testare:** Vitest (pentru parser, rotunjiri, reconciliere și mapare taxonomie) + Playwright (pentru fluxuri E2E de bază).
 
@@ -80,7 +80,7 @@ Pentru a elimina jargonul contabil și a asigura comparabilitatea între ani:
 3. **Admin:**
    * Cont inițial generat la seed din variabile de mediu (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
    * Resetează parolele utilizatorilor din panou; nu există „Ai uitat parola?” (D-013).
-   * Acces la panoul protejat `/admin`: încărcare fișiere noi XLSX/CSV, rulare asistent reconciliere, aprobare importuri cu justificare textuală obligatorie, moderare adnotări (`approved` / `rejected`), configurare taxonomie și indicatori locali (`locality_stats`).
+   * Acces la panoul protejat `/admin`: încărcare fișiere noi XLSX/CSV, rulare asistent reconciliere, aprobare importuri cu justificare textuală obligatorie, moderare adnotări (`approved` / `rejected`), resetarea parolelor. Taxonomia și `locality_stats` nu se editează din `/admin` (D-027).
 
 ---
 
@@ -109,7 +109,7 @@ Pentru a elimina jargonul contabil și a asigura comparabilitatea între ani:
 | 4 | **Comparații An/An & Indicatori** | `/comparatii` | Comparație multi-anuală detaliată YoY via window functions (`LAG()`), calcul per capita (populație INS) și ajustare opțională la inflație (IPC). |
 | 5 | **Metodologie, Audit & Reconciliere** | `/audit` | Transparență completă: rapoarte de reconciliere pe ani, notele explicative ale Adminului, descărcare fișiere originale (XLSX/PDF) și dicționarul de mapare a taxonomiei. |
 | 6 | **Autentificare** | `/login`, `/register` | Formulare de autentificare și înregistrare pentru utilizatori și administrator. |
-| 7 | **Panou de Administrare** | `/admin` | Upload fișiere, raport reconciliere cu justificare obligatorie, moderare comentarii (`pending`), editare mapări taxonomie și editare indicatori `locality_stats`. |
+| 7 | **Panou de Administrare** | `/admin` | Upload fișiere, raport reconciliere cu justificare obligatorie, moderare comentarii (`pending`), resetare parole. Fără editare de mapări, `locality_stats` sau respingere a unui import (D-027). |
 
 ---
 

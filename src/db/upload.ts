@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { TransactionRollbackError } from 'drizzle-orm';
 import { previewFile, UPLOAD_LIMITS, UploadLimitError, type FilePreview, type FileFormat } from '../lib/budget/parse';
 import { checkXlsxCells } from '../lib/budget/xlsx-cells';
-import type { MappingInput } from '../lib/budget/upload-form';
+import { formatOf, type MappingInput } from '../lib/budget/upload-form';
 import { CONTENT_TYPE, originalFileKey, type FileStorageService } from '../server/file-storage';
 import type { Db, Tx } from './client';
 import { importBudgetFile, type ImportInput, type ImportOutcome } from './import';
@@ -29,16 +29,22 @@ export async function storeUpload(storage: FileStorageService, data: Uint8Array,
   return { sha256, preview };
 }
 
-export type StoredImportOutcome = ImportOutcome | { imported: false; reason: 'file_missing' | 'name_taken' };
+export type StoredImportOutcome = ImportOutcome | { imported: false; reason: 'file_missing' | 'name_mismatch' | 'name_taken' };
 
 /**
  * Parse errors throw (BudgetParseError, UploadLimitError); the layout is saved in the same
  * transaction as the import, so a file that does not parse with it, or was already imported, saves nothing.
  */
 export async function importStoredFile(db: Db | Tx, storage: FileStorageService, input: MappingInput): Promise<StoredImportOutcome> {
-  const data = await storage.get(originalFileKey(input.sha256, input.format));
-  if (data === null) return { imported: false, reason: 'file_missing' };
-  await checkBeforeReading(data, input.format);
+  // D-030: the format is the stored original's, never the posted one; the file name must end in its
+  // extension, so the /audit download (format from source_filename, D-026) serves what was stored.
+  const format = formatOf(input.filename);
+  const data = format === null ? null : await storage.get(originalFileKey(input.sha256, format));
+  if (data === null || format === null) {
+    const other = await Promise.all((['xlsx', 'csv'] as const).map((f) => storage.get(originalFileKey(input.sha256, f))));
+    return { imported: false, reason: other.some((d) => d !== null) ? 'name_mismatch' : 'file_missing' };
+  }
+  await checkBeforeReading(data, format);
   let outcome: StoredImportOutcome | undefined;
   try {
     await db.transaction(async (tx) => {
@@ -49,7 +55,7 @@ export async function importStoredFile(db: Db | Tx, storage: FileStorageService,
           return;
         }
       }
-      outcome = await importBudgetFile(tx, { data, filename: input.filename, format: input.format, fiscalYear: input.fiscalYear, layout: input.layout });
+      outcome = await importBudgetFile(tx, { data, filename: input.filename, format, fiscalYear: input.fiscalYear, layout: input.layout });
       // A file already imported saves no layout either (security review of PR #14).
       if (!outcome.imported) tx.rollback();
     });

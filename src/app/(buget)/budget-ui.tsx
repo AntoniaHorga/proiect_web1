@@ -2,7 +2,7 @@
 // the width comes from a basis-point value computed in SQL; colours are DESIGN.md tokens.
 import type { ReactNode } from 'react';
 import { formatBasisPoints } from '../../lib/money';
-import { Pick, Segmented, type Choice } from './explorator/filter-bar';
+import { csvIcon, Pick, Segmented, type Choice } from './explorator/filter-bar';
 
 /** Static class names so Tailwind generates them (DESIGN.md §2, the 7 domains). */
 export const DOMAIN_COLOR: Record<string, string> = {
@@ -109,6 +109,18 @@ export function SwitchBar({ groups, aside, urlKey }: { groups: { label: string; 
   );
 }
 
+/** A CSV download (D-028), the DS-002 „Export CSV” button. */
+export function CsvLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      className="inline-flex items-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-fg-default no-underline hover:border-brand-primary hover:text-brand-primary"
+    >
+      {csvIcon} {children}
+    </a>
+  );
+}
+
 /** SCOPE §2.1: 2023 is missing from the public archive and is never estimated. */
 export function MissingYearNote() {
   return (
@@ -134,5 +146,26 @@ export function EmptyState({ years, hrefFor }: { years: number[]; hrefFor: (year
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The skeleton shown while a page's SQL aggregations run (was loading.tsx). Each page validates its
+ * URL first and renders this as the fallback of its own Suspense, so a bad parameter gets a real
+ * 404 (D-029, PATTERN-016).
+ */
+export function BudgetSkeleton() {
+  const block = 'animate-pulse rounded-lg bg-bg-surface-subtle';
+  return (
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6" aria-busy="true">
+      <p className="sr-only">Se încarcă indicatorii bugetari…</p>
+      <div className={`${block} h-40`} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={`${block} h-32`} />
+        ))}
+      </div>
+      <div className={`${block} h-72`} />
+    </div>
   );
 }

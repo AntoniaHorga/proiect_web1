@@ -123,7 +123,7 @@ export function ExplorerView({
   return (
     <>
       <section className={`${cardClass} flex min-w-0 flex-col`}>
-        <h1 className="flex items-center gap-2 text-base font-bold">{title}</h1>
+        <h2 className="flex items-center gap-2 text-base font-bold">{title}</h2>
         <p className="mb-4 text-sm text-fg-muted tabular-nums">{meta}</p>
 
         <div className="hidden h-[550px] rounded-lg bg-bg-surface-subtle p-1 min-[700px]:block">

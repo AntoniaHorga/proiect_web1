@@ -1,14 +1,17 @@
 // DS-004 (/comparatii): year-over-year comparison by axis, LAG in SQL (C-003). The view is in
 // the URL: ?axa=domeniu|sectiune|sursa|capitol&unitate=lei|per-locuitor (PATTERN-004).
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { getComparison, listPopulation, perCapitaAvailable, type YearValue } from '../../../db/budget-queries';
 import { chartYears, domainLines, sectionShares, type ChartSeries } from '../../../lib/budget/comparison-charts';
 import { displayName } from '../../../lib/budget/display-name';
 import { variationLabel } from '../../../lib/budget/variation-label';
 import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
+import { pageMetadata } from '../../../lib/site';
 import { getDb } from '../../../server/db';
-import { cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, SECTION_COLOR, SwitchBar, TOKEN_VAR } from '../budget-ui';
+import { BudgetSkeleton, cardClass, CsvLink, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, SECTION_COLOR, SwitchBar, TOKEN_VAR } from '../budget-ui';
 import { ComparisonCharts } from './comparison-charts';
 
 export const dynamic = 'force-dynamic';
@@ -28,18 +31,42 @@ const hrefFor = (axa: ComparisonAxis, unitate: ComparisonUnit) => {
   return query ? `/comparatii?${query}` : '/comparatii';
 };
 
-export default async function ComparisonsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const params = await searchParams;
+  const axis = readAxis(params.axa);
+  const unit = readUnit(params.unitate);
+  if (!axis.ok || !unit.ok) return {};
+  const perCapita = unit.value === 'per-locuitor' ? ' per locuitor' : '';
+  return pageMetadata({
+    title: `Comparație an/an · ${AXIS_LABEL[axis.value]}${perCapita}`,
+    description: `Execuțiile bugetare ale Comunei Șura Mare comparate an cu an pe ${AXIS_LABEL[axis.value].toLowerCase()}${perCapita}: aprobat, realizat, rata de execuție și variația față de anul publicat anterior.`,
+    path: hrefFor(axis.value, unit.value),
+  });
+}
+
+// The URL is checked before the Suspense boundary, so a bad parameter gets a real 404 (D-029).
+export default async function ComparisonsPage({ searchParams }: Props) {
   const params = await searchParams;
   const axis = readAxis(params.axa);
   const unit = readUnit(params.unitate);
   if (!axis.ok || !unit.ok) notFound();
+  return (
+    <Suspense fallback={<BudgetSkeleton />}>
+      <Comparisons axis={axis.value} unit={unit.value} />
+    </Suspense>
+  );
+}
+
+async function Comparisons({ axis, unit }: { axis: ComparisonAxis; unit: ComparisonUnit }) {
   const db = getDb();
   // The charts always show the domains (in the selected unit) and the sections (shares); the page's own
   // comparison is reused when its axis is one of them.
   const [comparison, byDomain, bySection, perCapita, population] = await Promise.all([
-    getComparison(db, axis.value, unit.value),
-    axis.value === 'domeniu' ? null : getComparison(db, 'domeniu', unit.value),
-    axis.value === 'sectiune' && unit.value === 'lei' ? null : getComparison(db, 'sectiune', 'lei'),
+    getComparison(db, axis, unit),
+    axis === 'domeniu' ? null : getComparison(db, 'domeniu', unit),
+    axis === 'sectiune' && unit === 'lei' ? null : getComparison(db, 'sectiune', 'lei'),
     perCapitaAvailable(db),
     listPopulation(db),
   ]);
@@ -139,10 +166,16 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
           )}
 
           <section className={cardClass}>
-            <h2 className="mb-1 text-lg font-bold">
-              {realizedLabel} pe {AXIS_LABEL[axa].toLowerCase()}
-              {unitSuffix}
-            </h2>
+            <div className="mb-1 flex flex-wrap items-start justify-between gap-3">
+              <h2 className="text-lg font-bold">
+                {realizedLabel} pe {AXIS_LABEL[axa].toLowerCase()}
+                {unitSuffix}
+              </h2>
+              {/* D-028: always in lei; a per-capita amount is not whole lei. */}
+              <CsvLink href={hrefFor(axa, 'lei').replace('/comparatii', '/api/comparatii/csv')}>
+                {unitate === 'lei' ? 'Export CSV' : 'Export CSV (lei)'}
+              </CsvLink>
+            </div>
             <p className="mb-1 text-sm text-fg-muted">
               Variația an/an este calculată în SQL cu LAG() peste anii publicați; 2024 se compară cu 2022.
             </p>

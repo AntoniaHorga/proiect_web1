@@ -17,7 +17,6 @@
 - D-009 · Year-dependent taxonomy mapping with explainable notes
 - D-010 · Automatic signals at subchapter level, on payments
 - D-011 · Execution rates, balance and inflation adjustment
-- D-012 · Citizen/Analytic display mode is a URL preference, not a role
 - D-013 · Password reset by the administrator only
 - D-014 · Export in CSV only
 - D-015 · Hosting: Vercel Hobby, Neon Free and Vercel Blob
@@ -32,6 +31,10 @@
 - D-024 · Upload limits and the two-step upload with saved column layouts
 - D-025 · Annotations on an explorer node, moderated before they are public
 - D-026 · /audit: year focus, originals served by year and kind, import stores the originals
+- D-027 · Scope cuts for the course submission
+- D-028 · CSV of search results and of comparisons
+- D-029 · Page metadata and indexing
+- D-030 · Upload step 2, CSV reading and session clean-up at login
 
 ---
 
@@ -44,7 +47,7 @@
 - **Evidence:** AGENTS.md:58
 - **Source:** user · confidence high
 - **Owner note:** Setup rule for repository workflow.
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-12-01
 
 ## D-002 · Full technology stack and architecture
 - **Status:** approved
@@ -55,7 +58,7 @@
 - **Evidence:** docs/SCOPE.md#L45-L53, docs/agents/OPEN-QUESTIONS.md#L16-L23; production database changed by the user, 2026-11-29 (D-015); charts on DS-001/DS-004 as tables with CSS bars until ECharts is added, user approval 2026-11-30 (plan "Data API, DS-001 and DS-004")
 - **Source:** user · confidence high
 - **Owner note:** DS-001 and DS-004 may use tables with CSS bars (widths from the SQL percentages, DESIGN.md tokens) until they are redrawn with charts. ECharts is installed since 2026-11-30 (`echarts` 6.0.0, pinned) for the DS-002 treemap (plan "Explorer and search"). DS-004 has the ECharts line chart of payments by domain and the 100% stacked bars Funcționare vs Investiții since 2026-11-30 (plan "Polish after the live check"); the tables stay below them as the accessible version.
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-003 · Exact numeric representation for monetary values
 - **Status:** approved
@@ -65,7 +68,7 @@
 - **Rejected:** Storing amounts as floating-point numbers or raw unstructured strings.
 - **Evidence:** docs/brief.md#L26, docs/SCOPE.md#L50-L51
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-004 · Reconciliation tolerance and publication gate
 - **Status:** approved
@@ -95,7 +98,7 @@
 - **Rejected:** `NUMERIC(15, 2)` (returned as strings by `pg`, which requires decimal parsing in JavaScript).
 - **Evidence:** user choice in session 2026-11-25; data/raw/*.xlsx contain only whole-lei integer values
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-008 · Structure of locality_stats
 - **Status:** approved
@@ -105,7 +108,7 @@
 - **Rejected:** Seeding estimated values (no invented data).
 - **Evidence:** docs/SCOPE.md §2.1, docs/agents/OPEN-QUESTIONS.md#Q-002, user decision 2026-11-25
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-009 · Year-dependent taxonomy mapping with explainable notes
 - **Status:** approved
@@ -119,7 +122,7 @@
 - **Evidence:** docs/SCOPE.md §2.2, user decision 2026-11-25; revenue matching on the full functional code confirmed by the user 2026-11-29 (plan "Taxonomy seed and the publication route")
 - **Source:** user · confidence high
 - **Owner note:** Overlapping year ranges for the same axis and prefix are not blocked by the unique key; the code that writes mappings must reject them (an exclusion constraint would need the `btree_gist` extension).
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-010 · Automatic signals at subchapter level, on payments
 - **Status:** approved
@@ -145,17 +148,7 @@
 - **Evidence:** user answers 2026-11-26; CONTEXT.md („Rată de execuție”); D-008
 - **Source:** user · confidence high
 - **Owner note:** Bringing 2022 and 2024 to 2025 prices needs the annual indices of every later year, 2023 included; `locality_stats` can hold a 2023 row with CPI only. The exact INS series is part of Q-002. A display ratio of two amounts that SQL already returns (e.g. the DS-001 hero „de 7,1 ori”) may be computed on the page with exact bigint arithmetic, without a contract change (user approval 2026-11-30).
-- **Confirmed:** 2026-11-30
-
-## D-012 · Citizen/Analytic display mode is a URL preference, not a role
-- **Status:** approved
-- **Date:** 2026-11-26
-- **Rule:** „Mod Cetățean” / „Mod Analitic” only changes what is shown (e.g. budget codes, SQL details). It is stored in the URL (search parameter) like the other view state, has no link to roles or accounts, and there are no profile types (jurnalist, consilier, cercetător).
-- **Why:** Keeps the three roles of the project sheet (vizitator, utilizator, admin) and keeps every view reproducible from its URL.
-- **Rejected:** Mode chosen by profile type at registration (DS-006 mock).
-- **Evidence:** user answers 2026-11-26; docs/brief.md (roles, URL state)
-- **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-013 · Password reset by the administrator only
 - **Status:** approved
@@ -175,7 +168,7 @@
 - **Rejected:** JSON export (DS-001, DS-003 mocks).
 - **Evidence:** user answers 2026-11-26; docs/brief.md; Q-004
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-015 · Hosting: Vercel Hobby, Neon Free and Vercel Blob
 - **Status:** approved
@@ -186,7 +179,7 @@
 - **Evidence:** plan "Next.js scaffold, login with three roles, live deploy", user choice A, 2026-11-29; live deploy verified by the user 2026-11-29: https://proiect-web1.vercel.app (region fra1) — / lists the 6 imports, /admin redirects a visitor to /login, the admin sees "Utilizatori", a user gets 404; 2026-11-29: the 3 years (6 imports, all `exact_match`) published on live by the user from /admin, after migration 0005 and `db:seed-taxonomy` on Neon (PR #6)
 - **Source:** user · confidence high
 - **Owner note:** Free-tier limits (Vercel 4.5 MB request body, Neon 0.5 GB, idle suspend) were known up to mid-2026; check them at signup.
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-016 · Original files behind FileStorageService: filesystem locally, Vercel Blob in production
 - **Status:** approved
@@ -207,7 +200,7 @@
 - **Rejected:** Signed stateless tokens (cannot be revoked); a generated temporary password on reset; Auth.js / Lucia (extra dependency).
 - **Evidence:** user answers 2026-11-29; D-006; D-013; docs/design/mocks/06-auth.html (min 8 characters); length limits and the login 72-byte rule from the security review of PR #4, values chosen by the user 2026-11-29
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-12-01
 
 ## D-018 · Taxonomy exceptions, reconciliation explanation types and publication rules
 - **Status:** approved
@@ -236,7 +229,7 @@
 - **Rejected:** comparing a key with the last year it appeared (silently skips a year); a percentage from 0.
 - **Evidence:** user answers and approval 2026-11-30, plan "Data API, DS-001 and DS-004"; D-010; D-011
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-020 · Population: Census 2021 for every published year until annual INS data
 - **Status:** approved
@@ -246,7 +239,7 @@
 - **Rejected:** Waiting for annual INS population data before showing per capita; an interpolated value per year.
 - **Evidence:** user decision 2026-11-30; INS file checked 2026-11-30 (sheet „tab 1.5.2”, row ȘURA MARE → 4529, SHA-256 afd59cb1…); D-008; Q-002
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-021 · Explorer treemap area, CSV export format and search scope
 - **Status:** approved
@@ -259,7 +252,7 @@
 - **Rejected:** treemap area by credite definitive; CSV of the visible children only; `,` separator with decimal point; `;` with a decimal comma and no `sep=` line (works only in Excel with Romanian settings); a tab-separated UTF-16 file (not CSV, D-014).
 - **Evidence:** user answers and approval 2026-11-30, plan "Explorer and search"; CSV format: user's check on Excel (Windows, English) and approval 2026-11-30, plan "Polish after the live check"; Q-004; D-014
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-022 · Light theme by default, toggle in the header, choice in a cookie
 - **Status:** approved
@@ -269,7 +262,7 @@
 - **Rejected:** following the system setting; an inline script in `<head>` (the cookie read on the server is enough); `localStorage` (the server cannot read it, so the first paint could flash).
 - **Evidence:** user approval 2026-11-30, plan "Polish after the live check"; docs/design/mocks/01-dashboard.html (theme button)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-023 · Official names in capitals are displayed in sentence case
 - **Status:** approved
@@ -279,7 +272,7 @@
 - **Rejected:** only the first letter capital with no exceptions (`Titlul viii`, `din tva`).
 - **Evidence:** user approval 2026-11-30, plan "Polish after the second live check"; extension requested by the user 2026-11-30 (PR #13); `tests/unit/display-name.test.ts`
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-024 · Upload limits and the two-step upload with saved column layouts
 - **Status:** approved
@@ -292,7 +285,7 @@
 - **Rejected:** a one-step form with column letters (no preview); keeping the upload in a session between the steps; looser (4 MB) or tighter (1 MB) limits.
 - **Evidence:** user answers 2026-11-30, plan "Upload with mapping assistant"; Q-008; D-016
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-025 · Annotations on an explorer node, moderated before they are public
 - **Status:** approved
@@ -315,5 +308,56 @@
 - **Why:** The page and the download route of D-016; the six published batches were imported with `db:import`, which did not store the originals, and live Blob uses OIDC (no `BLOB_READ_WRITE_TOKEN` for a local run).
 - **Rejected:** links by batch id; re-running `db:import` on live (no token, risk of duplicate batches); serving only XLSX (a published CSV upload offers its original CSV).
 - **Evidence:** user approval 2026-12-01, plan "Cycle 7: /audit"; D-016; D-024; DATA.md §1
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-027 · Scope cuts for the course submission
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Not built, and not planned for the submission: „Mod Cetățean / Analitic” (D-012); the taxonomy mapping editor in `/admin` (mappings stay seed-only, `npm run db:seed-taxonomy`); the `locality_stats` editor (population from `npm run db:seed-population`, D-020); PNG/SVG export of the charts; a reject state („Respinge fișierul”) for an import batch. Supersedes D-012.
+- **Why:** Time; P09 does not require them; the CSV exports (C-005, C-007, C-008) cover reuse of the data.
+- **Rejected:** Building them in a last cycle before the submission.
+- **Evidence:** user decision 2026-12-01, plan "Cycle 8: fixes from the full-project review" (review items #2 and #14)
+- **Source:** user · confidence high
+- **Owner note:** With no code that writes mappings, D-009's owner note (reject overlapping year ranges) has nothing to apply to until an editor is built.
+- **Confirmed:** 2026-12-01
+
+## D-028 · CSV of search results and of comparisons
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Narrows D-014 and D-021; every D-021 format rule applies (UTF-8 with BOM, a first line `sep=;`, `;`, CRLF, whole lei, whole percent rounded half away from zero, ASCII header and names, codes as `="<code>"` when Excel would change them).
+  - Search (C-007): every match of the query in every published year (no 50 cap), newest year first, in the page's order; header `An;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie;Tip`, `Titlu Economic` empty, `Tip` `Cheltuieli` or `Venituri`; for a revenue line the amounts are prevederi definitive and încasări realizate. File `buget-sura-mare-cautare-<q>.csv`, `<q>` in ASCII lower case with every other character as `-`.
+  - Comparisons (C-008): one row per category and published year, every category of the axis (also those with 0 in every year), then one `Total` row per year; header `An;Axa;Cod;Categorie;Suma Aprobata;Suma Executata;Procent Executie;Variatie Procent`; the variation against the previous published year (D-019), empty for the first year and for a value new against a 0. Always in lei nominali (no per-capita CSV; the button reads „Export CSV (lei)” on the per-capita view). File `buget-sura-mare-comparatii-<axa>.csv`.
+- **Why:** P09 asks for a CSV of any selection; review item #1. Per-capita values are not whole lei, and D-021 never rounds an amount.
+- **Rejected:** only the ≤ 50 results shown per year; the D-021 header without a type column (an expense and a revenue line could not be told apart); a per-capita CSV rounded to whole lei.
+- **Evidence:** user answers 2026-12-01, plan "Cycle 8: fixes from the full-project review"; D-014; D-021
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-029 · Page metadata and indexing
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:**
+  - Every page has its own title (template `%s · Explorator de buget local Șura Mare`) and description built from its year, view, node, axis or query; Open Graph title, description, URL, locale `ro_RO` and site name, no image.
+  - The site URL (`metadataBase`, canonical, sitemap) is `https://<VERCEL_PROJECT_PRODUCTION_URL>` on Vercel, else `http://localhost:3000`.
+  - Canonical: the page's PATTERN-004 URL without `sel` and without `an` when it is the default year (D-019).
+  - `noindex`: a year that is not published (`/`, `/explorator`, `/audit` with `?an=`), `/login`, `/register`, `/admin`. `robots.txt` disallows `/api/`, `/admin`, `/login`, `/register`; `sitemap.xml` lists `/`, `/explorator`, `/comparatii`, `/audit` and their `?an=` for every published year other than the default.
+  - A parameter that is not valid gets a real 404 (checked before any streaming boundary). A Romanian 404 page.
+- **Why:** Review items #3, #4, #10–#12, #25, #27: the same title on every page, soft 404s, duplicate URLs.
+- **Rejected:** a site URL in a new environment variable (Vercel sets one); noindex on `/cautare` (not decided in this cycle).
+- **Evidence:** user approval 2026-12-01, plan "Cycle 8: fixes from the full-project review"; PATTERN-004; D-019; D-026
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-030 · Upload step 2, CSV reading and session clean-up at login
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Narrows D-024 and D-017.
+  - Step 2 of the upload takes the format from the stored original (`original_files/<sha256>.xlsx` or `.csv`), never from the form; the file name from the form must end in that format's extension, else it is refused.
+  - A `.csv` is read only as RFC 4180 CSV (quotes, `""`, CRLF or LF, a BOM ignored), never by format detection; the separator is the most frequent of `,` `;` and tab in the first line; the D-024 row and column limits are checked while reading.
+  - At login the server deletes every expired session and the session of the cookie already in that browser, then creates the new one. Other valid sessions of the same account stay.
+- **Why:** Review items #17, #18, #20: a hidden field could give a published original a name its download route cannot serve; SheetJS guesses HTML, SYLK, DIF or PRN from text; expired sessions were never deleted.
+- **Rejected:** a table of pending uploads between the steps (D-024 rejected keeping the upload between steps); refusing only known non-CSV starts (a blocklist); deleting every session of the account at login (would log out other devices).
+- **Evidence:** user answers 2026-12-01, plan "Cycle 8: fixes from the full-project review"; D-017; D-024
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01

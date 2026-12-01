@@ -5,6 +5,7 @@ import { eq, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getComparison, getSignals, getSummary, listPublishedYears } from '../../src/db/budget-queries';
+import { comparisonCsv } from '../../src/lib/budget/csv';
 import type { Tx } from '../../src/db/client';
 import { importBudgetFile } from '../../src/db/import';
 import { publishBatch } from '../../src/db/publish';
@@ -475,6 +476,26 @@ describe('review of PR #8', () => {
       if (c === 'populatie_lipsa') return;
       expect(c.ani).toEqual([]);
       expect(c.randuri).toEqual([]);
+    });
+  });
+});
+
+describe('comparisonCsv on getComparison (D-028, C-008)', () => {
+  it('writes the totals and the variation SQL computed, and every category of the axis', async () => {
+    await inRollback(async (tx) => {
+      await seedTaxonomy(tx);
+      const a = await addYear(tx, 2990);
+      const b = await addYear(tx, 2993);
+      await addExpense(tx, a.expense, { code: '84.02.03.01', credite: 2000n, plati: 1000n });
+      await addExpense(tx, b.expense, { code: '84.02.03.01', credite: 2000n, plati: 1500n });
+      const c = await getComparison(tx, 'domeniu', 'lei');
+      if (c === 'populatie_lipsa') throw new Error('unexpected');
+      const lines = comparisonCsv(c).split('\r\n');
+      expect(lines).toContain('2993;domeniu;drumuri_transport;Drumuri si Transport;2000;1500;75;50');
+      expect(lines).toContain('2990;domeniu;drumuri_transport;Drumuri si Transport;2000;1000;50;');
+      const totals = c.totaluri.filter((v) => v.an === 2993)[0]!;
+      expect(lines.some((l) => l.startsWith(`2993;domeniu;;Total;${totals.aprobat / 100n};${totals.realizat / 100n};`))).toBe(true);
+      for (const r of c.randuri) expect(lines.filter((l) => l.split(';')[2] === r.cheie)).toHaveLength(c.ani.length);
     });
   });
 });

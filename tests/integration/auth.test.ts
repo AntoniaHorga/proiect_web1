@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Tx } from '../../src/db/client';
 import { sessions, users } from '../../src/db/schema';
 import { PasswordPolicyError } from '../../src/lib/auth/password';
-import { createSession, deleteSession, getSessionUser, hashToken, SESSION_DAYS } from '../../src/lib/auth/session';
+import { createSession, deleteSession, getSessionUser, hashToken, SESSION_DAYS, startSession } from '../../src/lib/auth/session';
 import {
   authenticate,
   RegistrationError,
@@ -163,6 +163,38 @@ describe('sessions', () => {
       const { token } = await createSession(tx, id);
       await deleteSession(tx, token);
       expect(await getSessionUser(tx, token)).toBeNull();
+    });
+  });
+});
+
+describe('startSession at login (D-030, review #17)', () => {
+  it('deletes every expired session and the old session of this browser, keeps the other valid ones', async () => {
+    await inRollback(async (tx) => {
+      const { id } = await register(tx);
+      const other = await register(tx, { email: 'maria@exemplu.ro', name: 'Maria' });
+      const now = new Date('2026-12-10T10:00:00Z');
+      const expired = await createSession(tx, other.id, new Date('2026-11-01T10:00:00Z'));
+      const otherValid = await createSession(tx, other.id, new Date('2026-12-09T10:00:00Z'));
+      const sameUserOtherDevice = await createSession(tx, id, new Date('2026-12-09T10:00:00Z'));
+      const previous = await createSession(tx, id, new Date('2026-12-09T11:00:00Z'));
+
+      const started = await startSession(tx, id, previous.token, now);
+
+      const left = (await tx.select({ h: sessions.tokenHash }).from(sessions)).map((r) => r.h);
+      expect(left).not.toContain(hashToken(expired.token));
+      expect(left).not.toContain(hashToken(previous.token));
+      expect(left).toContain(hashToken(otherValid.token));
+      expect(left).toContain(hashToken(sameUserOtherDevice.token));
+      expect(left).toContain(hashToken(started.token));
+      expect(await getSessionUser(tx, started.token, now)).toMatchObject({ id });
+    });
+  });
+
+  it('works without a previous cookie', async () => {
+    await inRollback(async (tx) => {
+      const { id } = await register(tx);
+      const started = await startSession(tx, id, null);
+      expect(await getSessionUser(tx, started.token)).toMatchObject({ id });
     });
   });
 });

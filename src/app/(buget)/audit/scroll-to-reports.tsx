@@ -2,7 +2,7 @@
 // DS-005: a click on a year link inside the page (the sticky bar, „← Înapoi la toți anii”, a card, the
 // not-published notice) lands, after the navigation, at the top of the reports, just under the sticky bar.
 // The links keep scroll={false} and the URL has no hash. The flag is module state because the page may
-// remount while (buget)/loading.tsx streams the new year.
+// remount while the page's Suspense streams the new year.
 import { useEffect } from 'react';
 
 let pending = false;
