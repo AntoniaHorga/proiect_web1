@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   addAnnotation,
   approvedForNodes,
@@ -154,6 +155,33 @@ describe('moderation and public reading (D-025)', () => {
       expect(shown.get(nodeKey(node))?.[0]?.author).toBe('Ana Test');
       expect(shown.get(nodeKey(domainNode))).toBeUndefined();
       expect((await approvedForNodes(tx, [{ ...node, an: YEAR - 1 }])).size).toBe(0);
+    });
+  });
+
+  it('reads only the approved annotations of the requested nodes from the database (review of PR #14, user 2026-12-01)', async () => {
+    await inRollback(async (tx) => {
+      const { userId, node, domainNode } = await setup(tx);
+      const row = { userId, fiscalYear: YEAR, view: 'functional', body: TEXT, status: 'approved' };
+      // Same year and view, other nodes: the parent domain, and the same code with a title.
+      await tx.insert(annotations).values([
+        ...Array.from({ length: 40 }, () => ({ ...row, domeniu: domainNode.domeniu, cod: null })),
+        ...Array.from({ length: 40 }, () => ({ ...row, domeniu: node.domeniu, cod: node.cod, titlu: '20' })),
+        { ...row, domeniu: node.domeniu, cod: node.cod, body: `${TEXT} (pe nod)` },
+      ]);
+      const returned: number[] = [];
+      const query = pg.Client.prototype.query;
+      const spy = vi.spyOn(pg.Client.prototype, 'query').mockImplementation(function (this: pg.Client, ...args: unknown[]) {
+        const result = (query as (...a: unknown[]) => unknown).apply(this, args);
+        if (result instanceof Promise) void result.then((r: pg.QueryResult) => returned.push(r.rows.length), () => undefined);
+        return result as never;
+      });
+      try {
+        const shown = await approvedForNodes(tx, [node]);
+        expect(shown.get(nodeKey(node))?.map((x) => x.body)).toEqual([`${TEXT} (pe nod)`]);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(returned).toEqual([1]);
     });
   });
 
