@@ -15,7 +15,7 @@ export function ResetPasswordForm({ userId, userName }: { userId: number; userNa
         placeholder="••••••••"
         className="w-36 rounded-sm border border-border-default bg-bg-surface px-2 py-1.5 text-sm text-fg-default placeholder:text-fg-subtle" />
       <button type="submit" disabled={pending}
-        className="rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+        className="rounded-md bg-brand-primary-fixed px-4 py-2 text-sm font-bold text-white hover:bg-brand-primary-hover dark:hover:text-bg-app disabled:cursor-not-allowed disabled:opacity-50">
         Resetează parola
       </button>
       {state.error && <p role="alert" className="w-full text-xs text-finance-critical">{state.error}</p>}

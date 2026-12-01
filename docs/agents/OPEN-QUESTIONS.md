@@ -16,11 +16,12 @@
 - Q-005 · Cum gestionăm eventualele encoding-uri non-UTF-8 sau denumiri fragmentate la importul de fișiere noi? · _answered_
 - Q-006 · Ce ierarhie folosește treemap-ul, dat fiind că datele nu încrucișează Subcapitol × Titlu? · _answered_
 - Q-007 · Cum lipim fragmentele de denumire care se termină cu cratimă?
-- Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload?
+- Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload? · _answered_
 - Q-009 · Ce trebuie să garanteze ruta de publicare a unui import?
 - Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare? · _answered_
 - Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
 - Q-012 · Spunem la înregistrare că emailul are deja cont?
+- Q-013 · Ce mărime decomprimată maximă acceptăm pentru foile unui XLSX încărcat? · _answered_
 
 ---
 
@@ -84,12 +85,13 @@
 - **Confirmed:** 2026-11-30
 
 ## Q-008 · Ce limite aplică parserul fișierelor încărcate prin upload?
-- **Status:** open
+- **Status:** answered
 - **Date:** 2026-11-25
 - **Blocks:** Planul de upload din panoul de administrare (DS-007). **Cerință obligatorie pentru acel plan**, amânată din review-ul PR #1 (constatarea 1).
 - **Who answers:** Utilizatorul (valorile limitelor).
 - **Evidence:** `src/lib/budget/parse.ts:100,106`: `XLSX.read` fără limite și `sheet_to_json` cu `blankrows`/`defval` construiesc matricea după intervalul declarat (`!ref`), nu după celulele reale. Un XLSX de 15,8 KB cu `!ref A1:CV200000` a cerut 22 s și 356 MB (măsurat în review). `XLSX.read` acceptă și alte formate (HTML, SYLK) când se așteaptă XLSX. `markLeaves` (`parse.ts:277`) și `directChildren`/`topLevel` (`reconcile.ts:51,57`) sunt O(n²).
 - **Required in the upload plan:** limită de mărime a fișierului; limitarea intervalului citit (`sheetRows` și verificarea `decode_range` față de un maxim de rânduri și coloane); citirea doar a coloanelor folosite de layout; un maxim de linii înainte de reconciliere; verificarea semnăturii ZIP (`PK\x03\x04`) pentru XLSX. Valorile exacte le stabilește utilizatorul. Tot în planul de upload (decis 2026-11-26): layout-urile asistentului de mapare se salvează cu nume și se refolosesc la importurile următoare (tabel nou). Tot în planul de upload (decis de utilizator 2026-11-30, review-ul PR #12): denumirile cu diacritice dintr-un fișier încărcat se verifică sau se transliterează pentru CSV, pentru că Excel ignoră BOM-ul după `sep=;` și capul de tabel ASCII al CSV-ului (D-021) se bazează pe faptul că cele 6 fișiere de azi au doar denumiri ASCII.
+- **Answer:** Limits 2 MB, ZIP signature for XLSX, declared range ≤ 5000 rows × 30 columns, only the layout's columns read, ≤ 5000 lines; two-step upload with saved named layouts; names with diacritics accepted and transliterated in the CSV only (user, 2026-11-30, plan "Upload with mapping assistant"). Recorded as D-024 and the D-021 change.
 - **Confirmed:** 2026-11-30
 
 ## Q-009 · Ce trebuie să garanteze ruta de publicare a unui import?
@@ -101,6 +103,7 @@
 - **Required in the publication route:** ruta nu acceptă niciodată `reconciliation_status` de la client; îl scrie doar importul. Variantă de discutat în plan: un trigger care refuză modificarea `reconciliation_status` după ce `reconciled_at` este setat.
 - **Also required (decided 2026-11-26):** fiecare diferență de reconciliere primește automat un tip de explicație posibilă (rând de total dublat, subcapitol lipsă, sumă negativă), afișat adminului și pe `/audit`, cum cere fișa P09.
 - **Partly answered (2026-11-29):** the publication route (`publishBatch`, `src/db/publish.ts`) reads `reconciliation_status` only from the database and the form carries only the batch id and the justification; every non-zero difference gets an explanation type at import, shown in `/admin` (D-018). Still open: showing the types on `/audit` (screen not built) and the trigger variant.
+- **Confirmed:** 2026-11-30
 
 ## Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare?
 - **Status:** answered
@@ -117,6 +120,7 @@
 - **Who answers:** Utilizatorul.
 - **Evidence:** Review-ul de securitate al PR #4 (constatarea 2): `src/app/auth-actions.ts` nu limitează încercările nici pe IP, nici pe cont. Fiecare încercare costă ~350 ms de bcrypt pe server, iar pool-ul web are `max: 3` (`src/server/db.ts`). Riscuri: ghicirea online a parolei de admin, conturi create în masă, consumarea resurselor.
 - **To decide:** dacă limităm, pe ce cheie (IP, email, ambele), câte încercări în ce interval, ce vede utilizatorul când e blocat și unde ținem contoarele (tabel PostgreSQL sau un serviciu extern, care ar fi o dependență nouă).
+- **Confirmed:** 2026-11-30
 
 ## Q-012 · Spunem la înregistrare că emailul are deja cont?
 - **Status:** open
@@ -125,3 +129,11 @@
 - **Who answers:** Utilizatorul.
 - **Evidence:** Review-ul de securitate al PR #4 (constatarea 3): mesajul „Există deja un cont cu acest email.” (`src/app/auth-actions.ts`) permite oricui să afle dacă o adresă are cont. Loginul nu are această problemă (același mesaj și aceeași durată pentru email necunoscut și parolă greșită). Fără trimitere de email (SMTP în afara ariei, D-013), un mesaj neutru ar lăsa un utilizator real fără explicație.
 
+## Q-013 · Ce mărime decomprimată maximă acceptăm pentru foile unui XLSX încărcat?
+- **Status:** answered
+- **Date:** 2026-12-01
+- **Blocks:** Protecția completă a upload-ului (D-024) împotriva unui XLSX „bombă ZIP”.
+- **Who answers:** Utilizatorul (valoarea).
+- **Evidence:** Review-ul de performanță și securitate al PR #14: SheetJS citește toate celulele înainte de verificarea intervalului declarat; un XLSX de 138 KB a cerut 19,8 s și 1,1 GB. Reparat pe PR #14: celulele foilor se numără în timpul decomprimării și fișierul e refuzat peste 5000 × 30 de celule (`src/lib/budget/xlsx-cells.ts`, valoare derivată din D-024). Rămâne neacoperit: puține celule, dar cu texte uriașe (în foaie sau în `xl/sharedStrings.xml`), care se decomprimă la sute de MB dintr-un fișier sub 2 MB. Cele 6 fișiere reale: foaia are cel mult 284 KB decomprimată, `sharedStrings.xml` cel mult 11 KB.
+- **Proposed answer:** O limită pe mărimea decomprimată a tuturor părților XML ale registrului, verificată din directorul ZIP și apoi în timpul decomprimării (directorul poate minți), de exemplu 20 MB (de ~70 de ori cea mai mare foaie reală). Valoarea o alege utilizatorul.
+- **Answer (user, 2026-12-01):** 20 MB pentru toate părțile registrului, împreună. Implementat în `src/lib/budget/xlsx-cells.ts` (`MAX_UNZIPPED_BYTES` din `parse.ts`): suma mărimilor din directorul ZIP, apoi numărarea octeților la decomprimare. Se numără toate părțile, nu doar cele XML, pentru că SheetJS le decomprimă pe toate (singura parte ne-XML din fișierele reale are 1,1 KB).

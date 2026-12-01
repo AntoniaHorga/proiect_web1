@@ -1,6 +1,6 @@
 // Column layout of a budget execution file. The parser never hard-codes column
 // positions: it receives a layout (DATA.md §4). The default layouts below match the
-// Șura Mare files in data/raw/; a mapping assistant can produce other layouts later.
+// Șura Mare files in data/raw/; the /admin mapping assistant produces others (D-024).
 
 export type BudgetKind = 'expense' | 'revenue';
 
@@ -108,6 +108,17 @@ export function validateLayout(layout: ColumnLayout): void {
       throw new LayoutError(`"${field}" is not a code of a ${layout.kind} file`);
     }
   }
+}
+
+/** 0-based column index as the spreadsheet letter: 0 → A, 25 → Z, 26 → AA. */
+export function columnLetter(index: number): string {
+  let n = index + 1;
+  let letters = '';
+  while (n > 0) {
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return letters;
 }
 
 /** Layout of data/raw/cheltuieli{2022,2024,2025}.xlsx (DATA.md §4). */

@@ -1,8 +1,9 @@
 // npm run screenshots: DS screens in light and dark, mobile and desktop (DESIGN.md step 5).
 // Skipped in a normal `npm run test:e2e`.
 import { expect, test, type Browser } from '@playwright/test';
-import { inArray } from 'drizzle-orm';
-import { localityStats } from '../../src/db/schema';
+import { eq, inArray } from 'drizzle-orm';
+import { annotations, localityStats, users } from '../../src/db/schema';
+import { REVENUE_ROWS, REVENUE_WIDTH, csv } from '../unit/helpers';
 import { CENSUS_2021 } from '../../src/lib/budget/population';
 import { connectE2eDb, E2E_ADMIN } from './fixtures';
 
@@ -34,6 +35,16 @@ test('DS-006 and DS-007', async ({ browser }) => {
   await setup.getByLabel('Parolă (minim 8 caractere)').fill('parola-maria-1');
   await setup.getByRole('button', { name: 'Creează cont' }).click();
   await expect(setup).toHaveURL(/registered=1/);
+  // D-025: one pending annotation (long text) for the moderation queue and one approved on
+  // 2025 · educatie_cultura › 65.02 for DS-002; they go with the user (on delete cascade).
+  const { db, pool } = connectE2eDb();
+  const [maria] = await db.select({ id: users.id }).from(users).where(eq(users.name, 'Maria-Alexandra Popescu-Constantinescu')).limit(1);
+  const node = { userId: maria!.id, fiscalYear: 2025, view: 'functional', domeniu: 'educatie_cultura', cod: '65.02' };
+  await db.insert(annotations).values([
+    { ...node, body: 'De ce rata de execuție la învățământ este mai mică decât anul trecut? '.repeat(4).trim(), status: 'pending' },
+    { ...node, body: 'Din ce fonduri a fost achiziționat microbuzul școlar? Este inclus în acest capitol?', status: 'approved' },
+  ]);
+  await pool.end();
 
   for (const [size, viewport] of Object.entries(SIZES)) {
     for (const theme of THEMES) {
@@ -51,6 +62,13 @@ test('DS-006 and DS-007', async ({ browser }) => {
       await page.getByRole('button', { name: 'Intră în cont' }).click();
       await expect(page).toHaveURL(/\/admin$/);
       await page.screenshot({ path: shot('DS-007', theme, size), fullPage: true });
+      // D-024 step 2 (mock confirmed 2026-11-30): the preview and the mapping of a revenue CSV.
+      await page.getByLabel(/Fișier XLSX sau CSV/).setInputFiles({ name: 'venituri-exemplu.csv', mimeType: 'text/csv', buffer: Buffer.from(csv(REVENUE_ROWS, REVENUE_WIDTH)) });
+      await page.getByLabel('Tip').selectOption('revenue');
+      await page.getByLabel('An bugetar').fill('2099');
+      await page.getByRole('button', { name: 'Încarcă și verifică' }).click();
+      await expect(page.getByRole('form', { name: 'Pasul 2 · Maparea coloanelor' })).toBeVisible();
+      await page.screenshot({ path: shot('DS-007.pasul-2', theme, size), fullPage: true });
       await context.close();
     }
   }
@@ -116,6 +134,7 @@ test('DS-002 and DS-003', async ({ browser }) => {
     ['DS-002', '/explorator'],
     ['DS-002.iluminat', '/explorator?an=2025&domeniu=iluminat_dezvoltare&cod=70.02'],
     ['DS-002.economic', '/explorator?an=2025&view=economic&cod=51.02'],
+    ['DS-002.adnotari', '/explorator?an=2025&domeniu=educatie_cultura&sel=65.02'],
     ['DS-003', '/cautare?q=iluminat'],
   ] as const;
   for (const [size, viewport] of Object.entries(SIZES)) {

@@ -286,3 +286,55 @@ export const sessions = pgTable(
   },
   (t) => [index('sessions_user_id_idx').on(t.userId)],
 );
+
+/** D-024: column layouts of the mapping assistant, saved by a unique name and never overwritten. */
+export const columnLayouts = pgTable(
+  'column_layouts',
+  {
+    id: serial('id').primaryKey(),
+    name: text('name').notNull(),
+    layout: jsonb('layout').$type<ColumnLayout>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('column_layouts_name_key').on(t.name),
+    check('column_layouts_name_check', sql`char_length(btrim(${t.name})) > 0`),
+    check('column_layouts_name_length_check', sql`char_length(${t.name}) <= 100`),
+  ],
+);
+
+/**
+ * D-025: a user's comment or question on an explorer node (year + view + the node's codes,
+ * PATTERN-004). Public only when approved; an admin decides once.
+ */
+export const annotations = pgTable(
+  'annotations',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    fiscalYear: smallint('fiscal_year').notNull(),
+    view: text('view').notNull(),
+    domeniu: text('domeniu'),
+    cod: text('cod'),
+    titlu: text('titlu'),
+    articol: text('articol'),
+    body: text('body').notNull(),
+    status: text('status').notNull().default('pending'),
+    createdAt: createdAt(),
+    moderatedAt: timestamp('moderated_at', { withTimezone: true }),
+    moderatedBy: integer('moderated_by').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    check('annotations_view_check', sql`${t.view} IN ('functional', 'economic')`),
+    check('annotations_status_check', sql`${t.status} IN ('pending', 'approved', 'rejected')`),
+    // 10 to 1000 characters after trimming any whitespace (ANNOTATION_MIN/MAX_LENGTH).
+    check(
+      'annotations_body_length_check',
+      sql`char_length(regexp_replace(${t.body}, '^[[:space:]]+|[[:space:]]+$', '', 'g')) BETWEEN 10 AND 1000`,
+    ),
+    index('annotations_node_idx').on(t.fiscalYear, t.view, t.status),
+    index('annotations_status_idx').on(t.status, t.createdAt),
+  ],
+);

@@ -415,6 +415,8 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-drill:hover { background: var(--brand-primary-hover); }
+    /* --brand-primary-hover is light in the dark theme: dark text there (contrast ≥ 4.5:1, 2026-12-01). */
+    html.dark .btn-drill:hover { color: var(--bg-app); }
     .drill-hint { font-size: 12px; color: var(--fg-muted); text-align: center; }
     .mapping-note {
       border-left: 3px solid var(--brand-gold); background: var(--brand-gold-subtle); color: var(--fg-default);
@@ -437,6 +439,7 @@
     .detail-table a:hover { text-decoration: underline; }
     .detail-table tfoot td { font-weight: 700; background: var(--bg-surface-subtle); }
     .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+    .detail-table .row-ann { display: block; font-size: 11px; }
     .tag-hidden { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: var(--radius-sm); background: var(--finance-warning-bg); color: var(--finance-warning); }
 
 
@@ -747,7 +750,7 @@
           <p class="drill-hint" id="drill-hint" hidden></p>
 
           <!-- Modul Adnotări Cetățenești (ciclul următor) -->
-          <div class="annotations-section">
+          <div class="annotations-section" id="adnotari">
             <div class="annotations-title">
               <span style="display: flex; align-items: center; gap: 6px;">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -1200,7 +1203,7 @@
         const t = drillTarget(k);
         const name = t.state ? `<a href="${query({ ...t.state, sel: '' })}" data-go="${k.id}">${k.name}</a>` : k.name;
         return `<tr>
-          <td class="name"><span class="swatch" style="background:${k.color}" aria-hidden="true"></span>${name}${k.code ? `<span class="code">${k.code}</span>` : ''}${k.r <= 0 ? '<span class="tag-hidden">nu apare în treemap</span>' : ''}</td>
+          <td class="name"><span class="swatch" style="background:${k.color}" aria-hidden="true"></span>${name}${k.code ? `<span class="code">${k.code}</span>` : ''}<a class="row-ann" href="${query({ ...state, sel: k.id })}#adnotari" data-sel="${k.id}">Adnotări (0)</a>${k.r <= 0 ? '<span class="tag-hidden">nu apare în treemap</span>' : ''}</td>
           <td class="r" data-label="Buget aprobat definitiv">${lei(k.a)}</td>
           <td class="r" data-label="Plăți efectuate">${lei(k.r)}</td>
           <td class="r" data-label="Rată de execuție">${rate(k.a, k.r)}</td>
@@ -1210,6 +1213,12 @@
       document.querySelectorAll('[data-go]').forEach((a) => a.onclick = (e) => {
         e.preventDefault();
         go({ ...drillTarget(kids.find((k) => k.id === a.dataset.go)).state, sel: '' });
+      });
+      /* Every row links to its node (sel=), lines with 0 payments too (SEO review of PR #14). */
+      document.querySelectorAll('[data-sel]').forEach((a) => a.onclick = (e) => {
+        e.preventDefault();
+        go({ sel: a.dataset.sel }, true);
+        document.getElementById('adnotari').scrollIntoView({ block: 'nearest' });
       });
       document.getElementById('detail-foot').innerHTML = `<tr><td class="name">Total</td><td class="r" data-label="Buget aprobat definitiv">${lei(totalA)}</td><td class="r" data-label="Plăți efectuate">${lei(total)}</td><td class="r" data-label="Rată de execuție">${rate(totalA, total)}</td><td class="r" data-label="Pondere în nivel">100,0%</td></tr>`;
     }

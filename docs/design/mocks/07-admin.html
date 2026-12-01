@@ -397,6 +397,36 @@
       color: var(--fg-default);
     }
 
+
+    /* Pasul 2 · Maparea coloanelor (confirmat 2026-11-30, plan "Upload with mapping assistant") */
+    .map-meta { font-size: 12px; color: var(--fg-muted); margin-bottom: 16px; }
+    .map-row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; margin-bottom: 16px; }
+    .map-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--fg-default); min-width: 0; }
+    .map-select, .map-input {
+      padding: 7px 10px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      background: var(--bg-surface);
+      color: var(--fg-default);
+      max-width: 100%;
+    }
+    .map-select:focus-visible, .map-input:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--brand-primary-fixed); }
+    .preview-wrap { overflow-x: auto; border: 1px solid var(--border-default); border-radius: var(--radius-lg); margin-bottom: 20px; }
+    .preview-table { border-collapse: collapse; font-size: 12px; min-width: 100%; }
+    .preview-table th, .preview-table td { padding: 6px 10px; border-bottom: 1px solid var(--border-default); border-right: 1px solid var(--border-default); text-align: left; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    .preview-table thead th { background: var(--bg-surface-subtle); font-family: var(--font-mono); color: var(--fg-muted); }
+    .preview-table tr.header-row td { font-weight: 700; background: var(--brand-gold-subtle); color: var(--fg-default); }
+    .preview-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .map-fieldset { border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 14px 16px 16px; margin-bottom: 16px; }
+    .map-fieldset legend { font-size: 13px; font-weight: 800; padding: 0 6px; }
+    .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px 16px; }
+    .map-error { font-size: 12px; font-weight: 600; color: var(--finance-critical); }
+    .map-alert { background: var(--finance-critical-bg); color: var(--finance-critical); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; margin-bottom: 16px; }
+    .map-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-link { font-size: 13px; font-weight: 700; color: var(--brand-primary); text-decoration: none; }
+
     /* States */
     .state-view { display: none; }
     .state-view.active { display: block; }
@@ -415,7 +445,21 @@
     }
     @media (max-width: 720px) {
       .nav-links { flex-wrap: wrap; }
+      /* No horizontal page scroll at any width (user, 2026-11-30): only the preview table scrolls. */
+      .app-header { padding: 0 16px; }
+      .header-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
+      .container { padding-left: 16px; padding-right: 16px; }
+      .admin-card { padding: 16px; }
+      .mock-toolbar, .mock-toolbar-left, .mock-toolbar-right { flex-wrap: wrap; min-width: 0; }
     }
+    /* Grid and flex children may shrink below their content, so wide content scrolls inside its own box. */
+    .header-content, .nav-links, .header-actions { flex-wrap: wrap; row-gap: 6px; }
+    .header-actions { flex-shrink: 1; min-width: 0; }
+    .table-scroll, .preview-wrap { overflow-x: auto; position: relative; }
+    h1, h2, h3, code { overflow-wrap: anywhere; }
+    .admin-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    .admin-grid > *, .admin-card, .map-row > *, .map-label { min-width: 0; }
+    @media (max-width: 1120px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
 <body class="mode-analytic">
@@ -483,15 +527,17 @@
   <!-- STAREA NORMALĂ -->
   <main id="state-normal" class="state-view active">
     <div class="container">
+      <!-- One page heading, not shown (SEO review of PR #14); the cards keep their look. -->
+      <h1 class="visually-hidden">Administrare</h1>
 
       <div class="admin-grid">
 
         <!-- Coloana 1: Asistent Import & Reconciliere -->
         <section class="admin-card">
-          <h1 class="card-title">
+          <h2 class="card-title">
             <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Import Fișier &amp; Raport de Reconciliere
-          </h1>
+          </h2>
 
           <div class="upload-zone" onclick=\"showToast('Selectează fișier .xlsx sau .csv...')\">
             <svg class="icon-xl upload-icon" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
@@ -572,6 +618,128 @@
 
       </div>
 
+      <!-- Pasul 2: Maparea coloanelor (confirmat de utilizator 2026-11-30, cu pagina fără derulare orizontală și erorile în română; D-024) -->
+      <section class="admin-card" style="margin-bottom: 24px;" aria-labelledby="map-title">
+        <h2 class="card-title" id="map-title">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          Pasul 2 · Maparea coloanelor
+        </h2>
+        <p class="map-meta">
+          <strong>cheltuieli2025.xlsx</strong> · 63 KB · Cheltuieli 2025 · 606 rânduri × 16 coloane
+          (limite: 2 MB, 5000 rânduri, 30 coloane) · originalul este salvat pentru audit
+        </p>
+
+        <div class="map-row">
+          <label class="map-label">Pornește de la un layout salvat
+            <select class="map-select">
+              <option>Implicit — cheltuieli (fișierele din data/raw)</option>
+              <option>Șura Mare cheltuieli 2025</option>
+            </select>
+          </label>
+          <label class="map-label">Rânduri de antet înainte de date
+            <input class="map-input" type="number" min="0" max="20" value="2" style="width: 90px;">
+          </label>
+        </div>
+
+        <h3 style="font-size: 13px; font-weight: 800; margin-bottom: 8px;">Primele rânduri din fișier</h3>
+        <div class="preview-wrap">
+          <table class="preview-table">
+            <thead>
+              <tr><th scope="col">Rând</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th><th scope="col">G</th><th scope="col">H</th><th scope="col">I</th><th scope="col">J</th><th scope="col">K</th><th scope="col">L</th><th scope="col">M</th><th scope="col">N</th><th scope="col">O</th><th scope="col">P</th></tr>
+            </thead>
+            <tbody>
+                <tr class="header-row"><th scope="row">1</th><td>Capitol</td><td>Subcapitol</td><td>Paragraf</td><td>Grupa/Titlu</td><td>Articol</td><td>Alineat</td><td>Denumire indicator</td><td>Credite de angajament initiale</td><td>Credite de angajament definitive</td><td>Credite bugetare initiale</td><td>Credite bugetare definitive</td><td>Angajamente bugetare</td><td>Angajamente legale</td><td>Plati efectuate</td><td>Angajamente legale de platit</td><td>Cheltuieli efective</td></tr>
+                <tr class="header-row"><th scope="row">2</th><td></td><td></td><td>A</td><td></td><td></td><td></td><td>B</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8=6-7</td><td>9</td></tr>
+                <tr><th scope="row">3</th><td>5002</td><td></td><td></td><td></td><td></td><td></td><td>TOTAL CHELTUIELI</td><td></td><td></td><td class="num">38876210</td><td class="num">48258490</td><td class="num">21940279</td><td class="num">21940279</td><td class="num">21940279</td><td></td><td class="num">15041577</td></tr>
+                <tr><th scope="row">4</th><td>5100</td><td>02</td><td></td><td></td><td></td><td></td><td>Partea I-a SERVICII PUBLICE GENERALE</td><td></td><td></td><td class="num">4253490</td><td class="num">4425240</td><td class="num">4067803</td><td class="num">4067803</td><td class="num">4067803</td><td></td><td class="num">4042204</td></tr>
+                <tr><th scope="row">5</th><td>5102</td><td></td><td></td><td></td><td></td><td></td><td>AUTORITATI PUBLICE SI ACTIUNI EXTERNE</td><td></td><td></td><td class="num">3378040</td><td class="num">3581290</td><td class="num">3240861</td><td class="num">3240861</td><td class="num">3240861</td><td></td><td class="num">3234333</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <fieldset class="map-fieldset">
+          <legend>Coduri bugetare</legend>
+          <div class="map-grid">
+              <label class="map-label">Capitol
+                <select class="map-select"><option value="">— alege coloana —</option><option selected>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Subcapitol
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option selected>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Paragraf
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option selected>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Titlu
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option selected>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Articol
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option selected>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Alineat
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option selected>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+          </div>
+        </fieldset>
+        <fieldset class="map-fieldset">
+          <legend>Denumire</legend>
+          <div class="map-grid">
+              <label class="map-label">Denumire indicator
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option selected>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+          </div>
+        </fieldset>
+        <fieldset class="map-fieldset">
+          <legend>Sume (lei)</legend>
+          <div class="map-grid">
+              <label class="map-label">Credite de angajament inițiale
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option selected>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Credite de angajament definitive
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option selected>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Credite bugetare inițiale
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option selected>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Credite bugetare definitive
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option selected>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Angajamente bugetare
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option selected>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Angajamente legale
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option selected>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Plăți efectuate
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option selected>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Angajamente legale de plătit
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option selected>O · Angajamente legale de platit</option><option>P · Cheltuieli efective</option></select>
+              </label>
+              <label class="map-label">Cheltuieli efective
+                <select class="map-select"><option value="">— alege coloana —</option><option>A · Capitol</option><option>B · Subcapitol</option><option>C · Paragraf</option><option>D · Grupa/Titlu</option><option>E · Articol</option><option>F · Alineat</option><option>G · Denumire indicator</option><option>H · Credite de angajament initiale</option><option>I · Credite de angajament definitive</option><option>J · Credite bugetare initiale</option><option>K · Credite bugetare definitive</option><option>L · Angajamente bugetare</option><option>M · Angajamente legale</option><option>N · Plati efectuate</option><option>O · Angajamente legale de platit</option><option selected>P · Cheltuieli efective</option></select>
+              </label>
+          </div>
+        </fieldset>
+
+        <div class="map-row">
+          <label class="map-label" style="flex: 1 1 260px;">Salvează layout-ul ca (opțional)
+            <input class="map-input" type="text" maxlength="100" placeholder="ex. Șura Mare cheltuieli 2026">
+          </label>
+          <span style="font-size: 12px; color: var(--fg-muted); flex: 1 1 260px;">Un nume deja folosit este refuzat; un layout salvat nu se suprascrie.</span>
+        </div>
+
+        <!-- Exemplu de eroare (afișat doar când serverul refuză maparea sau fișierul). Mesajele sunt numai în română; detaliul tehnic merge doar în log. -->
+        <p class="map-alert" role="alert">Rândul 12, coloana D: „2X” nu este un cod de titlu valid (două cifre). Verifică maparea coloanelor.</p>
+
+        <div class="map-actions">
+          <a href="#" class="btn-link">← Alege alt fișier</a>
+          <button class="btn-action-primary">
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Importă și reconciliază
+          </button>
+        </div>
+      </section>
+
       <!-- Secțiunea 3: Configurare Indicatori Locali (locality_stats / Q-002) -->
       <section class="admin-card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-default);">
@@ -585,7 +753,7 @@
         </div>
 
         <div style="overflow-x: auto;">
-          <table class="ins-table">
+          <div class="table-scroll"><table class="ins-table">
             <thead>
               <tr>
                 <th>An Bugetar</th>
@@ -618,7 +786,7 @@
                 <td class="tabular-nums" style="color: var(--fg-muted);">18 Nov 2026</td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
       </section>
 
@@ -633,7 +801,7 @@
         </div>
 
         <div style="overflow-x: auto;">
-          <table class="ins-table">
+          <div class="table-scroll"><table class="ins-table">
             <thead>
               <tr>
                 <th>Nume</th>
@@ -665,7 +833,7 @@
                 </td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
         <p style="font-size: 12px; color: var(--fg-muted); margin-top: 8px;">Fără utilizatori înregistrați: „Niciun utilizator înregistrat.” Eroare: „Parola trebuie să aibă cel puțin 8 caractere.”</p>
       </section>

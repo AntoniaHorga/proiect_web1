@@ -399,3 +399,47 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
 * Pe site-ul live am cerut: secțiunea ascunsă complet în vederea
   funcțională, un buton „Înapoi" în explorator și o căutare care
   găsește și cuvintele despărțite în fișier.
+
+---
+
+## Sesiunea 11: Două runde de finisare după verificarea pe live
+**Data:** 30 noiembrie 2026  
+**Context:** Finisarea după prima verificare pe site-ul live (PR #12) și după a doua (PR #13): CSV-ul pentru orice Excel, tema deschisă implicit, graficele DS-004, bara de filtre fixă, legenda treemap-ului, tabelul de comparații și denumirile scrise doar cu majuscule
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: `/code-review` pe diff-ul PR #12 și pe cel al PR #13.
+* Claude (chat), pentru a înțelege pașii și a formula prompturile.
+
+### 2. Ce am cerut
+* `/plan` pentru șapte finisări după verificarea pe live: un CSV care se deschide pe coloane în orice Excel, secțiunea ascunsă în vederea funcțională, „← Înapoi un nivel”, căutarea cuvintelor despărțite în fișier, comutatoare fixe sus pe `/` și `/comparatii`, tema deschisă implicit cu buton în header și cele două grafice din mock-ul meu pe DS-004.
+* `/plan` pentru a doua verificare pe live: bara de filtre care nu se mai mișcă, legenda culorilor din treemap, un tabel de comparații mai ușor de citit și denumirile scrise doar cu majuscule afișate normal.
+* `/build` cu testele întâi, fiecare ecran verificat și pe mobil (360 px); push pe branch, PR, CI și `/code-review`; fără push pe `main`.
+
+### 3. Ce am primit
+* **Ledger:** D-021, C-005, Q-004 și Q-006 schimbate prin propuneri aprobate; D-022 (tema deschisă implicit, alegerea în cookie-ul `tema`) și D-023 (denumirile cu majuscule afișate normal, extinsă după review cu „Titlul XII …” și PNRR); Q-007 parțial răspunsă; pattern-urile candidate PATTERN-011 (graficele citesc tokenii la schimbarea temei) și PATTERN-012 (fiecare control al barei își păstrează locul).
+* **Cod (PR #12):** CSV cu BOM, linia `sep=;`, sume în lei întregi, rata ca procent întreg, cap de tabel ASCII și codurile pe care Excel le-ar transforma în număr sau dată scrise ca `="55.02"`; butonul de temă și tema citită pe server (fără clipire); graficele ECharts pe DS-004 (plățile pe domenii, cu 2023 marcat „lipsă”, și Funcționare vs Investiții), cu tabelele păstrate dedesubt; reparat pe drum: `contrast.ts` nu citea culorile scurte (`#fff`).
+* **Cod (PR #13):** bara de filtre cu locuri fixe (An · Vedere · Secțiune · Export CSV), legenda doar cu culorile desenate, tabelul DS-004 cu rânduri alternante și variațiile ca etichete mici, denumirile cu majuscule afișate normal doar pe ecran, umbră pe barele fixe.
+* **Review:** la PR #12, codurile care arată ca o dată și tooltip-ul cu valori lipsă; la PR #13, alegerile din bara de filtre centrate în lățimea rezervată; toate reparate cu un test scris întâi.
+* **Teste:** la PR #12, 211 unitare, 83 de integrare și 45 E2E; la PR #13, 219 unitare, 83 de integrare și 50 E2E, toate trecute local și în CI.
+* **Capturi:** ecranele schimbate în light/dark, desktop și mobil 360 px.
+* **Git:** branch-urile `feat/live-polish` (PR #12) și `feat/ui-polish-2` (PR #13), cu CI verde, merge făcut de mine pe GitHub.
+
+### 4. Ce am făcut cu ea
+* Am deschis CSV-ul în Excel-ul meu (în engleză): coloanele erau
+  amestecate. După prima corectură, testul în Excel a arătat încă
+  două probleme pe care testele automate nu le vedeau: diacriticele
+  din capul de tabel stricate și codul 55.02 transformat în număr.
+  Review-ul a prins apoi codurile care arată ca o dată în Excel-ul
+  în română. Am aprobat soluțiile după ce am verificat fișierele.
+* Am ales rata de execuție ca procent întreg în CSV, ca să rămână
+  număr în orice Excel.
+* Am cerut tema deschisă implicit, cu buton în header și etichetă în
+  română, și cele două grafice din mock-ul meu la comparații.
+* La a doua verificare pe live am cerut: bara de filtre să nu se mai
+  miște la schimbarea vederii, o legendă pentru culorile din treemap,
+  un tabel de comparații mai ușor de citit și numele scrise doar cu
+  majuscule afișate normal (datele și CSV-ul rămân ca în fișiere).
+* Din review am decis ca legenda să arate doar culorile desenate.
+  Agentul a ales pragul de 1240 px în loc de 1120 px, cu o măsurătoare
+  care arăta de ce; am acceptat.

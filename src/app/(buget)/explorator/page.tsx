@@ -4,13 +4,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listPublishedYears, resolveYear } from '../../../db/budget-queries';
+import { approvedForNodes } from '../../../db/annotations';
 import { getExplorer, type Explorer, type ExplorerSelection } from '../../../db/explorer-queries';
+import { nodeKey, nodeOf } from '../../../lib/annotations';
 import { displayName } from '../../../lib/budget/display-name';
-import { describeNode, explorerHref, filterBarState, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
+import { describeNode, explorerHref, filterBarState, nodeKeys, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
 import { CATEGORIES, NECATEGORISIT, NECATEGORISIT_LABEL } from '../../../lib/budget/taxonomy';
 import { readExplorerParams } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
+import { getCurrentUser } from '../../../server/guard';
 import { cardClass, EmptyState, TOKEN_VAR } from '../budget-ui';
 import { ExplorerView, type Tile } from './explorer-view';
 import { FilterBar } from './filter-bar';
@@ -102,7 +105,16 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   }
 
   const e = explorer;
-  const tiles: Tile[] = e.copii.map((c) => toTile(c, e, an));
+  // D-025: the approved annotations of every node of this level (a selection changes only client state).
+  const levelKeys = nodeKeys(e.view, { domeniu: e.domeniu, cod: e.cod, titlu: e.titlu });
+  const nodes = e.copii.map((c) => nodeOf(an, e.view, [...levelKeys, c.cheie]));
+  const [approved, user] = await Promise.all([approvedForNodes(db, nodes), getCurrentUser()]);
+  const tiles: Tile[] = e.copii.map((c, i) => ({
+    ...toTile(c, e, an),
+    nod: nodes[i]!,
+    adnotari: (approved.get(nodeKey(nodes[i]!)) ?? []).map((a) => ({ id: a.id, author: a.author, body: a.body, date: formatDate.format(a.createdAt), dateTime: a.createdAt.toISOString() })),
+    loginHref: `/login?next=${encodeURIComponent(explorerHref({ ...s, sel: c.cheie }))}`,
+  }));
   const drawn = tiles.filter((t) => t.realizat > 0n);
   const initial = (sel && tiles.some((t) => t.cheie === sel) ? sel : (drawn[0] ?? tiles[0])!.cheie);
   const level = LEVEL_TITLE[e.nivel];
@@ -144,7 +156,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
 
       <div className="grid items-start gap-5 min-[1120px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <ExplorerView
-          key={href({})}
+          key={`${href({})}|${initial}`}
           title={`Hartă Ierarhică a Cheltuielilor (Treemap ${an}) · ${s.view === 'functional' ? 'Vederea funcțională' : 'Vederea economică'}`}
           meta={`Suprafața fiecărui dreptunghi reflectă proporția din plățile efectuate (Total nivel: ${formatLei(e.total.realizat)})`}
           note={e.note[0] ?? null}
@@ -155,6 +167,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
           hiddenCount={tiles.length - drawn.length}
           lastLevel={tiles.every((t) => t.href === null)}
           backHref={e.cale.length > 1 ? href({ ...e.cale.at(-2)!.selectie }) : null}
+          loggedIn={user !== null}
         />
       </div>
 
@@ -175,7 +188,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
             </thead>
             <tbody className="max-[699px]:block">
               {e.copii.map((c, i) => (
-                <Row key={c.cheie} child={c} tile={tiles[i]!} />
+                <Row key={c.cheie} child={c} tile={tiles[i]!} selHref={`${explorerHref({ ...s, sel: c.cheie })}#adnotari`} />
               ))}
             </tbody>
             <tfoot className="max-[699px]:block">
@@ -194,7 +207,9 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function toTile(c: ExplorerChild, e: Explorer, an: number): Tile {
+const formatDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' });
+
+function toTile(c: ExplorerChild, e: Explorer, an: number): Omit<Tile, 'nod' | 'adnotari' | 'loginHref'> {
   return {
     cheie: c.cheie,
     eticheta: c.eticheta,
@@ -222,7 +237,8 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function Row({ child: c, tile }: { child: ExplorerChild; tile: Tile }) {
+/** Each row links to its node (sel=), so the annotations of every line are reachable without the treemap (SEO review of PR #14). */
+function Row({ child: c, tile, selHref }: { child: ExplorerChild; tile: Tile; selHref: string }) {
   return (
     <tr className="border-t border-border-default align-top max-[699px]:block max-[699px]:py-2">
       <td className="px-3 py-2.5 max-[699px]:block max-[699px]:px-0">
@@ -235,6 +251,9 @@ function Row({ child: c, tile }: { child: ExplorerChild; tile: Tile }) {
           tile.denumire
         )}
         {c.cod && <span className="block font-mono text-xs text-fg-subtle">{c.cod}</span>}
+        <Link href={selHref} className="block text-xs font-semibold text-brand-primary">
+          Adnotări ({tile.adnotari.length})
+        </Link>
         {c.realizat <= 0n && (
           <span className="mt-1 inline-block rounded-sm bg-finance-warning-bg px-1.5 text-xs font-bold text-finance-warning">nu apare în treemap</span>
         )}

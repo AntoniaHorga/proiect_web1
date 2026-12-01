@@ -9,6 +9,8 @@ import { tileTextStyle } from '../../../lib/budget/tile-text';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { watchTheme } from '../../theme-toggle';
 import { cardClass } from '../budget-ui';
+import { Annotations, type AnnotationView } from './annotations';
+import type { AnnotationNode } from '../../../lib/annotations';
 import { Treemap } from './treemap';
 
 export interface Tile {
@@ -29,6 +31,10 @@ export interface Tile {
   href: string | null;
   /** Nothing below but one detail line (the description names it). */
   linieUnica: boolean;
+  /** D-025: the node annotations attach to, its approved annotations, the login link back to it. */
+  nod: AnnotationNode;
+  adnotari: AnnotationView[];
+  loginHref: string;
 }
 
 const pct = (bp: number | null) => (bp === null ? '—' : formatBasisPoints(bp));
@@ -80,6 +86,7 @@ export function ExplorerView({
   hiddenCount,
   lastLevel,
   backHref,
+  loggedIn,
 }: {
   title: string;
   meta: string;
@@ -93,6 +100,7 @@ export function ExplorerView({
   lastLevel: boolean;
   /** The parent level (the breadcrumb's previous step); null at the root. */
   backHref: string | null;
+  loggedIn: boolean;
 }) {
   const [selected, setSelected] = useState(initial);
   const drawn = tiles.filter((t) => t.realizat > 0n);
@@ -249,7 +257,7 @@ export function ExplorerView({
             <Link
               href={current.href}
               scroll={false}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white no-underline hover:bg-brand-primary-hover"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-primary-fixed px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white no-underline hover:bg-brand-primary-hover dark:hover:text-bg-app"
             >
               Vezi detaliile <span aria-hidden="true">▾</span>
             </Link>
@@ -259,6 +267,8 @@ export function ExplorerView({
             </p>
           )}
         </div>
+
+        <Annotations key={current.cheie} node={current.nod} items={current.adnotari} loggedIn={loggedIn} loginHref={current.loginHref} />
       </aside>
     </>
   );

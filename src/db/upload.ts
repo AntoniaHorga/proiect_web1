@@ -1,0 +1,60 @@
+// D-024: the two steps of an upload. Step 1 checks the limits and stores the original for audit
+// (D-016); step 2 reads it back by its sha256, imports it with the admin's layout (status
+// `reconciled`, never published) and saves the layout when it is named.
+import { createHash } from 'node:crypto';
+import { TransactionRollbackError } from 'drizzle-orm';
+import { previewFile, UPLOAD_LIMITS, UploadLimitError, type FilePreview, type FileFormat } from '../lib/budget/parse';
+import { checkXlsxCells } from '../lib/budget/xlsx-cells';
+import type { MappingInput } from '../lib/budget/upload-form';
+import { CONTENT_TYPE, originalFileKey, type FileStorageService } from '../server/file-storage';
+import type { Db, Tx } from './client';
+import { importBudgetFile, type ImportOutcome } from './import';
+import { saveLayout } from './layouts';
+
+/** Throws UploadLimitError / BudgetParseError before anything is stored. */
+/** The checks that need no SheetJS: size and ZIP signature (in previewFile too), then the cell count of an XLSX. */
+async function checkBeforeReading(data: Uint8Array, format: FileFormat): Promise<void> {
+  if (format !== 'xlsx' || data.byteLength > UPLOAD_LIMITS.maxBytes) return; // previewFile/parse refuse it
+  if (![0x50, 0x4b, 0x03, 0x04].every((byte, i) => data[i] === byte)) {
+    throw new UploadLimitError('not_xlsx', 'the file is not an XLSX workbook (no ZIP signature)');
+  }
+  await checkXlsxCells(data);
+}
+
+export async function storeUpload(storage: FileStorageService, data: Uint8Array, format: FileFormat): Promise<{ sha256: string; preview: FilePreview }> {
+  await checkBeforeReading(data, format);
+  const preview = previewFile(data, format);
+  const sha256 = createHash('sha256').update(data).digest('hex');
+  await storage.put(originalFileKey(sha256, format), data, CONTENT_TYPE[format]);
+  return { sha256, preview };
+}
+
+export type StoredImportOutcome = ImportOutcome | { imported: false; reason: 'file_missing' | 'name_taken' };
+
+/**
+ * Parse errors throw (BudgetParseError, UploadLimitError); the layout is saved in the same
+ * transaction as the import, so a file that does not parse with it, or was already imported, saves nothing.
+ */
+export async function importStoredFile(db: Db | Tx, storage: FileStorageService, input: MappingInput): Promise<StoredImportOutcome> {
+  const data = await storage.get(originalFileKey(input.sha256, input.format));
+  if (data === null) return { imported: false, reason: 'file_missing' };
+  await checkBeforeReading(data, input.format);
+  let outcome: StoredImportOutcome | undefined;
+  try {
+    await db.transaction(async (tx) => {
+      if (input.layoutName !== null) {
+        const saved = await saveLayout(tx, input.layoutName, input.layout);
+        if (!saved.saved) {
+          outcome = { imported: false, reason: 'name_taken' };
+          return;
+        }
+      }
+      outcome = await importBudgetFile(tx, { data, filename: input.filename, format: input.format, fiscalYear: input.fiscalYear, layout: input.layout });
+      // A file already imported saves no layout either (security review of PR #14).
+      if (!outcome.imported) tx.rollback();
+    });
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  }
+  return outcome!;
+}
