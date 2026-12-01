@@ -444,7 +444,54 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
   Agentul a ales pragul de 1240 px în loc de 1120 px, cu o măsurătoare
   care arăta de ce; am acceptat.
 
-## Sesiunea 12: Pagina /audit și linkul curent din header
+## Sesiunea 12: Ciclul 6 — Upload cu asistent de mapare și adnotări
+**Data:** 30 noiembrie – 1 decembrie 2026  
+**Context:** Încărcarea fișierelor XLSX/CSV de către admin în doi pași, cu asistent de mapare a coloanelor și layout-uri salvate (D-024), adnotări pe un nod din explorator, moderate înainte să fie publice (D-025), și corecturile din review (PR #14); D-016 reconfirmată după nota despre `BLOB_STORE_ID` (PR #15)
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: trei specialiști (securitate, performanță, SEO) pe diff-ul PR #14.
+* Claude (chat), pentru a înțelege pașii și a formula prompturile.
+
+### 2. Ce am cerut
+* `/plan` pentru upload-ul cu asistent de mapare (limitele din Q-008, maparea salvată și refolosită) și pentru adnotări cu moderare, cu mock-ul ecranului nou de mapare desenat și confirmat de mine înainte de cod.
+* `/build` cu testele întâi, fiecare ecran verificat și pe mobil (360 px); push pe branch, PR, CI și review; fără push pe `main`.
+* Peste noapte: corectarea a tot ce ține de corectitudine și securitate din review, restul lăsat pentru decizia mea.
+
+### 3. Ce am primit
+* **Plan și ledger:** D-024 (limitele la upload și fluxul în doi pași cu layout-uri salvate), D-025 (adnotări pe un nod, `pending` → `approved` / `rejected`), Q-008 răspunsă, Q-013 (mărimea maximă după dezarhivare, 20 MB, răspunsă), numele CSV în ASCII (D-021, C-005), pattern candidat PATTERN-013 (testul unei Server Action falsificate are o cerere de control).
+* **Design:** mock-ul DS-007 pentru „Pasul 2 · Maparea coloanelor”, confirmat fără derulare laterală a paginii și cu erorile doar în română.
+* **Cod (PR #14):** limitele în parser (2 MB, 5000 de rânduri, 30 de coloane), `FileStorageService` (disc local, Vercel Blob în producție), upload în doi pași cu previzualizare și layout-uri salvate, adnotări din panoul exploratorului și moderarea lor în `/admin`, mesajele de eroare doar în română (detaliul în engleză merge în logul serverului).
+* **Review (PR #14):** securitate (lungimea adnotării numărată ca în PostgreSQL, niciun layout salvat pentru un fișier deja importat, celulele și mărimea după dezarhivare verificate înainte ca SheetJS să citească fișierul), performanță (adnotările filtrate în SQL după nod, coada de moderare limitată la cele mai vechi 50), SEO (link spre fiecare nod din tabel, `<time datetime>`, un singur h1 în `/admin`); toate corectate cu un test scris întâi. Pe drum: textul butoanelor principale în tema întunecată adus la contrast 4,5:1.
+* **Stocare:** alegerea Vercel Blob prin OIDC când proiectul are doar `BLOB_STORE_ID`, cu test pe alegerea stocării; nota lui D-016 actualizată (PR #15).
+* **Teste:** unitare, de integrare și E2E trecute local și în CI.
+* **Git:** branch-urile `feat/upload-annotations` (PR #14) și `chore/confirm-d016` (PR #15), cu CI verde, merge făcut de mine pe GitHub.
+
+### 4. Ce am făcut cu ea
+* Am ales limitele la upload (2 MB, 5000 de rânduri, 30 de coloane),
+  acceptarea fișierelor cu diacritice (CSV-ul le scrie fără, site-ul
+  le păstrează) și maparea în doi pași, cu previzualizare.
+* Am cerut întâi mock-ul pentru ecranul nou de mapare; am cerut ca
+  pagina să nu mai aibă derulare laterală și ca erorile să fie
+  complet în română.
+* Testul de control pentru roluri a arătat că prima lui versiune
+  trecea din motivul greșit; agentul l-a refăcut.
+* Peste noapte am lăsat instrucțiuni: să repare tot ce ține de
+  corectitudine și securitate din review-ul celor 3 specialiști și
+  să-mi lase restul; dimineață am decis și restul.
+* Vercel nu a creat variabila de token așteptată pentru Blob;
+  agentul a adaptat codul la autentificarea prin OIDC, iar eu am
+  verificat setarea în Vercel.
+* Migrarea pe Neon și store-ul Blob privat le-am făcut eu.
+* Am testat pe live: un fișier deja importat e refuzat corect, iar
+  o întrebare scrisă de un utilizator apare public doar după ce o
+  aprob ca admin.
+* Un commit a primit din greșeală și alte fișiere (git add -A);
+  l-am lăsat așa și e notat aici.
+
+---
+
+## Sesiunea 13: Pagina /audit și linkul curent din header
 **Data:** 1 decembrie 2026  
 **Context:** Ciclul 7: pagina publică `/audit` „Metodologie, audit și reconciliere” (DS-005) cu rapoartele reale de reconciliere, descărcarea fișierelor originale prin `FileStorageService` (D-016) și secțiunea din header marcată pe fiecare pagină
 
@@ -469,8 +516,13 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
 * Am păstrat 37.02.01 (donații și sponsorizări) necategorisit, cum spune pagina; îl notez ca un compromis al taxonomiei în SUBMISSION.
 * Am cerut ca sumele din carduri să aibă toate același format (cu „,00”).
 * La conflictul dintre „sari peste un fișier după sha256” și PATTERN-005 am ales varianta care păstrează re-parsarea la o versiune nouă a parserului.
+* Am observat că pagina /audit din planul de design nu fusese
+  construită și am cerut-o; am scos din mock cifrele inventate,
+  CUI-ul neverificat și eticheta „Open Data".
+* Am verificat pe live descărcarea originalelor după ce le-am urcat
+  din /admin, și am cerut bara de ani sticky și butonul „Înapoi".
 
-## Sesiunea 13: Bara de ani lipicioasă pe /audit
+## Sesiunea 14: Bara de ani lipicioasă pe /audit
 **Data:** 1 decembrie 2026  
 **Context:** Finisare pe `/audit` (DS-005), în stilul barei lipicioase și al butonului „înapoi” din explorator, fără design nou
 
@@ -490,3 +542,32 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
 * Am aprobat schimbarea testului existent: anul curent e marcat cu `aria-current="page"`, ca în restul barelor, nu cu `"true"`.
 * Am schimbat planul: în loc să păstreze poziția de scroll, clicul pe un an, pe „Toți anii” sau pe butonul „înapoi” duce la începutul rapoartelor, fără `#` în URL.
 * Am confirmat PATTERN-012 și PATTERN-014, eticheta „Ani” pe mobil și butonul „înapoi” și pentru un an nepublicat.
+
+---
+
+## Sesiunea 15: Ciclul 8 — Corecturi după review-ul întregului proiect
+**Data:** 1 decembrie 2026  
+**Context:** Review pe tot proiectul cu 4 specialiști (performanță, securitate, SEO/GEO, evaluator de curs) și corecturile alese de mine (PR #18)
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+* Pentru review: patru specialiști (performanță, securitate, SEO/GEO, evaluator de curs) pe tot proiectul.
+
+### 2. Ce am cerut
+* Un review pe tot proiectul, cu constatările numerotate, apoi `/plan` doar pentru cele alese de mine.
+* `/build` cu testele întâi, documentația (README, SCOPE, ARCHITECTURE, API.md, TODO) adusă la zi cu codul, capturile refăcute; push pe branch, PR și CI; fără merge.
+
+### 3. Ce am primit
+* **Ledger:** D-027 (ce scot din scop pentru predare; D-012 înlocuită), D-028 (CSV-ul rezultatelor căutării și al comparațiilor), D-029 (titluri și descrieri pe fiecare pagină, canonical, noindex, robots.txt și sitemap.xml), D-030 (pasul 2 al upload-ului ia formatul din originalul salvat, CSV citit doar ca CSV, sesiunile expirate șterse la login), contractele C-007 și C-008, pattern candidat PATTERN-016 (pagina își verifică URL-ul înainte de Suspense, ca `notFound()` să dea un 404 real).
+* **Cod (PR #18):** butoanele „Export CSV” pe `/cautare` și `/comparatii`, numele scăpate în tooltip-uri, doar cheile proprii pentru tipurile din `/audit`, metadatele fiecărei pagini, 404 reale și pagina 404 în română, favicon, imaginile prin `next/image` (12 imagini nefolosite șterse), h1-ul exploratorului cu nodul curent.
+* **Teste:** unitare, de integrare și E2E trecute local și în CI.
+* **Capturi:** ecranele schimbate și DS-008 (pagina 404), light/dark, desktop și mobil.
+* **Git:** branch-ul `fix/cycle-8-review` (PR #18), cu CI verde, merge făcut de mine pe GitHub.
+
+### 4. Ce am făcut cu ea
+* Am cerut un review pe tot proiectul cu 4 specialiști (performanță,
+  securitate, SEO/GEO, evaluator de curs) și am ales ce se repară;
+  restul e notat cinstit în SUBMISSION.
+* Am scos din scop modul Cetățean/Analitic și editoarele din admin
+  (D-027), pentru că nu le cere fișa și nu mai era timp.
+* Am verificat capturile înainte de PR.

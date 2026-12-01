@@ -169,6 +169,7 @@ export function MappingForm({ stored, saved }: { stored: StoredUpload; saved: La
 
       {state.error && <p role="alert" className="rounded-md bg-finance-critical-bg px-3 py-2 text-sm text-finance-critical">{state.error}</p>}
       {state.success && <p role="status" className="rounded-md bg-finance-positive-bg px-3 py-2 text-sm text-finance-positive">{state.success}</p>}
+      {state.info && <p role="status" className="rounded-md bg-bg-surface-subtle px-3 py-2 text-sm text-fg-muted">{state.info}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a href="/admin" className="text-sm font-bold text-brand-primary no-underline">← Alege alt fișier</a>

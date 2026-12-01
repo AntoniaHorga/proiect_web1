@@ -71,6 +71,14 @@ is redrawn. Elements removed from scope on 2026-11-26 still appear in the mocks:
 investment map and „proiecte” (SCOPE.md §7), JSON export (D-014), „Ai uitat parola?”
 (D-013), profile types tied to the display mode (D-012).
 
+## Images
+- `public/images/sura_mare_de_sus.jpg`: the hero photo on `/` (DS-001), loaded through `next/image`.
+- `public/images/primarie.jpg`: the town hall photo on `/login` and `/register` (DS-006, `src/app/auth-shell.tsx`).
+- `public/images/stema-sura-mare.png`: the coat of arms in the header logo.
+
+The two photos were not taken by the author; their source and licence are not confirmed
+(also listed in `SUBMISSION.md`, „Ce nu am terminat și de ce”).
+
 ## Design Tokens
 
 ### 1. Typography
