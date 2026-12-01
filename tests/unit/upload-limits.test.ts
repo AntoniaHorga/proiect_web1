@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
 import { EXPENSE_LAYOUT } from '../../src/lib/budget/layout';
 import { parseBudgetFile, previewFile, UPLOAD_LIMITS, UploadLimitError } from '../../src/lib/budget/parse';
-import { checkXlsxCells } from '../../src/lib/budget/xlsx-cells';
+import { checkXlsxCells, MAX_UNZIPPED_BYTES } from '../../src/lib/budget/xlsx-cells';
 import { EXPENSE_ROWS, EXPENSE_WIDTH, csv } from './helpers';
 
 /**
@@ -150,5 +150,60 @@ describe('checkXlsxCells (performance and security review of PR #14)', () => {
     const broken = new Uint8Array(200);
     broken.set([0x50, 0x4b, 0x03, 0x04]);
     expect(await asyncCodeOf(() => checkXlsxCells(broken))).toBe('not_xlsx');
+  });
+});
+
+/** A small workbook with one more part `name` holding `content` (compressed). */
+function xlsxWithPart(name: string, content: Uint8Array): Uint8Array {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['a']]), 'Sheet1');
+  const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer), { type: 'array' });
+  XLSX.CFB.utils.cfb_add(zip, name, content);
+  return new Uint8Array(XLSX.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true }) as number[]);
+}
+
+/** Overwrites the uncompressed size of every entry, in the central directory and the local headers. */
+function lyingSizes(data: Uint8Array, size: number): Uint8Array {
+  const out = new Uint8Array(data);
+  const view = new DataView(out.buffer);
+  for (let i = 0; i + 30 <= out.byteLength; i++) {
+    const sig = view.getUint32(i, true);
+    if (sig === 0x02014b50) view.setUint32(i + 24, size, true);
+    else if (sig === 0x04034b50) view.setUint32(i + 22, size, true);
+  }
+  return out;
+}
+
+describe('decompressed size of the workbook (Q-013: 20 MB for all its parts)', () => {
+  const big = new TextEncoder().encode(`<sst><si><t>${'x'.repeat(MAX_UNZIPPED_BYTES)}</t></si></sst>`);
+
+  it('is 20 MB', () => {
+    expect(MAX_UNZIPPED_BYTES).toBe(20 * 1024 * 1024);
+  });
+
+  it('refuses a few cells with huge text, from a file under 2 MB, before SheetJS reads it', async () => {
+    const file = xlsxWithPart('xl/sharedStrings.xml', big);
+    expect(file.byteLength).toBeLessThan(UPLOAD_LIMITS.maxBytes);
+    expect(await asyncCodeOf(() => checkXlsxCells(file))).toBe('too_large_unzipped');
+  });
+
+  it('refuses it while inflating when the ZIP directory declares small sizes', async () => {
+    const file = lyingSizes(xlsxWithPart('xl/sharedStrings.xml', big), 100);
+    expect(await asyncCodeOf(() => checkXlsxCells(file))).toBe('too_large_unzipped');
+  });
+
+  it('counts every part, since SheetJS inflates every part', async () => {
+    expect(await asyncCodeOf(() => checkXlsxCells(xlsxWithPart('xl/printerSettings/printerSettings9.bin', big)))).toBe('too_large_unzipped');
+  });
+
+  it('accepts parts that add up to just under 20 MB', async () => {
+    const half = new Uint8Array(MAX_UNZIPPED_BYTES / 2 - 64 * 1024).fill(0x20);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['a']]), 'Sheet1');
+    const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer), { type: 'array' });
+    XLSX.CFB.utils.cfb_add(zip, 'customXml/item8.xml', half);
+    XLSX.CFB.utils.cfb_add(zip, 'customXml/item9.xml', half);
+    const file = new Uint8Array(XLSX.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true }) as number[]);
+    expect(await asyncCodeOf(() => checkXlsxCells(file))).toBeUndefined();
   });
 });
