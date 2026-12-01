@@ -1,6 +1,6 @@
 // D-025: annotations on explorer nodes. Added `pending` by a logged-in user, decided once by an
 // admin, public only when approved. The form carries the node and the text only (PATTERN-008).
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { parseUserId } from '../lib/auth/account-rule';
 import { ANNOTATION_MAX_LENGTH, ANNOTATION_MIN_LENGTH, keysOf, nodeKey, type AnnotationNode } from '../lib/annotations';
 import { pathOf } from '../lib/budget/explorer';
@@ -71,9 +71,18 @@ export interface PublicAnnotation {
 export async function approvedForNodes(db: Db | Tx, nodes: AnnotationNode[]): Promise<Map<string, PublicAnnotation[]>> {
   const map = new Map<string, PublicAnnotation[]>();
   if (nodes.length === 0) return map;
-  const wanted = new Set(nodes.map(nodeKey));
-  const years = [...new Set(nodes.map((n) => n.an))];
-  const views = [...new Set(nodes.map((n) => n.view))];
+  // Each node exactly (a missing key is NULL), so only the rows shown are read (review of PR #14).
+  const sameKey = (column: AnyColumn, value: string | null): SQL => (value === null ? isNull(column) : eq(column, value));
+  const matches = nodes.map((n) =>
+    and(
+      eq(annotations.fiscalYear, n.an),
+      eq(annotations.view, n.view),
+      sameKey(annotations.domeniu, n.domeniu),
+      sameKey(annotations.cod, n.cod),
+      sameKey(annotations.titlu, n.titlu),
+      sameKey(annotations.articol, n.articol),
+    ),
+  );
   const rows = await db
     .select({
       id: annotations.id,
@@ -89,11 +98,10 @@ export async function approvedForNodes(db: Db | Tx, nodes: AnnotationNode[]): Pr
     })
     .from(annotations)
     .innerJoin(users, eq(users.id, annotations.userId))
-    .where(and(eq(annotations.status, 'approved'), inArray(annotations.fiscalYear, years), inArray(annotations.view, views)))
+    .where(and(eq(annotations.status, 'approved'), or(...matches)))
     .orderBy(asc(annotations.createdAt), asc(annotations.id));
   for (const { id, author, body, createdAt, ...node } of rows) {
     const key = nodeKey({ ...node, view: node.view as ExplorerView });
-    if (!wanted.has(key)) continue;
     map.set(key, [...(map.get(key) ?? []), { id, author, body, createdAt }]);
   }
   return map;
