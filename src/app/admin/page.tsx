@@ -124,9 +124,11 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
+      {/* One page heading (SEO review of PR #14); the cards keep the confirmed mock's look. */}
+      <h1 className="sr-only">Administrare</h1>
       <div className="grid items-start gap-6 min-[1120px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section className={card} aria-labelledby="upload-title">
-          <h1 id="upload-title" className={`${cardHead} text-base font-extrabold`}>
+          <h2 id="upload-title" className={`${cardHead} text-base font-extrabold`}>
             <span className="flex items-center gap-2">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -135,7 +137,7 @@ export default async function AdminPage() {
               </svg>
               Import fișier
             </span>
-          </h1>
+          </h2>
           <UploadForm saved={layouts.map((l) => ({ id: String(l.id), label: l.name, layout: l.layout }))} />
         </section>
 

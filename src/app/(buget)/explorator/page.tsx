@@ -112,7 +112,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   const tiles: Tile[] = e.copii.map((c, i) => ({
     ...toTile(c, e, an),
     nod: nodes[i]!,
-    adnotari: (approved.get(nodeKey(nodes[i]!)) ?? []).map((a) => ({ id: a.id, author: a.author, body: a.body, date: formatDate.format(a.createdAt) })),
+    adnotari: (approved.get(nodeKey(nodes[i]!)) ?? []).map((a) => ({ id: a.id, author: a.author, body: a.body, date: formatDate.format(a.createdAt), dateTime: a.createdAt.toISOString() })),
     loginHref: `/login?next=${encodeURIComponent(explorerHref({ ...s, sel: c.cheie }))}`,
   }));
   const drawn = tiles.filter((t) => t.realizat > 0n);
@@ -156,7 +156,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
 
       <div className="grid items-start gap-5 min-[1120px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <ExplorerView
-          key={href({})}
+          key={`${href({})}|${initial}`}
           title={`Hartă Ierarhică a Cheltuielilor (Treemap ${an}) · ${s.view === 'functional' ? 'Vederea funcțională' : 'Vederea economică'}`}
           meta={`Suprafața fiecărui dreptunghi reflectă proporția din plățile efectuate (Total nivel: ${formatLei(e.total.realizat)})`}
           note={e.note[0] ?? null}
@@ -188,7 +188,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
             </thead>
             <tbody className="max-[699px]:block">
               {e.copii.map((c, i) => (
-                <Row key={c.cheie} child={c} tile={tiles[i]!} />
+                <Row key={c.cheie} child={c} tile={tiles[i]!} selHref={`${explorerHref({ ...s, sel: c.cheie })}#adnotari`} />
               ))}
             </tbody>
             <tfoot className="max-[699px]:block">
@@ -237,7 +237,8 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function Row({ child: c, tile }: { child: ExplorerChild; tile: Tile }) {
+/** Each row links to its node (sel=), so the annotations of every line are reachable without the treemap (SEO review of PR #14). */
+function Row({ child: c, tile, selHref }: { child: ExplorerChild; tile: Tile; selHref: string }) {
   return (
     <tr className="border-t border-border-default align-top max-[699px]:block max-[699px]:py-2">
       <td className="px-3 py-2.5 max-[699px]:block max-[699px]:px-0">
@@ -250,6 +251,9 @@ function Row({ child: c, tile }: { child: ExplorerChild; tile: Tile }) {
           tile.denumire
         )}
         {c.cod && <span className="block font-mono text-xs text-fg-subtle">{c.cod}</span>}
+        <Link href={selHref} className="block text-xs font-semibold text-brand-primary">
+          Adnotări ({tile.adnotari.length})
+        </Link>
         {c.realizat <= 0n && (
           <span className="mt-1 inline-block rounded-sm bg-finance-warning-bg px-1.5 text-xs font-bold text-finance-warning">nu apare în treemap</span>
         )}

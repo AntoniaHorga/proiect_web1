@@ -13,12 +13,14 @@ export interface AnnotationView {
   body: string;
   /** Formatted on the server (ro-RO, Europe/Bucharest). */
   date: string;
+  /** ISO 8601, for <time datetime>. */
+  dateTime: string;
 }
 
 export function Annotations({ node, items, loggedIn, loginHref }: { node: AnnotationNode; items: AnnotationView[]; loggedIn: boolean; loginHref: string }) {
   const titleId = 'adnotari-titlu';
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-2.5 border-t border-border-default pt-4">
+    <section id="adnotari" aria-labelledby={titleId} className="flex flex-col gap-2.5 border-t border-border-default pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={titleId} className="flex items-center gap-1.5 text-sm font-bold">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
@@ -37,7 +39,7 @@ export function Annotations({ node, items, loggedIn, loginHref }: { node: Annota
             <li key={a.id} className="rounded-lg border border-border-default bg-bg-surface-subtle p-3">
               <div className="mb-1 flex flex-wrap justify-between gap-2 text-xs">
                 <span className="font-bold break-words text-fg-default">{a.author}</span>
-                <span className="text-fg-muted tabular-nums">{a.date}</span>
+                <time dateTime={a.dateTime} className="text-fg-muted tabular-nums">{a.date}</time>
               </div>
               <p className="text-sm whitespace-pre-wrap break-words text-fg-default">{a.body}</p>
             </li>
@@ -49,7 +51,7 @@ export function Annotations({ node, items, loggedIn, loginHref }: { node: Annota
         <AnnotationForm node={node} />
       ) : (
         <p className="text-xs text-fg-muted">
-          <Link href={loginHref} className="font-semibold text-brand-primary">Autentifică-te</Link> pentru a adăuga o întrebare sau un comentariu.
+          <Link href={loginHref} rel="nofollow" className="font-semibold text-brand-primary">Autentifică-te</Link> pentru a adăuga o întrebare sau un comentariu.
         </p>
       )}
     </section>
