@@ -1,7 +1,7 @@
 // User-facing texts of the upload (D-024), in Romanian only; the parser's English message goes to
 // the server log, never to the screen (user, 2026-11-30). Rows and columns as Excel shows them.
 import { columnLetter, type CodeField } from '../../lib/budget/layout';
-import { BudgetParseError, UPLOAD_LIMITS, UploadLimitError, type ParseProblem, type UploadLimitCode } from '../../lib/budget/parse';
+import { BudgetParseError, MAX_UNZIPPED_BYTES, UPLOAD_LIMITS, UploadLimitError, type ParseProblem, type UploadLimitCode } from '../../lib/budget/parse';
 
 const LIMIT: Record<UploadLimitCode, string> = {
   too_large: `Fișierul are mai mult de ${UPLOAD_LIMITS.maxBytes / 1024 / 1024} MB.`,
@@ -9,6 +9,7 @@ const LIMIT: Record<UploadLimitCode, string> = {
   too_many_rows: `Foaia declară mai mult de ${UPLOAD_LIMITS.maxRows} de rânduri.`,
   too_many_columns: `Foaia declară mai mult de ${UPLOAD_LIMITS.maxColumns} de coloane.`,
   too_many_cells: `Fișierul are mai mult de ${UPLOAD_LIMITS.maxRows * UPLOAD_LIMITS.maxColumns} de celule.`,
+  too_large_unzipped: `Fișierul are mai mult de ${MAX_UNZIPPED_BYTES / 1024 / 1024} MB după dezarhivare.`,
   too_many_lines: `Fișierul are mai mult de ${UPLOAD_LIMITS.maxLines} de linii de buget.`,
 };
 

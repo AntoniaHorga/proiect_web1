@@ -2,9 +2,13 @@
 // author, and SheetJS builds every cell of the sheet XML before that range can be checked. This
 // counts the cells of every worksheet while inflating it, straight from the ZIP directory, and stops
 // at maxRows × maxColumns, so a small file with millions of cells is refused before XLSX.read.
-// Server only (node:zlib).
+// Q-013 (user, 2026-12-01): every part together inflates to at most 20 MB, checked from the ZIP
+// directory and again while inflating (the directory can lie). Every part, not only the XML ones:
+// SheetJS inflates them all. Server only (node:zlib).
 import { createInflateRaw } from 'node:zlib';
-import { UPLOAD_LIMITS, UploadLimitError, type UploadLimits } from './parse';
+import { MAX_UNZIPPED_BYTES, UPLOAD_LIMITS, UploadLimitError, type UploadLimits } from './parse';
+
+export { MAX_UNZIPPED_BYTES };
 
 const EOCD = 0x06054b50;
 const CENTRAL = 0x02014b50;
@@ -16,6 +20,7 @@ interface Entry {
   name: string;
   method: number;
   compressedSize: number;
+  size: number;
   localOffset: number;
 }
 
@@ -44,6 +49,7 @@ function entries(data: Uint8Array): Entry[] {
     list.push({
       method: view.getUint16(p + 10, true),
       compressedSize: view.getUint32(p + 20, true),
+      size: view.getUint32(p + 24, true),
       localOffset: view.getUint32(p + 42, true),
       name: decoder.decode(data.subarray(p + 46, p + 46 + nameLength)),
     });
@@ -76,21 +82,26 @@ function cellCounter(max: number) {
   };
 }
 
-function countEntry(bytes: Uint8Array, method: number, over: (chunk: Uint8Array) => boolean): Promise<boolean> {
-  if (method === 0) return Promise.resolve(over(bytes) || over(new Uint8Array()));
+function tooLarge(): UploadLimitError {
+  return new UploadLimitError('too_large_unzipped', `the workbook parts inflate to more than ${MAX_UNZIPPED_BYTES} bytes`);
+}
+
+/** Feeds the inflated bytes of one part to `take`; stops (resolves true) when `take` returns true. */
+function inflateEntry(bytes: Uint8Array, method: number, take: (chunk: Uint8Array) => boolean): Promise<boolean> {
+  if (method === 0) return Promise.resolve(take(bytes) || take(new Uint8Array()));
   if (method !== 8) return Promise.reject(notXlsx());
   return new Promise((resolve, reject) => {
     const inflate = createInflateRaw();
     let done = false;
     inflate.on('data', (chunk: Buffer) => {
-      if (!done && over(chunk)) {
+      if (!done && take(chunk)) {
         done = true;
         inflate.destroy();
         resolve(true);
       }
     });
     inflate.on('end', () => {
-      if (!done) resolve(over(new Uint8Array()));
+      if (!done) resolve(take(new Uint8Array()));
     });
     inflate.on('error', () => {
       if (!done) reject(notXlsx());
@@ -99,13 +110,26 @@ function countEntry(bytes: Uint8Array, method: number, over: (chunk: Uint8Array)
   });
 }
 
-/** Refuses an XLSX with more than maxRows × maxColumns cells in its worksheets, in total. */
+/**
+ * Refuses an XLSX whose parts inflate to more than MAX_UNZIPPED_BYTES in total (Q-013), or with more
+ * than maxRows × maxColumns cells in its worksheets, in total (D-024).
+ */
 export async function checkXlsxCells(data: Uint8Array, limits: UploadLimits = UPLOAD_LIMITS): Promise<void> {
+  const list = entries(data);
+  if (list.reduce((sum, e) => sum + e.size, 0) > MAX_UNZIPPED_BYTES) throw tooLarge();
   const max = limits.maxRows * limits.maxColumns;
-  const over = cellCounter(max);
-  for (const e of entries(data).filter((x) => /^xl\/worksheets\/[^/]+\.xml$/.test(x.name))) {
-    if (await countEntry(compressedBytes(data, e), e.method, over)) {
-      throw new UploadLimitError('too_many_cells', `the worksheets hold more than ${max} cells`);
-    }
+  const cells = cellCounter(max);
+  let inflated = 0;
+  for (const e of list) {
+    const sheet = /^xl\/worksheets\/[^/]+\.xml$/.test(e.name);
+    let reason: 'size' | 'cells' | null = null;
+    await inflateEntry(compressedBytes(data, e), e.method, (chunk) => {
+      inflated += chunk.byteLength;
+      if (inflated > MAX_UNZIPPED_BYTES) reason = 'size';
+      else if (sheet && cells(chunk)) reason = 'cells';
+      return reason !== null;
+    });
+    if (reason === 'size') throw tooLarge();
+    if (reason === 'cells') throw new UploadLimitError('too_many_cells', `the worksheets hold more than ${max} cells`);
   }
 }

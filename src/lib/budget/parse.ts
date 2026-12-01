@@ -98,9 +98,11 @@ interface Draft {
 
 /** D-024 (Q-008): limits of every file the parser reads, uploaded or imported from data/raw. */
 export const UPLOAD_LIMITS = { maxBytes: 2 * 1024 * 1024, maxRows: 5000, maxColumns: 30, maxLines: 5000 } as const;
+/** Q-013 (user, 2026-12-01): all the parts of an XLSX inflate to at most 20 MB (the largest real sheet is 284 KB). */
+export const MAX_UNZIPPED_BYTES = 20 * 1024 * 1024;
 export type UploadLimits = { maxBytes: number; maxRows: number; maxColumns: number; maxLines: number };
 
-export type UploadLimitCode = 'too_large' | 'not_xlsx' | 'too_many_rows' | 'too_many_columns' | 'too_many_cells' | 'too_many_lines';
+export type UploadLimitCode = 'too_large' | 'not_xlsx' | 'too_many_rows' | 'too_many_columns' | 'too_many_cells' | 'too_large_unzipped' | 'too_many_lines';
 
 /** A file refused by a D-024 limit, before (or instead of) being read. */
 export class UploadLimitError extends BudgetParseError {
