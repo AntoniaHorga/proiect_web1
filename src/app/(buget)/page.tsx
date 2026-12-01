@@ -1,23 +1,53 @@
 // DS-001 (/): the dashboard that answers the journalist's question (SCOPE §2.3) for the year in
 // `?an=` (PATTERN-004). Data from getSummary / getSignals, the same functions as C-001 / C-002.
+import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { getSignals, getSummary, listPublishedYears, type KeyRow, type Signals } from '../../db/budget-queries';
 import { displayName } from '../../lib/budget/display-name';
 import { investmentSummary, negativeBalanceNote } from '../../lib/budget/dashboard-texts';
 import { readYear } from '../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../lib/money';
+import { pageMetadata } from '../../lib/site';
 import { getDb } from '../../server/db';
-import { Bar, cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, Section, SECTION_COLOR, SwitchBar } from './budget-ui';
+import hero from '../../../public/images/sura_mare_de_sus.jpg';
+import { defaultYear, publishedYears } from '../../server/published-years';
+import { Bar, BudgetSkeleton, cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, Section, SECTION_COLOR, SwitchBar } from './budget-ui';
 
 export const dynamic = 'force-dynamic';
 
 const hrefFor = (year: number) => `/?an=${year}`;
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const year = readYear((await searchParams).an);
+  if (!year.ok) return {};
+  const years = await publishedYears();
+  const an = year.value ?? defaultYear(years);
+  if (an === null) return pageMetadata({ title: 'Tablou de bord', description: DESCRIPTION('anii publicați'), path: '/' });
+  if (!years.includes(an)) return pageMetadata({ title: `Tablou de bord ${an}`, description: DESCRIPTION(String(an)), index: false });
+  return pageMetadata({ title: `Tablou de bord ${an}`, description: DESCRIPTION(String(an)), path: an === defaultYear(years) ? '/' : hrefFor(an) });
+}
+
+const DESCRIPTION = (an: string) =>
+  `Execuția bugetară ${an} a Comunei Șura Mare (județul Sibiu): buget aprobat, plăți, încasări, investiții și semnale automate, din fișierele oficiale.`;
+
+// The URL is checked before the Suspense boundary, so a bad ?an= gets a real 404 (D-029).
+export default async function DashboardPage({ searchParams }: Props) {
   const year = readYear((await searchParams).an);
   if (!year.ok) notFound();
+  return (
+    <Suspense fallback={<BudgetSkeleton />}>
+      <Dashboard year={year.value} />
+    </Suspense>
+  );
+}
+
+async function Dashboard({ year }: { year: number | null }) {
   const db = getDb();
-  const [summary, signals] = await Promise.all([getSummary(db, year.value), getSignals(db, year.value)]);
+  const [summary, signals] = await Promise.all([getSummary(db, year), getSignals(db, year)]);
 
   if (!summary || !signals) {
     const years = await listPublishedYears(db);
@@ -36,7 +66,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <main>
       <section className="relative overflow-hidden bg-brand-primary-fixed text-white">
-        <img src="/images/sura_mare_de_sus.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[center_45%]" />
+        <Image src={hero} alt="" preload fetchPriority="high" sizes="100vw" className="absolute inset-0 h-full w-full object-cover object-[center_45%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-brand-primary-fixed/95 via-brand-primary-fixed/85 to-brand-primary-fixed/60" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.5fr_1fr] lg:py-12">
           <div>

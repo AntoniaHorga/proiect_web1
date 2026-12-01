@@ -2,7 +2,9 @@
 // ?an=&view=functional|economic&domeniu=&cod=&titlu=&sectiune=&sel= (PATTERN-004). Data from
 // getExplorer, the same function as C-004 (PATTERN-009).
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { listPublishedYears, resolveYear } from '../../../db/budget-queries';
 import { approvedForNodes } from '../../../db/annotations';
 import { getExplorer, type Explorer, type ExplorerSelection } from '../../../db/explorer-queries';
@@ -10,11 +12,13 @@ import { nodeKey, nodeOf } from '../../../lib/annotations';
 import { displayName } from '../../../lib/budget/display-name';
 import { describeNode, explorerHref, filterBarState, nodeKeys, type ExplorerChild, type ExplorerOutcome } from '../../../lib/budget/explorer';
 import { CATEGORIES, NECATEGORISIT, NECATEGORISIT_LABEL } from '../../../lib/budget/taxonomy';
-import { readExplorerParams } from '../../../lib/budget/view-params';
+import { readExplorerParams, type ExplorerParams } from '../../../lib/budget/view-params';
+import { pageMetadata } from '../../../lib/site';
 import { formatBasisPoints, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
 import { getCurrentUser } from '../../../server/guard';
-import { cardClass, EmptyState, TOKEN_VAR } from '../budget-ui';
+import { defaultYear, publishedYears } from '../../../server/published-years';
+import { BudgetSkeleton, cardClass, EmptyState, TOKEN_VAR } from '../budget-ui';
 import { ExplorerView, type Tile } from './explorer-view';
 import { FilterBar } from './filter-bar';
 
@@ -37,11 +41,40 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6">{children}</main>;
 }
 
-export default async function ExplorerPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+const label = (key: string) => (key === NECATEGORISIT ? NECATEGORISIT_LABEL : (CATEGORIES.find((c) => c.key === key)?.label ?? key));
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const params = await searchParams;
+  const read = readExplorerParams((name) => params[name]);
+  if (!read.ok) return {};
+  const { sel: _sel, ...s } = read.value;
+  const years = await publishedYears();
+  const an = s.an ?? defaultYear(years);
+  const view = s.view === 'economic' ? 'vederea economică' : 'vederea funcțională';
+  const node = [s.domeniu && label(s.domeniu), s.cod, s.titlu && `titlul ${s.titlu}`, s.sectiune && label(s.sectiune)].filter(Boolean).join(' · ');
+  const title = `Explorator ${an ?? ''}`.trim() + (s.view === 'economic' ? ' · Vederea economică' : '') + (node ? ` · ${node}` : '');
+  const description = `Cheltuielile Comunei Șura Mare${an ? ` în ${an}` : ''}, ${view}${node ? `, ${node}` : ''}: buget aprobat, plăți efectuate și rata de execuție, din fișierele oficiale.`;
+  if (an === null || !years.includes(an)) return pageMetadata({ title, description, index: s.an === null });
+  // Canonical: no sel (a selection inside the view) and no default year (D-029).
+  return pageMetadata({ title, description, path: explorerHref({ ...s, an: an === defaultYear(years) ? null : an, sel: null }) });
+}
+
+// The URL is checked before the Suspense boundary, so a bad parameter gets a real 404 (D-029).
+export default async function ExplorerPage({ searchParams }: Props) {
   const params = await searchParams;
   const read = readExplorerParams((name) => params[name]);
   if (!read.ok) notFound();
-  const { sel, ...selection } = read.value;
+  return (
+    <Suspense fallback={<BudgetSkeleton />}>
+      <ExplorerBody params={read.value} />
+    </Suspense>
+  );
+}
+
+async function ExplorerBody({ params }: { params: ExplorerParams }) {
+  const { sel, ...selection } = params;
   const db = getDb();
 
   // The year first, so every link below has a real year even when nothing is shown (review of PR #11).
@@ -124,8 +157,12 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
     .filter((c) => drawnKeys.has(c.key))
     .map((c) => ({ text: c.text, culoare: colorVar(c.key) }));
 
+  const here = e.cale.at(-1)!;
   return (
     <Shell>
+      <h1 className="text-2xl font-bold">
+        Explorator {an} · {e.cale.length > 1 ? displayName(here.denumire) : s.view === 'functional' ? 'toate domeniile' : 'toate capitolele'}
+      </h1>
       <nav aria-label="Nivel curent" className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
         <span>Navigare:</span>
         {e.cale.map((c, i) => {
@@ -177,13 +214,16 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm max-[699px]:block">
+            <caption className="sr-only">
+              {level}: buget aprobat definitiv, plăți efectuate, rată de execuție și pondere, {an}
+            </caption>
             <thead className="max-[699px]:hidden">
               <tr className="bg-bg-surface-subtle text-left text-xs text-fg-muted">
-                <th className="px-3 py-2 font-semibold">{level}</th>
-                <th className="px-3 py-2 text-right font-semibold">Buget aprobat definitiv</th>
-                <th className="px-3 py-2 text-right font-semibold">Plăți efectuate</th>
-                <th className="px-3 py-2 text-right font-semibold">Rată de execuție</th>
-                <th className="px-3 py-2 text-right font-semibold">Pondere în nivel</th>
+                <th scope="col" className="px-3 py-2 font-semibold">{level}</th>
+                <th scope="col" className="px-3 py-2 text-right font-semibold">Buget aprobat definitiv</th>
+                <th scope="col" className="px-3 py-2 text-right font-semibold">Plăți efectuate</th>
+                <th scope="col" className="px-3 py-2 text-right font-semibold">Rată de execuție</th>
+                <th scope="col" className="px-3 py-2 text-right font-semibold">Pondere în nivel</th>
               </tr>
             </thead>
             <tbody className="max-[699px]:block">
@@ -193,7 +233,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
             </tbody>
             <tfoot className="max-[699px]:block">
               <tr className="bg-bg-surface-subtle font-bold max-[699px]:block max-[699px]:py-2">
-                <td className="px-3 py-2 max-[699px]:block max-[699px]:px-0">Total</td>
+                <th scope="row" className="px-3 py-2 text-left max-[699px]:block max-[699px]:px-0">Total</th>
                 <Cell label="Buget aprobat definitiv">{formatLei(e.total.aprobat)}</Cell>
                 <Cell label="Plăți efectuate">{formatLei(e.total.realizat)}</Cell>
                 <Cell label="Rată de execuție">{pct(e.total.rataExecutie)}</Cell>
@@ -241,7 +281,7 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
 function Row({ child: c, tile, selHref }: { child: ExplorerChild; tile: Tile; selHref: string }) {
   return (
     <tr className="border-t border-border-default align-top max-[699px]:block max-[699px]:py-2">
-      <td className="px-3 py-2.5 max-[699px]:block max-[699px]:px-0">
+      <th scope="row" className="px-3 py-2.5 text-left font-normal max-[699px]:block max-[699px]:px-0">
         <span aria-hidden="true" className="mr-1.5 inline-block size-2.5 rounded-xs" style={{ background: `var(${tile.culoare})` }} />
         {tile.href ? (
           <Link href={tile.href} scroll={false} className="font-semibold text-brand-primary no-underline hover:underline">
@@ -257,7 +297,7 @@ function Row({ child: c, tile, selHref }: { child: ExplorerChild; tile: Tile; se
         {c.realizat <= 0n && (
           <span className="mt-1 inline-block rounded-sm bg-finance-warning-bg px-1.5 text-xs font-bold text-finance-warning">nu apare în treemap</span>
         )}
-      </td>
+      </th>
       <Cell label="Buget aprobat definitiv">{formatLei(c.aprobat)}</Cell>
       <Cell label="Plăți efectuate">{formatLei(c.realizat)}</Cell>
       <Cell label="Rată de execuție">{pct(c.rataExecutie)}</Cell>

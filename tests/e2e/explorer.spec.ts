@@ -152,7 +152,7 @@ test.describe('plan "Cycle 8" (D-028, D-029)', () => {
     const h1 = page.getByRole('heading', { level: 1 });
     await expect(h1).toHaveCount(1);
     await expect(h1).toContainText('2025');
-    await expect(h1).toContainText(/Învățământ/i);
+    await expect(h1).toContainText(/Invatamant/i); // the chapter's name as in the 2025 file
     const table = page.locator('main table').first();
     await expect(table.locator('caption')).toHaveCount(1);
     for (const scope of await table.locator('th').evaluateAll((ths) => ths.map((th) => th.getAttribute('scope')))) expect(scope).toMatch(/^(col|row)$/);

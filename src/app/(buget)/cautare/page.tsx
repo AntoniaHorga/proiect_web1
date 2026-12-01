@@ -4,15 +4,18 @@
 // citizen tags, filters and summary card (not in the plan) and Mod Analitic (D-027). The CSV of every
 // result is C-007 (D-028).
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { searchLines, SEARCH_LIMIT, type SearchResult } from '../../../db/explorer-queries';
 import { displayName } from '../../../lib/budget/display-name';
 import { explorerHref } from '../../../lib/budget/explorer';
 import { highlightParts } from '../../../lib/budget/search';
 import { readQuery } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
+import { pageMetadata } from '../../../lib/site';
 import { getDb } from '../../../server/db';
-import { cardClass, CsvLink } from '../budget-ui';
+import { BudgetSkeleton, cardClass, CsvLink } from '../budget-ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,9 +78,37 @@ function Result({ r, q, an }: { r: SearchResult; q: string; an: number }) {
   );
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const raw = (await searchParams).q;
+  const q = Array.isArray(raw) ? null : readQuery(raw);
+  if (q?.ok && q.value) {
+    return pageMetadata({
+      title: `Căutare: „${q.value}”`,
+      description: `Liniile bugetului Comunei Șura Mare care conțin „${q.value}”, în fiecare an publicat: sume aprobate, plăți sau încasări și rata de execuție.`,
+      path: `/cautare?${new URLSearchParams({ q: q.value })}`,
+    });
+  }
+  return pageMetadata({
+    title: 'Căutare în buget',
+    description: 'Unde s-au dus banii comunei Șura Mare? Caută în denumirile oficiale ale cheltuielilor și veniturilor, în fiecare an publicat.',
+    path: '/cautare',
+  });
+}
+
+// The URL is checked before the Suspense boundary, so a repeated ?q= gets a real 404 (D-029).
+export default async function SearchPage({ searchParams }: Props) {
   const raw = (await searchParams).q;
   if (Array.isArray(raw)) notFound();
+  return (
+    <Suspense fallback={<BudgetSkeleton />}>
+      <Search raw={raw} />
+    </Suspense>
+  );
+}
+
+async function Search({ raw }: { raw: string | undefined }) {
   const q = readQuery(raw);
   const search = q.ok && q.value !== null ? await searchLines(getDb(), q.value) : null;
   const found = search ? search.ani.reduce((n, a) => n + a.total, 0) : 0;

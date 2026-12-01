@@ -4,7 +4,7 @@ import { AuthShell } from '../auth-shell';
 import { LoginForm } from './login-form';
 
 /** Every ?next= variant is the same form: not indexed (SEO review of PR #14). */
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Autentificare', robots: { index: false, follow: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { next, registered } = await searchParams;

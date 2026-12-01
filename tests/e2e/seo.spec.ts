@@ -5,12 +5,17 @@ import { E2E_ADMIN } from './fixtures';
 
 const SUFFIX = ' · Explorator de buget local Șura Mare';
 
+/** An attribute of the first match, null when the tag is absent (getAttribute alone would wait for it). */
+const attr = async (page: Page, selector: string, name: string) => {
+  const tag = page.locator(selector);
+  return (await tag.count()) ? tag.first().getAttribute(name) : null;
+};
 const head = async (page: Page) => ({
   title: await page.title(),
-  description: await page.locator('meta[name="description"]').getAttribute('content'),
-  canonical: await page.locator('link[rel="canonical"]').getAttribute('href'),
-  ogTitle: await page.locator('meta[property="og:title"]').getAttribute('content'),
-  robots: await page.locator('meta[name="robots"]').count() ? await page.locator('meta[name="robots"]').getAttribute('content') : null,
+  description: await attr(page, 'meta[name="description"]', 'content'),
+  canonical: await attr(page, 'link[rel="canonical"]', 'href'),
+  ogTitle: await attr(page, 'meta[property="og:title"]', 'content'),
+  robots: await attr(page, 'meta[name="robots"]', 'content'),
 });
 
 test('every public page has its own title, a description, a canonical URL and Open Graph', async ({ page }) => {

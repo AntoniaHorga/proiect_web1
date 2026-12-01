@@ -4,8 +4,9 @@
 // /audit/<an>/<tip> through FileStorageService (D-016). ?an= focuses one year (PATTERN-004);
 // the published years are a sticky bar like DS-001/DS-004 (SwitchBar), and a year link lands at the reports.
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { getAuditYears, getTaxonomyLines, type AuditFile, type AuditYear } from '../../../db/audit-queries';
 import { listPublishedYears } from '../../../db/budget-queries';
 import {
@@ -20,8 +21,10 @@ import {
 import type { ReconciliationStatus } from '../../../lib/budget/reconcile';
 import { readYear } from '../../../lib/budget/view-params';
 import { formatBani } from '../../../lib/money';
+import { pageMetadata } from '../../../lib/site';
 import { getDb } from '../../../server/db';
-import { cardClass, SwitchBar } from '../budget-ui';
+import { publishedYears } from '../../../server/published-years';
+import { BudgetSkeleton, cardClass, SwitchBar } from '../budget-ui';
 import { ScrollToReports } from './scroll-to-reports';
 
 export const dynamic = 'force-dynamic';
@@ -94,11 +97,12 @@ function Totals({ file }: { file: AuditFile }) {
   const narrow = 'max-[480px]:grid max-[480px]:grid-cols-3 max-[480px]:gap-x-2';
   return (
     <table className="mt-2 w-full border-collapse text-sm tabular-nums max-[480px]:text-xs">
+      <caption className="sr-only">Total general {KIND_LABEL[file.kind].toLowerCase()}: raportat, calculat și diferența, în lei</caption>
       <thead>
         <tr className={narrow}>
-          <th className="py-1 text-left text-xs font-semibold text-fg-muted max-[480px]:hidden">Total general</th>
+          <th scope="col" className="py-1 text-left text-xs font-semibold text-fg-muted max-[480px]:hidden">Total general</th>
           {['Raportat (lei)', 'Calculat (lei)', 'Diferență (lei)'].map((h) => (
-            <th key={h} className="py-1 pl-2 text-right align-bottom text-xs font-semibold text-fg-muted max-[480px]:pl-0">
+            <th key={h} scope="col" className="py-1 pl-2 text-right align-bottom text-xs font-semibold text-fg-muted max-[480px]:pl-0">
               {h}
             </th>
           ))}
@@ -142,19 +146,20 @@ function Differences({ year }: { year: AuditYear }) {
       ) : (
         <div className="mt-2 overflow-x-auto rounded-md border border-border-default">
           <table className="w-full border-collapse text-sm tabular-nums">
+            <caption className="sr-only">Diferențe pe capitole în {year.an}</caption>
             <thead className="bg-bg-surface-subtle">
               <tr>
                 {['Fișier', 'Cod', 'Coloana'].map((h) => (
-                  <th key={h} className="px-3 py-2 text-left font-bold whitespace-nowrap">
+                  <th key={h} scope="col" className="px-3 py-2 text-left font-bold whitespace-nowrap">
                     {h}
                   </th>
                 ))}
                 {['Raportat', 'Calculat', 'Diferență'].map((h) => (
-                  <th key={h} className="px-3 py-2 text-right font-bold whitespace-nowrap">
+                  <th key={h} scope="col" className="px-3 py-2 text-right font-bold whitespace-nowrap">
                     {h}
                   </th>
                 ))}
-                <th className="px-3 py-2 text-left font-bold whitespace-nowrap">Explicație posibilă</th>
+                <th scope="col" className="px-3 py-2 text-left font-bold whitespace-nowrap">Explicație posibilă</th>
               </tr>
             </thead>
             <tbody>
@@ -430,14 +435,32 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const parsed = readYear((await searchParams).an);
+  if (!parsed.ok) return {};
+  const focus = parsed.value;
+  if (focus === null) {
+    return pageMetadata({
+      title: 'Metodologie, audit și reconciliere',
+      description: 'De unde vin cifrele bugetului Comunei Șura Mare, cum le verificăm la nivel de ban și fișierele oficiale din care au fost citite, pentru fiecare an publicat.',
+      path: '/audit',
+    });
+  }
+  return pageMetadata({
+    title: `Audit și reconciliere ${focus}`,
+    description: `Raportul de reconciliere al execuției bugetare ${focus} a Comunei Șura Mare: totaluri raportate și calculate, diferențe pe capitole și fișierele originale.`,
+    path: auditHref(focus),
+    index: (await publishedYears()).includes(focus),
+  });
+}
+
+// The URL is checked before the Suspense boundary, so a bad ?an= gets a real 404 (D-029); the title
+// and the method text are sent before the reports.
+export default async function AuditPage({ searchParams }: Props) {
   const parsed = readYear((await searchParams).an);
   if (!parsed.ok) notFound();
-  const focus = parsed.value;
-  const db = getDb();
-  const [years, lines, csvYears] = await Promise.all([getAuditYears(db), getTaxonomyLines(db), listPublishedYears(db)]);
-  const published = years.map((y) => y.an);
-
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:px-6">
       <section className="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_320px]">
@@ -464,6 +487,19 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
+      <Suspense fallback={<BudgetSkeleton />}>
+        <Reports focus={parsed.value} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Reports({ focus }: { focus: number | null }) {
+  const db = getDb();
+  const [years, lines, csvYears] = await Promise.all([getAuditYears(db), getTaxonomyLines(db), listPublishedYears(db)]);
+  const published = years.map((y) => y.an);
+  return (
+    <>
       {published.length === 0 ? (
         <Notice title="Niciun an publicat încă">
           <p className="text-fg-muted">Rapoartele de reconciliere și fișierele apar aici după ce administratorul publică un import.</p>
@@ -510,6 +546,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           <Downloads years={years} csvYears={csvYears} />
         </>
       )}
-    </main>
+    </>
   );
 }
