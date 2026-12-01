@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html lang="ro" class="light">
+<html lang="ro">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DS-005 · Metodologie, Audit & Reconciliere — Șura Mare</title>
+  <title>DS-005 · Metodologie, audit și reconciliere — Șura Mare</title>
+  <!--
+    Redrawn 2026-12-01 (plan "Cycle 7: /audit", D-026). Values are the real ones of the six
+    files in data/raw (local reconciliation, 2026-12-01); the publication date is the live one
+    (D-015). Only the state "Cu diferențe" shows example values (labelled on the page), because
+    no published file has a difference. The live site header (no Mod Cetățean/Analitic, no year
+    switcher) with the new link „Metodologie” and the current-link style.
+  -->
   <style>
-    /* Design Tokens din docs/design/DESIGN.md */
     :root {
       --font-sans: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -32,34 +38,30 @@
       --finance-critical: #B91C1C;
       --finance-critical-bg: #FEE2E2;
 
+      --dual-investment: #0369A1;
+
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+      --shadow-brand: 0 4px 14px rgba(15, 59, 157, 0.25);
 
       --radius-sm: 4px;
       --radius-md: 6px;
       --radius-lg: 8px;
       --radius-xl: 12px;
       --radius-full: 9999px;
-    
+
       /* Fixed brand colours — invariant across themes */
       --brand-primary-fixed: #0F3B9D;
+      --brand-primary-fixed-active: #0C2E7A;
       --brand-gold-fixed: #DFD400;
       --color-white: #FFFFFF;
 
-      /* Chart tokens (ECharts) */
-      --chart-forecast: #60A5FA;
-      --chart-actual: #0F3B9D;
-      --chart-stacked-operating: #334155;
-      --chart-stacked-investment: #0284C7;
-
-      /* Focus ring (WCAG 2.1 §2.4.7) */
       --focus-ring: 0 0 0 3px rgba(15, 59, 157, 0.5);
 
-      /* Derived brand shadow */
-      --shadow-brand: 0 4px 14px rgba(15, 59, 157, 0.25);
+      /* Map sketch (illustration): fill of the commune outline */
+      --map-fill: rgba(15, 59, 157, 0.10);
 
-      /* Mock toolbar badge (fixed UI chrome) */
       --badge-mock-bg: #15803D;
     }
 
@@ -86,687 +88,587 @@
       --finance-critical: #F87171;
       --finance-critical-bg: #450A0A;
 
+      --dual-investment: #38BDF8;
+
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-      --fg-muted: #CBD5E1;
-      --fg-subtle: #94A3B8;
-      --chart-forecast: #93C5FD;
-      --chart-actual: #60A5FA;
       --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.5);
+      --map-fill: rgba(96, 165, 250, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font-sans);
-      background-color: var(--bg-app);
-      color: var(--fg-default);
-      line-height: 1.5;
-      transition: background-color 200ms ease, color 200ms ease;
-    }
+    body { font-family: var(--font-sans); background: var(--bg-app); color: var(--fg-default); line-height: 1.5; font-size: 14px; }
+    a { color: var(--brand-primary); }
+    a:hover { color: var(--brand-primary-hover); }
+    .num { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); }
+    .icon { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    *:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .font-mono { font-family: var(--font-mono); }
-
-    body.mode-citizen .analytic-only { display: none !important; }
-    body.mode-analytic .citizen-only { display: none !important; }
-
-    .icon {
-      width: 16px;
-      height: 16px;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      fill: none;
-      display: inline-block;
-      vertical-align: middle;
-      flex-shrink: 0;
-    }
-    .icon-lg { width: 22px; height: 22px; }
-    .icon-xl { width: 40px; height: 40px; }
-    /* Keyboard focus ring (WCAG 2.1 §2.4.7) */
-    *:focus-visible {
-      outline: none;
-      box-shadow: var(--focus-ring);
-    }
-
-    /* Test Toolbar */
-    .mock-toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border-default);
-      padding: 8px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      box-shadow: var(--shadow-sm);
-      font-size: 13px;
-    }
-    .mock-toolbar-left, .mock-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    /* Mock toolbar (not part of the screen) */
+    .mock-toolbar { position: sticky; top: 0; z-index: 100; background: var(--bg-surface); border-bottom: 1px solid var(--border-default); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); font-size: 13px; }
+    .mock-toolbar > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .badge-mock { background: var(--badge-mock-bg); color: var(--color-white); padding: 2px 8px; border-radius: var(--radius-sm); font-weight: 700; font-size: 11px; }
-    .btn-toggle {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      color: var(--fg-default);
-      padding: 4px 10px;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .btn-toggle { background: var(--bg-surface-subtle); border: 1px solid var(--border-default); color: var(--fg-default); padding: 4px 10px; border-radius: var(--radius-md); cursor: pointer; font-size: 12px; }
     .btn-toggle.active { background: var(--brand-primary-fixed); color: var(--color-white); border-color: var(--brand-primary-fixed); }
 
-    /* Unified Header Nav Oficial Șura Mare: 76px, Stemă curată fără chenar alb */
-    .app-header {
-      background: var(--brand-primary-fixed);
-      color: var(--color-white);
-      border-bottom: 3px solid var(--brand-gold-fixed);
-      min-height: 76px;
-      padding: 0 24px;
-      box-shadow: var(--shadow-brand);
-      display: flex;
-      align-items: center;
-    }
-    .header-content {
-      width: 100%;
-      max-width: 1340px;
-      margin: 0 auto;
-      min-height: 73px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .brand-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--color-white); flex-shrink: 0; }
-    .crest-img {
-      height: 50px;
-      width: auto;
-      display: block;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
-    }
-    .brand-title { font-weight: 800; font-size: 16px; line-height: 1.15; letter-spacing: -0.2px; }
-    .brand-sub { font-size: 10.5px; color: var(--brand-gold-fixed); font-weight: 700; letter-spacing: 0.6px; margin-top: 2px; }
-    .nav-links { display: flex; align-items: center; gap: 2px; list-style: none; }
-    .nav-link {
-      text-decoration: none;
-      color: rgba(255, 255, 255, 0.88);
-      font-size: 13.5px;
-      font-weight: 500;
-      padding: 8px 11px;
-      border-radius: var(--radius-md);
-      transition: all 150ms ease;
-      position: relative;
-      white-space: nowrap;
-    }
-    .nav-link:hover { color: var(--color-white); background: rgba(255, 255, 255, 0.14); }
-    .nav-link.active { color: var(--color-white); font-weight: 700; background: rgba(0, 0, 0, 0.22); }
-    .nav-link.active::after {
-      content: '';
-      position: absolute;
-      bottom: -18px;
-      left: 10px;
-      right: 10px;
-      height: 3px;
-      background: var(--brand-gold-fixed);
-      border-radius: 2px 2px 0 0;
-    }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .pill-switch {
-      display: inline-flex;
-      align-items: center;
-      background: rgba(0, 0, 0, 0.28);
-      padding: 3px;
-      border-radius: var(--radius-full);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      gap: 2px;
-    }
-    .pill-btn {
-      border: none;
-      background: transparent;
-      padding: 5px 10px;
-      border-radius: var(--radius-full);
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      color: rgba(255, 255, 255, 0.85);
-      transition: all 150ms ease;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .pill-btn:hover { color: var(--color-white); }
-    .pill-btn.active { background: var(--brand-gold-fixed); color: var(--fg-default); box-shadow: var(--shadow-sm); }
-    .pill-btn.mode-active { background: var(--color-white); color: var(--brand-primary-fixed); box-shadow: var(--shadow-sm); }
-    .header-auth-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      color: var(--color-white);
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 6px 11px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: var(--radius-md);
-      white-space: nowrap;
-    }
-    .header-auth-btn:hover { background: rgba(255, 255, 255, 0.24); }
-    .code-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-surface-subtle);
-      color: var(--brand-primary);
-    }
+    /* Live site header (src/app/layout.tsx) */
+    .app-header { background: var(--brand-primary-fixed); color: var(--color-white); border-bottom: 3px solid var(--brand-gold-fixed); box-shadow: var(--shadow-brand); padding: 0 24px; }
+    .header-content { max-width: 80rem; margin: 0 auto; min-height: 76px; padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand-logo { display: flex; align-items: center; gap: 12px; color: var(--color-white); text-decoration: none; }
+    .brand-logo img { height: 48px; width: auto; }
+    .brand-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .brand-sub { margin-top: 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; color: var(--brand-gold-fixed); }
+    .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .nav a { position: relative; color: var(--color-white); text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: var(--radius-md); }
+    .nav a:hover { background: rgba(255, 255, 255, 0.1); color: var(--color-white); }
+    /* Current section: darker blue and the gold underline (aria-current="page") */
+    .nav a[aria-current="page"] { background: var(--brand-primary-fixed-active); font-weight: 700; }
+    .nav a[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 2px 2px 0 0; background: var(--brand-gold-fixed); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn-theme { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--color-white); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: var(--radius-md); padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-account { background: var(--bg-surface); color: var(--fg-default); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 8px 12px; font-size: 12px; font-weight: 700; text-decoration: none; }
 
-    /* Container */
-    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 64px 24px; }
+    .container { max-width: 80rem; margin: 0 auto; padding: 32px 24px 64px; }
+    h1 { font-size: 30px; line-height: 36px; font-weight: 800; }
+    h2 { font-size: 20px; line-height: 28px; font-weight: 800; margin: 32px 0 12px; }
+    h3 { font-size: 16px; font-weight: 700; }
+    .lead { color: var(--fg-muted); font-size: 16px; margin-top: 8px; max-width: 46rem; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 16px; }
 
-    /* Hero Audit */
-    .audit-hero {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-xl);
-      padding: 28px 32px;
-      margin-bottom: 24px;
-      box-shadow: var(--shadow-sm);
-      display: grid;
-      grid-template-columns: 1.75fr 1fr;
-      gap: 24px;
-      align-items: center;
-    }
-    .audit-title { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
-    .audit-desc { font-size: 14px; color: var(--fg-muted); line-height: 1.6; }
-    .map-box {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-    .map-svg { width: 260px; height: 148px; }
+    /* Hero: text, then map + sources */
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+    .map-box { display: flex; flex-direction: column; gap: 12px; }
+    .map-box svg { width: 100%; height: auto; display: block; }
+    .map-caption { font-size: 12px; font-weight: 700; color: var(--fg-muted); text-transform: none; }
+    .facts { list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--fg-muted); }
+    .facts li::before { content: '· '; }
+    .sources h3 { font-size: 14px; margin-bottom: 8px; }
+    .sources ul { list-style: none; display: grid; gap: 8px; font-size: 13px; }
+    .sources li span { display: block; color: var(--fg-muted); font-size: 12px; }
+    .method { margin-top: 16px; display: grid; gap: 8px; color: var(--fg-default); max-width: 46rem; }
 
-    /* Reconciliere Grid */
-    .reconciliation-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .recon-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .recon-top {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .recon-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .status-tag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: var(--radius-full);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
+    /* Year links */
+    .years { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+    .years span { font-size: 13px; color: var(--fg-muted); font-weight: 600; }
+    .year-link { padding: 6px 14px; border-radius: var(--radius-full); border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--fg-default); text-decoration: none; font-weight: 600; font-size: 13px; }
+    .year-link[aria-current="true"] { background: var(--brand-primary); border-color: var(--brand-primary); color: var(--bg-surface); font-weight: 700; }
+
+    /* Reconciliation cards */
+    .recon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .recon-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .compare-grid > *, .guide-grid > *, .files-grid > * { min-width: 0; }
+    .recon-card.focused { order: -1; grid-column: 1 / -1; border: 2px solid var(--brand-primary); }
+    .recon-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 700; }
     .tag-exact { background: var(--finance-positive-bg); color: var(--finance-positive); }
     .tag-rounded { background: var(--brand-gold-subtle); color: var(--brand-gold); }
     .tag-discrepancy { background: var(--finance-critical-bg); color: var(--finance-critical); }
+    .file-block { border-top: 1px solid var(--border-default); padding-top: 12px; }
+    .file-block h4 { font-size: 13px; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+    .file-block h4 .mono { font-weight: 400; color: var(--fg-muted); font-size: 12px; }
+    .totals { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    .totals th { text-align: left; font-weight: 600; color: var(--fg-muted); padding: 4px 0; }
+    .totals td { text-align: right; padding: 4px 0 4px 8px; white-space: nowrap; }
+    .totals thead th { font-size: 12px; text-align: right; padding-left: 8px; vertical-align: bottom; }
+    .totals thead th:first-child { text-align: left; }
+    .checks { font-size: 12px; color: var(--fg-muted); margin-top: 6px; }
+    .recon-foot { border-top: 1px solid var(--border-default); padding-top: 12px; font-size: 13px; display: grid; gap: 4px; color: var(--fg-muted); }
+    .recon-foot strong { color: var(--fg-default); }
+    .justification { background: var(--bg-surface-subtle); border-left: 3px solid var(--brand-primary); padding: 8px 12px; border-radius: var(--radius-sm); color: var(--fg-default); overflow-wrap: anywhere; }
+    .more-link { font-weight: 700; font-size: 13px; }
+    .detail { display: none; }
+    .recon-card.focused .detail { display: block; }
+    .recon-card.focused .more-link { display: none; }
+    .table-wrap { overflow-x: auto; margin-top: 8px; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+    .diff-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .diff-table th { background: var(--bg-surface-subtle); text-align: left; font-weight: 700; padding: 8px 12px; white-space: nowrap; }
+    .diff-table td { padding: 8px 12px; border-top: 1px solid var(--border-default); white-space: nowrap; }
+    .diff-table td.r, .diff-table th.r { text-align: right; }
+    .no-diff { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 12px; background: var(--finance-positive-bg); color: var(--fg-default); border-radius: var(--radius-md); margin-top: 8px; }
+    .no-diff .icon { color: var(--finance-positive); margin-top: 2px; }
+    .example-note { font-size: 12px; font-weight: 700; color: var(--finance-warning); background: var(--finance-warning-bg); padding: 4px 8px; border-radius: var(--radius-sm); display: inline-block; }
 
-    .recon-row { display: flex; justify-content: space-between; font-size: 13px; }
-    .recon-row span:first-child { color: var(--fg-muted); }
-    .recon-row span:last-child { font-weight: 600; }
+    /* Cum am comparat anii */
+    .compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .compare-grid ul { margin-top: 8px; padding-left: 18px; display: grid; gap: 8px; }
+    .compare-grid .note { display: block; color: var(--fg-muted); font-size: 13px; margin-top: 2px; }
+    .uncat { margin-top: 16px; }
+    .uncat ul { margin-top: 8px; padding-left: 18px; display: grid; gap: 6px; }
 
-    .admin-note-box {
-      background: var(--bg-surface-subtle);
-      border-left: 3px solid var(--brand-primary-fixed);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      font-size: 12px;
-      line-height: 1.45;
-      color: var(--fg-default);
-      min-height: 76px;
-      display: flex;
-      align-items: center;
-    }
+    /* Ghid rapid */
+    .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .guide-num { display: inline-flex; width: 24px; height: 24px; border-radius: var(--radius-full); background: var(--brand-primary); color: var(--bg-surface); font-weight: 800; font-size: 12px; align-items: center; justify-content: center; margin-right: 8px; }
+    .guide-grid h3 { display: flex; align-items: center; margin-bottom: 8px; font-size: 15px; }
+    .guide-grid p { color: var(--fg-muted); }
 
-    /* Ghid Rapid Cetățeni */
-    .guide-section {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-xl);
-      padding: 24px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 24px;
-    }
-    .guide-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-top: 14px;
-    }
-    .guide-card {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .guide-step-head { display: flex; align-items: center; gap: 10px; }
-    .rule-num {
-      width: 28px;
-      height: 28px;
-      background: var(--brand-primary-fixed);
-      color: var(--color-white);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-    .guide-card h4 { font-size: 14px; font-weight: 700; color: var(--fg-default); line-height: 1.3; }
-    .guide-card p { font-size: 13px; color: var(--fg-muted); line-height: 1.5; }
-
-    /* Download files */
-    .files-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .file-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: var(--shadow-sm);
-    }
-    .file-actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .file-btn {
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-default);
-      color: var(--brand-primary);
-      padding: 6px 11px;
-      border-radius: var(--radius-md);
-      font-size: 12px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-    .file-btn:hover { background: var(--brand-primary-fixed); color: var(--color-white); border-color: var(--brand-primary-fixed); }
+    /* Downloads */
+    .files-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .file-card { display: flex; flex-direction: column; gap: 12px; }
+    .file-card p { font-size: 12px; color: var(--fg-muted); }
+    .file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .file-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-default); background: var(--bg-surface-subtle); color: var(--fg-default); font-size: 13px; font-weight: 600; text-decoration: none; }
+    .file-btn:hover { border-color: var(--brand-primary); color: var(--fg-default); }
+    .files-note { font-size: 13px; color: var(--fg-muted); margin-top: 12px; max-width: 46rem; }
 
     /* States */
-    .state-view { display: none; }
-    .state-view.active { display: block; }
-    .skeleton {
-      background: linear-gradient(90deg, var(--bg-surface-subtle) 25%, var(--border-default) 50%, var(--bg-surface-subtle) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: var(--radius-md);
-    }
-    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .state { display: none; }
+    .state.active { display: block; }
+    .notice { text-align: center; padding: 48px 24px; max-width: 600px; margin: 32px auto; }
+    .notice h2 { margin: 0 0 8px; }
+    .notice p { color: var(--fg-muted); margin-bottom: 16px; }
+    .skeleton { background: var(--bg-surface-subtle); border-radius: var(--radius-lg); animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.55; } }
 
-    @media (max-width: 1120px) {
-      .header-content { flex-wrap: wrap; padding: 10px 0; }
-      .nav-link.active::after { bottom: -6px; }
-      .audit-hero { grid-template-columns: 1fr; }
+    body.show-unpublished .published-only { display: none; }
+    body:not(.show-unpublished) .unpublished-only { display: none; }
+    body:not(.show-diff) .diff-only { display: none; }
+    body.show-diff .nodiff-only { display: none; }
+
+    @media (max-width: 1100px) {
+      .hero { grid-template-columns: 1fr; }
+      .map-box { max-width: 420px; }
     }
-    @media (max-width: 768px) {
-      .reconciliation-grid, .guide-grid, .files-grid { grid-template-columns: 1fr; }
-      .nav-links { flex-wrap: wrap; }
+    @media (max-width: 900px) {
+      .recon-grid, .compare-grid, .guide-grid, .files-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .container { padding: 24px 16px 48px; }
+      .app-header { padding: 0 16px; }
+      h1 { font-size: 24px; line-height: 32px; }
+      .btn-theme .label { display: none; }
+      .card { padding: 12px; }
+      /* Each total on two lines: its label, then reported · computed · difference */
+      .totals tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .totals thead th:first-child { display: none; }
+      .totals tbody th { grid-column: 1 / -1; padding-bottom: 0; }
+      .totals td { padding-left: 0; }
     }
   </style>
 </head>
-<body class="mode-citizen">
+<body>
 
-  <!-- Mockup Toolbar Testare -->
   <div class="mock-toolbar">
-    <div class="mock-toolbar-left">
+    <div>
       <span class="badge-mock">DS-005 · APPROVED</span>
-      <strong>05-audit.html</strong> — Metodologie, Audit &amp; Reconciliere (<code>/audit</code>)
+      <strong>05-audit.html</strong> — <code>/audit</code>
     </div>
-    <div class="mock-toolbar-right">
-      <span>Stare:</span>
-      <button class="btn-toggle active" data-state="normal" onclick="switchState('normal')">Normal (Date Reale)</button>
-      <button class="btn-toggle" data-state="loading" onclick="switchState('loading')">Loading (Skeleton)</button>
-      <button class="btn-toggle" data-state="empty" onclick="switchState('empty')">Empty</button>
-      <button class="btn-toggle" data-state="error" onclick="switchState('error')">Error</button>
-      <div style="height: 16px; width: 1px; background: var(--border-default);"></div>
-      <button class="btn-toggle" id="theme-btn" onclick="toggleTheme()">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
-        Dark Mode
-      </button>
+    <div>
+      <button class="btn-toggle active" data-view="all" onclick="setView('all')">/audit</button>
+      <button class="btn-toggle" data-view="focus" onclick="setView('focus')">?an=2024</button>
+      <button class="btn-toggle" data-view="unpublished" onclick="setView('unpublished')">?an=2023</button>
+      <button class="btn-toggle" data-view="diff" onclick="setView('diff')">Cu diferențe (exemplu)</button>
+      <button class="btn-toggle" data-view="empty" onclick="setView('empty')">Gol</button>
+      <button class="btn-toggle" data-view="loading" onclick="setView('loading')">Încărcare</button>
+      <button class="btn-toggle" data-view="error" onclick="setView('error')">Eroare</button>
     </div>
   </div>
 
-  <!-- Header Navigație Oficială Șura Mare -->
   <header class="app-header">
     <div class="header-content">
       <a href="01-dashboard.html" class="brand-logo">
-        <img src="../assets/stema-sura-mare.png" alt="Stema Comunei Șura Mare" class="crest-img">
+        <img src="../assets/stema-sura-mare.png" alt="Stema Comunei Șura Mare">
         <div>
           <div class="brand-title">COMUNA ȘURA MARE</div>
           <div class="brand-sub">EXPLORATOR DE BUGET LOCAL</div>
         </div>
       </a>
-
-      <nav aria-label="Navigație principală">
-        <ul class="nav-links">
-          <li><a href="01-dashboard.html" class="nav-link">Tablou de Bord</a></li>
-          <li><a href="02-explorator.html" class="nav-link">Explorator Buget</a></li>
-          <li><a href="03-cautare.html" class="nav-link">Căutare</a></li>
-          <li><a href="04-comparatii.html" class="nav-link">Comparații An/An</a></li>
-          <li><a href="05-audit.html" class="nav-link active">Metodologie &amp; Audit</a></li>
-        </ul>
+      <nav class="nav" aria-label="Ecrane">
+        <a href="01-dashboard.html">Tablou de bord</a>
+        <a href="02-explorator.html">Explorator</a>
+        <a href="03-cautare.html">Căutare</a>
+        <a href="04-comparatii.html">Comparații an/an</a>
+        <a href="05-audit.html" aria-current="page">Metodologie</a>
       </nav>
-
       <div class="header-actions">
-        <div class="pill-switch" role="group" aria-label="Mod vizualizare">
-          <button class="pill-btn mode-active" data-view-mode="citizen" onclick="setViewMode('citizen')">Mod Cetățean</button>
-          <button class="pill-btn" data-view-mode="analytic" onclick="setViewMode('analytic')">Mod Analitic</button>
-        </div>
-        <div class="pill-switch" role="group" aria-label="Selectare an bugetar">
-          <button class="pill-btn" data-year="2022" onclick="selectYear('2022')">2022</button>
-          <button class="pill-btn" data-year="2024" onclick="selectYear('2024')">2024</button>
-          <button class="pill-btn active" data-year="2025" onclick="selectYear('2025')">2025</button>
-        </div>
-        <a href="06-auth.html" class="header-auth-btn">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Elena Popescu
-        </a>
+        <button class="btn-theme" type="button" onclick="toggleTheme()" aria-label="Temă întunecată">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+          <span class="label" id="theme-label">Temă întunecată</span>
+        </button>
+        <a href="06-auth.html" class="btn-account">Cont</a>
       </div>
     </div>
   </header>
 
-  <!-- STAREA NORMALĂ -->
-  <main id="state-normal" class="state-view active">
+  <!-- NORMAL (/audit, ?an=2024, ?an=2023, cu diferențe) -->
+  <main id="state-normal" class="state active">
     <div class="container">
 
-      <!-- Audit Hero cu Teritoriul Șura Mare & Hamba -->
-      <section class="audit-hero">
+      <section class="hero">
         <div>
-          <h1 class="audit-title">Metodologie, Reconciliere Contabilă &amp; Date Deschise</h1>
-          <p class="audit-desc">
-            Fiecare execuție bugetară publicată trece prin motorul matematic de reconciliere: totalul calculat din liniile de detaliu este verificat împotriva totalului raportat oficial în documentele Primăriei Șura Mare (toleranță de rotunjire ±1,00 leu conform deciziei D-004). Datele originale sunt păstrate nemodificate pentru audit civic independent.
+          <h1>Metodologie, audit și reconciliere</h1>
+          <p class="lead">
+            De unde vin cifrele din acest explorator, cum le verificăm și cum puteți descărca fișierele din care au fost citite.
           </p>
+          <div class="method">
+            <p>
+              Pentru fiecare fișier importat comparăm totalul raportat al fiecărui capitol și totalul general cu suma liniilor de detaliu,
+              la nivel de ban. O diferență de cel mult 1,00 leu este considerată rotunjire. O diferență mai mare blochează publicarea
+              până când administratorul scrie o justificare, care rămâne afișată mai jos.
+            </p>
+            <p>
+              Sumele sunt cele din fișiere, nemodificate. Pe ecrane, denumirile scrise doar cu majuscule sunt afișate cu literă mică;
+              în fișierele descărcate rămân ca în original.
+            </p>
+          </div>
+
+          <div class="years">
+            <span>Anii publicați:</span>
+            <a class="year-link" href="#an-2022" data-year="2022">2022</a>
+            <a class="year-link" href="#an-2024" data-year="2024">2024</a>
+            <a class="year-link" href="#an-2025" data-year="2025">2025</a>
+          </div>
         </div>
+
         <div class="map-box">
-          <svg class="map-svg" viewBox="0 0 290 165" fill="none" role="img" aria-label="Siluetă UAT Comuna Șura Mare și Satul Hamba">
-            <path d="M50 24 L118 10 L195 20 L252 54 L230 108 L150 120 L66 108 L30 62 Z" fill="rgba(15, 59, 157, 0.14)" stroke="#0F3B9D" stroke-width="2" stroke-dasharray="4 2"/>
-            <path d="M70 8 L94 134" stroke="#0F3B9D" stroke-width="2.5" opacity="0.75"/>
-            <path d="M82 66 Q142 66 204 60" stroke="#64748B" stroke-width="1.8" stroke-dasharray="3 2"/>
-            <circle cx="82" cy="66" r="5.5" fill="#0F3B9D"/>
-            <text x="96" y="48" fill="var(--fg-default)" font-size="10.5" font-weight="800">Comuna Șura Mare</text>
-            <circle cx="204" cy="60" r="5" fill="#DFD400" stroke="#0F172A" stroke-width="1.5"/>
-            <text x="204" y="80" text-anchor="middle" fill="var(--fg-default)" font-size="10.5" font-weight="700">Satul Hamba</text>
-            <rect x="52" y="138" width="84" height="19" rx="4" fill="#0F3B9D"/>
-            <text x="94" y="151" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">DN14 Sibiu ↓</text>
-          </svg>
-          <span style="font-size: 11px; color: var(--fg-muted); margin-top: 4px; font-weight: 600;">UAT Comuna Șura Mare (CUI: 4241184)</span>
+          <div class="card">
+            <svg viewBox="0 0 300 180" role="img" aria-labelledby="map-title">
+              <title id="map-title">Schiță orientativă: Comuna Șura Mare, cu satele Șura Mare și Hamba, pe DN14 Sibiu–Mediaș, la aproximativ 7 km nord-est de Sibiu</title>
+              <path d="M70 28 L140 14 L214 24 L268 60 L248 116 L168 130 L84 118 L46 70 Z" fill="var(--map-fill)" stroke="var(--brand-primary)" stroke-width="2" stroke-dasharray="5 3"/>
+              <path d="M22 168 L104 70 L150 52 L292 14" stroke="var(--fg-muted)" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <rect x="226" y="2" width="62" height="18" rx="4" fill="var(--bg-surface-subtle)" stroke="var(--border-default)"/>
+              <text x="257" y="15" text-anchor="middle" fill="var(--fg-default)" font-size="10" font-weight="700">DN14 → Mediaș</text>
+              <rect x="6" y="150" width="62" height="18" rx="4" fill="var(--bg-surface-subtle)" stroke="var(--border-default)"/>
+              <text x="37" y="163" text-anchor="middle" fill="var(--fg-default)" font-size="10" font-weight="700">← Sibiu</text>
+              <circle cx="112" cy="68" r="6" fill="var(--brand-primary)"/>
+              <text x="118" y="92" fill="var(--fg-default)" font-size="11" font-weight="800">Șura Mare</text>
+              <circle cx="222" cy="84" r="5.5" fill="var(--brand-gold-fixed)" stroke="var(--fg-default)" stroke-width="1.5"/>
+              <text x="222" y="106" text-anchor="middle" fill="var(--fg-default)" font-size="11" font-weight="700">Hamba</text>
+            </svg>
+            <p class="map-caption">Schiță orientativă, nu la scară</p>
+            <ul class="facts">
+              <li>Două sate: Șura Mare și Hamba</li>
+              <li>Pe DN14 Sibiu–Mediaș</li>
+              <li>La aproximativ 7 km nord-est de Sibiu</li>
+            </ul>
+          </div>
+          <div class="card sources">
+            <h3>Surse</h3>
+            <ul>
+              <li>
+                <a href="https://primariasuramare.ro/transparenta-decizionala/documente-si-informatii-financiare/">Primăria Șura Mare — documente și informații financiare</a>
+                <span>Execuțiile bugetare 2022, 2024 și 2025, colectate pe 10 noiembrie 2026</span>
+              </li>
+              <li>
+                <a href="https://www.recensamantromania.ro/wp-content/uploads/2023/06/Tabel-1.05_1.05.2_actualizat.xls">INS, Recensământul 2021, tabelul 1.5.2</a>
+                <span>Populația rezidentă: 4529 locuitori (la 1 decembrie 2021)</span>
+              </li>
+              <li>
+                <a href="https://github.com/AntoniaHorga/proiect_web1/blob/main/DATA.md">DATA.md — documentația setului de date</a>
+                <span>Fișierele, sumele lor de control (SHA-256) și situația licenței</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 
-      <!-- Rapoarte Reconciliere pe Fiecare An -->
-      <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 12px;">Rapoarte Oficiale de Reconciliere pe Ani</h2>
-      <section class="reconciliation-grid">
-        <div class="recon-card">
-          <div class="recon-top">
-            <div class="recon-header">
-              <span style="font-weight: 700; font-size: 15px;">Execuție 2022</span>
-              <span class="status-tag tag-exact">
+      <!-- ?an=2023 -->
+      <div class="card notice unpublished-only" role="status">
+        <h2>Anul 2023 nu este publicat</h2>
+        <p>Pentru 2023 nu există o execuție bugetară importată și publicată. Anii publicați sunt:</p>
+        <div class="years" style="justify-content: center; margin-top: 0;">
+          <a class="year-link" href="#an-2022">2022</a>
+          <a class="year-link" href="#an-2024">2024</a>
+          <a class="year-link" href="#an-2025">2025</a>
+        </div>
+      </div>
+
+      <h2>Rapoarte de reconciliere</h2>
+      <section class="recon-grid">
+
+        <article class="card recon-card" id="an-2022" data-card="2022">
+          <div class="recon-head">
+            <h3>Execuție 2022</h3>
+            <span class="tag tag-exact"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Potrivire exactă</span>
+          </div>
+          <div class="file-block">
+            <h4>Cheltuieli <span class="mono">cheltuieli2022.xlsx</span></h4>
+            <table class="totals num">
+              <thead><tr><th>Total general</th><th>Raportat (lei)</th><th>Calculat (lei)</th><th>Diferență (lei)</th></tr></thead>
+              <tbody>
+                <tr><th>Credite definitive</th><td>15.336.180,00</td><td>15.336.180,00</td><td>0,00</td></tr>
+                <tr><th>Plăți efectuate</th><td>12.423.391,00</td><td>12.423.391,00</td><td>0,00</td></tr>
+              </tbody>
+            </table>
+            <p class="checks num">1.404 verificări (capitole, subcapitole, titluri), toate cu diferența 0,00 lei</p>
+          </div>
+          <div class="file-block">
+            <h4>Venituri <span class="mono">venituri2022.xlsx</span></h4>
+            <table class="totals num">
+              <thead><tr><th>Total general</th><th>Raportat (lei)</th><th>Calculat (lei)</th><th>Diferență (lei)</th></tr></thead>
+              <tbody>
+                <tr><th>Prevederi definitive</th><td>11.407.180,00</td><td>11.407.180,00</td><td>0,00</td></tr>
+                <tr><th>Încasări realizate</th><td>11.367.548,00</td><td>11.367.548,00</td><td>0,00</td></tr>
+              </tbody>
+            </table>
+            <p class="checks num">160 de verificări, toate cu diferența 0,00 lei</p>
+          </div>
+          <div class="recon-foot">
+            <div>Publicat pe <strong>29.11.2026</strong></div>
+            <div>Justificare: nu a fost necesară (potrivire exactă)</div>
+          </div>
+          <a class="more-link" href="#an-2022">Vezi raportul pe capitole pentru 2022 →</a>
+        </article>
+
+        <article class="card recon-card" id="an-2024" data-card="2024">
+          <div class="recon-head">
+            <h3>Execuție 2024</h3>
+            <span class="tag tag-exact nodiff-only"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Potrivire exactă</span>
+            <span class="tag tag-discrepancy diff-only"><svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>Discrepanță justificată</span>
+          </div>
+          <p class="diff-only"><span class="example-note">Exemplu de stare: niciun fișier publicat nu are diferențe; valorile de mai jos nu sunt reale.</span></p>
+          <div class="file-block">
+            <h4>Cheltuieli <span class="mono">cheltuieli2024.xlsx</span></h4>
+            <table class="totals num">
+              <thead><tr><th>Total general</th><th>Raportat (lei)</th><th>Calculat (lei)</th><th>Diferență (lei)</th></tr></thead>
+              <tbody>
+                <tr><th>Credite definitive</th><td>39.607.030,00</td><td>39.607.030,00</td><td>0,00</td></tr>
+                <tr><th>Plăți efectuate</th><td>18.645.261,00</td><td>18.645.261,00</td><td>0,00</td></tr>
+              </tbody>
+            </table>
+            <p class="checks num nodiff-only">1.476 de verificări (capitole, subcapitole, titluri), toate cu diferența 0,00 lei</p>
+            <p class="checks num diff-only">1.476 de verificări, dintre care 2 cu diferență (detaliate mai jos)</p>
+          </div>
+          <div class="file-block">
+            <h4>Venituri <span class="mono">venituri2024.xlsx</span></h4>
+            <table class="totals num">
+              <thead><tr><th>Total general</th><th>Raportat (lei)</th><th>Calculat (lei)</th><th>Diferență (lei)</th></tr></thead>
+              <tbody>
+                <tr><th>Prevederi definitive</th><td>37.474.920,00</td><td>37.474.920,00</td><td>0,00</td></tr>
+                <tr><th>Încasări realizate</th><td>17.788.969,00</td><td>17.788.969,00</td><td>0,00</td></tr>
+              </tbody>
+            </table>
+            <p class="checks num">200 de verificări, toate cu diferența 0,00 lei</p>
+          </div>
+
+          <div class="detail">
+            <div class="file-block">
+              <h4>Diferențe pe capitole</h4>
+              <div class="no-diff nodiff-only">
                 <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                Potrivire Exactă (0,00 lei)
-              </span>
+                <span>Nicio diferență în 2024: toate cele 1.676 de verificări ale celor două fișiere au diferența 0,00 lei, deci nu există un tip de explicație de afișat.</span>
+              </div>
+              <div class="table-wrap diff-only">
+                <table class="diff-table num">
+                  <thead>
+                    <tr><th>Fișier</th><th>Cod</th><th>Coloana</th><th class="r">Raportat</th><th class="r">Calculat</th><th class="r">Diferență</th><th>Explicație posibilă</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Cheltuieli</td><td class="mono">65.02</td><td>Plăți efectuate</td><td class="r">1.000.000,00 lei</td><td class="r">999.999,50 lei</td><td class="r">+0,50 lei</td><td>Rotunjire</td></tr>
+                    <tr><td>Cheltuieli</td><td class="mono">70.02</td><td>Plăți efectuate</td><td class="r">500.000,00 lei</td><td class="r">520.000,00 lei</td><td class="r">−20.000,00 lei</td><td>Rând de total dublat</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div class="recon-row"><span>Total Raportat <span class="analytic-only font-mono">(5002)</span>:</span><span class="tabular-nums">15.336.180,00 lei</span></div>
-            <div class="recon-row"><span>Total Calculat Linii:</span><span class="tabular-nums">15.336.180,00 lei</span></div>
-            <div class="recon-row"><span>Diferență Matematică:</span><span class="tabular-nums" style="color: var(--finance-positive);">0,00 lei</span></div>
           </div>
-          <div class="admin-note-box">
-            <div><strong>Reconciliere Perfectă:</strong> Toate capitolele și titlurile economice din 2022 s-au potrivit exact la nivel de ban.</div>
-          </div>
-        </div>
 
-        <div class="recon-card">
-          <div class="recon-top">
-            <div class="recon-header">
-              <span style="font-weight: 700; font-size: 15px;">Execuție 2024</span>
-              <span class="status-tag tag-rounded">
-                <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                Rotunjire Admisă (±1,00 leu)
-              </span>
-            </div>
-            <div class="recon-row"><span>Total Raportat <span class="analytic-only font-mono">(5002)</span>:</span><span class="tabular-nums">39.607.030,00 lei</span></div>
-            <div class="recon-row"><span>Total Calculat Linii:</span><span class="tabular-nums">39.607.029,18 lei</span></div>
-            <div class="recon-row"><span>Diferență de Rotunjire:</span><span class="tabular-nums" style="color: var(--brand-gold);">+0,82 lei</span></div>
+          <div class="recon-foot">
+            <div>Publicat pe <strong>29.11.2026</strong></div>
+            <div class="nodiff-only">Justificare: nu a fost necesară (potrivire exactă)</div>
+            <div class="diff-only">Justificarea administratorului (01.12.2026):</div>
+            <div class="justification diff-only">„Rândul 70.02 apare de două ori în fișierul sursă, o dată ca subtotal și o dată ca linie de detaliu; diferența este exact suma acelui rând.”</div>
           </div>
-          <div class="admin-note-box">
-            <div><strong>Toleranță Admisă:</strong> Diferență sub pragul de ±1,00 leu cauzată de rotunjirile la leu întreg din documentul sursă.</div>
-          </div>
-        </div>
+          <a class="more-link" href="#an-2024">Vezi raportul pe capitole pentru 2024 →</a>
+        </article>
 
-        <div class="recon-card">
-          <div class="recon-top">
-            <div class="recon-header">
-              <span style="font-weight: 700; font-size: 15px;">Execuție 2025</span>
-              <span class="status-tag tag-discrepancy">
-                <svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
-                Discrepanță Explicată
-              </span>
-            </div>
-            <div class="recon-row"><span>Total Raportat <span class="analytic-only font-mono">(5002)</span>:</span><span class="tabular-nums">48.258.490,00 lei</span></div>
-            <div class="recon-row"><span>Total Calculat Linii:</span><span class="tabular-nums">48.225.421,00 lei</span></div>
-            <div class="recon-row"><span>Diferență Identificată:</span><span class="tabular-nums" style="color: var(--finance-critical);">+33.069,00 lei</span></div>
+        <article class="card recon-card" id="an-2025" data-card="2025">
+          <div class="recon-head">
+            <h3>Execuție 2025</h3>
+            <span class="tag tag-exact"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Potrivire exactă</span>
           </div>
-          <div class="admin-note-box">
-            <div><strong>Notă Admin (Justificare Validată):</strong> „Diferența provine din stornarea legitimă de plăți efectuate în anii precedenți <span class="analytic-only font-mono">(Titlu 85)</span>, cu valoarea de -33.069 lei.”</div>
+          <div class="file-block">
+            <h4>Cheltuieli <span class="mono">cheltuieli2025.xlsx</span></h4>
+            <table class="totals num">
+              <thead><tr><th>Total general</th><th>Raportat (lei)</th><th>Calculat (lei)</th><th>Diferență (lei)</th></tr></thead>
+              <tbody>
+                <tr><th>Credite definitive</th><td>48.258.490,00</td><td>48.258.490,00</td><td>0,00</td></tr>
+                <tr><th>Plăți efectuate</th><td>21.940.279,00</td><td>21.940.279,00</td><td>0,00</td></tr>
+              </tbody>
+            </table>
+            <p class="checks num">1.665 de verificări (capitole, subcapitole, titluri), toate cu diferența 0,00 lei</p>
           </div>
-        </div>
+          <div class="file-block">
+            <h4>Venituri <span class="mono">venituri2025.xlsx</span></h4>
+            <table class="totals num">
+              <thead><tr><th>Total general</th><th>Raportat (lei)</th><th>Calculat (lei)</th><th>Diferență (lei)</th></tr></thead>
+              <tbody>
+                <tr><th>Prevederi definitive</th><td>46.965.910,00</td><td>46.965.910,00</td><td>0,00</td></tr>
+                <tr><th>Încasări realizate</th><td>20.782.961,00</td><td>20.782.961,00</td><td>0,00</td></tr>
+              </tbody>
+            </table>
+            <p class="checks num">224 de verificări, toate cu diferența 0,00 lei</p>
+          </div>
+          <div class="recon-foot">
+            <div>Publicat pe <strong>29.11.2026</strong></div>
+            <div>Justificare: nu a fost necesară (potrivire exactă)</div>
+          </div>
+          <a class="more-link" href="#an-2025">Vezi raportul pe capitole pentru 2025 →</a>
+        </article>
       </section>
 
-      <!-- Ghid Rapid pentru Cetățeni -->
-      <section class="guide-section">
-        <h3 style="font-size: 17px; font-weight: 800; color: var(--fg-default);">Ghid Rapid: Cum citim bugetul comunei?</h3>
-        <div class="guide-grid">
-          <article class="guide-card">
-            <div class="guide-step-head">
-              <span class="rule-num">1</span>
-              <h4>Buget Aprobat (Previzionat) vs. Plăți Efective</h4>
-            </div>
-            <p>
-              Suma aprobată la începutul/rectificarea anului reprezintă plafonul maxim pe care Primăria îl poate cheltui, iar plățile efective arată banii decontați real până la finalul anului.
-            </p>
-          </article>
+      <h2>Cum am comparat anii</h2>
+      <p class="lead" style="margin-top: 0; margin-bottom: 12px;">
+        Liniile fiecărui an sunt puse în aceleași categorii (taxonomia comună), ca anii să poată fi comparați.
+        Unde un an raportează aceiași bani sub alt cod, o spunem aici.
+      </p>
+      <section class="compare-grid">
+        <article class="card">
+          <h3>2022</h3>
+          <ul>
+            <li>În 2022 nu apar linii PNRR sau FEADR în fișierul de venituri.</li>
+            <li>Alimentarea cu apă (70.02.05) este numărată la „Apă, Canalizare și Mediu”; restul capitolului 70.02 la „Iluminat Public și Dezvoltare Locală”.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>2024</h3>
+          <ul>
+            <li>În 2024, PNRR era raportat sub 42.02.88 și 42.02.89, numărat la „Fonduri Europene”.
+              <span class="note">Banii PNRR vin de la Uniunea Europeană prin bugetul de stat.</span></li>
+            <li>În 2024, FEADR era raportat sub 48.02.04, numărat la „Fonduri Europene”.</li>
+            <li>Alimentarea cu apă (70.02.05) este numărată la „Apă, Canalizare și Mediu”; restul capitolului 70.02 la „Iluminat Public și Dezvoltare Locală”.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>2025</h3>
+          <ul>
+            <li>În 2025, PNRR era raportat sub 42.02.88, 42.02.89 și 43.02.49, numărat la „Fonduri Europene”.
+              <span class="note">Banii PNRR vin de la Uniunea Europeană prin bugetul de stat. În 2025, PNRR este raportat și sub 43.02.49, pe lângă 42.02.88.</span></li>
+            <li>În 2025, FEADR era raportat sub 48.02.04 și 45.02.53, numărat la „Fonduri Europene”.
+              <span class="note">În 2025, FEADR este raportat și sub 45.02.53 (cadrul 2023–2027), pe lângă 48.02.04 (cadrul 2014–2020).</span></li>
+            <li>Alimentarea cu apă (70.02.05) este numărată la „Apă, Canalizare și Mediu”; restul capitolului 70.02 la „Iluminat Public și Dezvoltare Locală”.</li>
+          </ul>
+        </article>
+      </section>
+      <div class="card uncat">
+        <h3>Ce rămâne necategorisit și de ce</h3>
+        <ul>
+          <li>
+            Capitolul 37.02 al veniturilor (2022, 2024, 2025). El conține vărsămintele dintre secțiunea de funcționare și cea de dezvoltare
+            (37.02.03 și 37.02.04), care mută bani în interiorul aceluiași buget și nu sunt bani noi. Totalul încasărilor îl include, ca în fișier.
+          </li>
+          <li>
+            Tot sub 37.02 sunt raportate donațiile și sponsorizările (37.02.01): 50.000 lei în 2024 și 8.000 lei în 2025. Pentru că regula privește
+            tot capitolul, și ele rămân necategorisite.
+          </li>
+          <li>Toate celelalte linii de cheltuieli și venituri din anii publicați au o categorie.</li>
+        </ul>
+      </div>
 
-          <article class="guide-card">
-            <div class="guide-step-head">
-              <span class="rule-num">2</span>
-              <h4>Cheltuieli de Funcționare vs. Investiții (Dezvoltare)</h4>
-            </div>
-            <p>
-              Funcționarea acoperă cheltuielile curente (salarii, utilități, întreținere școli și drumuri), iar investițiile finanțează proiecte noi (asfaltări, rețele de apă/canalizare, dotări și modernizări).
-            </p>
-          </article>
-
-          <article class="guide-card">
-            <div class="guide-step-head">
-              <span class="rule-num">3</span>
-              <h4>Cum verificăm corectitudinea cifrelor</h4>
-            </div>
-            <p>
-              Fiecare raport publicat de Primăria Șura Mare este verificat matematic între totalul general și suma capitolelor; eventualele diferențe minore de câțiva bani provin din rotunjiri la leu întreg, iar sumele negative punctuale reprezintă stornări contabile legale.
-            </p>
-          </article>
-        </div>
+      <h2>Ghid rapid</h2>
+      <section class="guide-grid">
+        <article class="card">
+          <h3><span class="guide-num">1</span>Buget aprobat și plăți efectuate</h3>
+          <p>„Buget aprobat” înseamnă creditele bugetare definitive: suma maximă pe care primăria o poate cheltui în anul respectiv, după rectificări. „Plăți efectuate” sunt banii plătiți efectiv în acel an.</p>
+        </article>
+        <article class="card">
+          <h3><span class="guide-num">2</span>Funcționare și investiții</h3>
+          <p>Grupăm cheltuielile după titlul economic. „Funcționare”: salariile, bunurile și serviciile, dobânzile, transferurile, asistența socială, rambursările de credite și celelalte cheltuieli curente. „Investiții”: proiectele cu fonduri europene și PNRR (titlurile 56, 58, 60, 61) și activele nefinanciare și financiare (titlurile 71, 72).</p>
+        </article>
+        <article class="card">
+          <h3><span class="guide-num">3</span>Cum verificăm cifrele</h3>
+          <p>Comparăm totalul fiecărui capitol cu suma liniilor lui; o diferență de cel mult 1 leu este rotunjire, una mai mare blochează publicarea până la o justificare.</p>
+        </article>
       </section>
 
-      <!-- Descărcare Fișiere Brute & Open Data -->
-      <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 12px;">Descarcă Fișierele Sursă Oficiale (Open Data)</h2>
+      <h2>Descarcă fișierele</h2>
       <section class="files-grid">
-        <div class="file-card">
+        <article class="card file-card">
           <div>
-            <div style="font-weight: 700; font-size: 14px;">Execuție Bugetară 2022</div>
-            <div style="font-size: 12px; color: var(--fg-muted);">cheltuieli2022.xlsx • venituri2022.xlsx</div>
+            <h3>Execuție 2022</h3>
+            <p>Fișierele importate, așa cum au fost citite</p>
           </div>
-          <div class="file-actions-row">
-            <button class="file-btn" onclick=\"showToast('Descărcare XLSX 2022...')\">
-              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              XLSX
-            </button>
-            <button class="file-btn" onclick=\"showToast('Descărcare CSV curățat 2022...')\">CSV</button>
-            <button class="file-btn" onclick=\"showToast('Descărcare JSON structurat 2022...')\">JSON</button>
+          <div class="file-actions">
+            <a class="file-btn" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>cheltuieli2022.xlsx</a>
+            <a class="file-btn" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>venituri2022.xlsx</a>
+            <a class="file-btn" href="#">CSV din explorator (2022)</a>
           </div>
-        </div>
-
-        <div class="file-card">
+        </article>
+        <article class="card file-card">
           <div>
-            <div style="font-weight: 700; font-size: 14px;">Execuție Bugetară 2024</div>
-            <div style="font-size: 12px; color: var(--fg-muted);">cheltuieli2024.xlsx • venituri2024.xlsx</div>
+            <h3>Execuție 2024</h3>
+            <p>Fișierele importate, așa cum au fost citite</p>
           </div>
-          <div class="file-actions-row">
-            <button class="file-btn" onclick=\"showToast('Descărcare XLSX 2024...')\">
-              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              XLSX
-            </button>
-            <button class="file-btn" onclick=\"showToast('Descărcare CSV curățat 2024...')\">CSV</button>
-            <button class="file-btn" onclick=\"showToast('Descărcare JSON structurat 2024...')\">JSON</button>
+          <div class="file-actions">
+            <a class="file-btn" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>cheltuieli2024.xlsx</a>
+            <a class="file-btn" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>venituri2024.xlsx</a>
+            <a class="file-btn" href="#">CSV din explorator (2024)</a>
           </div>
-        </div>
-
-        <div class="file-card">
+        </article>
+        <article class="card file-card">
           <div>
-            <div style="font-weight: 700; font-size: 14px;">Execuție Bugetară 2025</div>
-            <div style="font-size: 12px; color: var(--fg-muted);">cheltuieli2025.xlsx • venituri2025.xlsx</div>
+            <h3>Execuție 2025</h3>
+            <p>Fișierele importate, așa cum au fost citite</p>
           </div>
-          <div class="file-actions-row">
-            <button class="file-btn" onclick=\"showToast('Descărcare XLSX 2025...')\">
-              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              XLSX
-            </button>
-            <button class="file-btn" onclick=\"showToast('Descărcare CSV curățat 2025...')\">CSV</button>
-            <button class="file-btn" onclick=\"showToast('Descărcare JSON structurat 2025...')\">JSON</button>
+          <div class="file-actions">
+            <a class="file-btn" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>cheltuieli2025.xlsx</a>
+            <a class="file-btn" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>venituri2025.xlsx</a>
+            <a class="file-btn" href="#">CSV din explorator (2025)</a>
           </div>
-        </div>
+        </article>
       </section>
-
+      <p class="files-note">
+        Primăria publică execuțiile ca PDF; fișierele XLSX de mai sus au fost convertite din acele PDF-uri și sunt exact fișierele
+        importate (DATA.md, §2). CSV-ul din explorator conține toate liniile de detaliu ale anului, în formatul exportului din explorator.
+        Sursa nu are o licență deschisă declarată (DATA.md, §1).
+      </p>
     </div>
   </main>
 
-  <!-- STAREA LOADING: SKELETONS -->
-  <main id="state-loading" class="state-view">
+  <!-- EMPTY -->
+  <main id="state-empty" class="state">
     <div class="container">
-      <div class="skeleton" style="width: 100%; height: 160px; margin-bottom: 24px;"></div>
-      <div class="reconciliation-grid">
-        <div class="recon-card"><div class="skeleton" style="height: 140px;"></div></div>
-        <div class="recon-card"><div class="skeleton" style="height: 140px;"></div></div>
-        <div class="recon-card"><div class="skeleton" style="height: 140px;"></div></div>
+      <h1>Metodologie, audit și reconciliere</h1>
+      <div class="card notice">
+        <h2>Niciun an publicat încă</h2>
+        <p>Rapoartele de reconciliere și fișierele apar aici după ce administratorul publică un import.</p>
       </div>
     </div>
   </main>
 
-  <!-- STAREA EMPTY -->
-  <main id="state-empty" class="state-view">
+  <!-- LOADING ((buget)/loading.tsx) -->
+  <main id="state-loading" class="state">
     <div class="container">
-      <div style="text-align: center; padding: 64px 20px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-xl); max-width: 600px; margin: 40px auto;">
-        <svg class="icon-xl" viewBox="0 0 24 24" style="stroke: var(--fg-muted); margin-bottom: 16px;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 8px;">Niciun raport de reconciliere disponibil</h2>
-        <p style="font-size: 14px; color: var(--fg-muted); margin-bottom: 20px;">Nu există fișiere reconciliate în baza de date.</p>
-        <button class="btn-toggle active" onclick="switchState('normal')">Resetează</button>
+      <div class="skeleton" style="height: 220px; margin-bottom: 24px;"></div>
+      <div class="recon-grid">
+        <div class="skeleton" style="height: 320px;"></div>
+        <div class="skeleton" style="height: 320px;"></div>
+        <div class="skeleton" style="height: 320px;"></div>
       </div>
     </div>
   </main>
 
-  <!-- STAREA ERROR -->
-  <main id="state-error" class="state-view">
+  <!-- ERROR ((buget)/error.tsx) -->
+  <main id="state-error" class="state">
     <div class="container">
-      <div style="text-align: center; padding: 64px 20px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-xl); max-width: 600px; margin: 40px auto;">
-        <svg class="icon-xl" viewBox="0 0 24 24" style="stroke: var(--finance-critical); margin-bottom: 16px;"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <h2 style="font-size: 20px; font-weight: 700; color: var(--finance-critical); margin-bottom: 8px;">Eroare la verificarea reconcilierii</h2>
-        <p style="font-size: 14px; color: var(--fg-muted); margin-bottom: 20px;">Jurnalul de reconciliere contabilă nu a putut fi citit.</p>
-        <button class="btn-toggle active" onclick="switchState('normal')">Reîncearcă</button>
+      <div class="card notice" role="alert">
+        <h2 style="color: var(--finance-critical);">Datele nu au putut fi încărcate</h2>
+        <p>A apărut o eroare la citirea rapoartelor. Încercați din nou.</p>
+        <button class="btn-toggle active" type="button" onclick="setView('all')">Reîncearcă</button>
       </div>
     </div>
   </main>
 
   <script>
-    /* ── Toast notifications (replaces alert()) ── */
-    function showToast(msg, type) {
-      type = type || 'success';
-      var t = document.createElement('div');
-      t.setAttribute('role', 'status');
-      t.setAttribute('aria-live', 'polite');
-      t.setAttribute('aria-atomic', 'true');
-      t.style.cssText = [
-        'position:fixed;bottom:24px;right:24px;z-index:9999',
-        'padding:12px 20px;border-radius:var(--radius-lg,8px)',
-        'font-size:14px;font-weight:600;max-width:380px',
-        'box-shadow:var(--shadow-lg);transition:opacity 300ms ease',
-        'font-family:var(--font-sans)'
-      ].join(';');
-      t.style.background = type === 'success' ? 'var(--finance-positive)'
-                         : type === 'warn'    ? 'var(--finance-warning)'
-                         :                      'var(--brand-primary-fixed)';
-      t.style.color = 'var(--color-white)';
-      t.textContent = msg;
-      document.body.appendChild(t);
-      setTimeout(function() {
-        t.style.opacity = '0';
-        setTimeout(function() { if (t.parentNode) t.remove(); }, 350);
-      }, 3200);
-    }
-
-    function setViewMode(mode) {
-      document.body.classList.toggle('mode-citizen', mode === 'citizen');
-      document.body.classList.toggle('mode-analytic', mode === 'analytic');
-      document.querySelectorAll('[data-view-mode]').forEach(b => {
-        b.classList.toggle('mode-active', b.dataset.viewMode === mode);
-      });
-    }
-    function selectYear(yr) {
-      document.querySelectorAll('[data-year]').forEach(b => b.classList.toggle('active', b.dataset.year === yr));
-    }
-    function switchState(stateName) {
-      document.querySelectorAll('.state-view').forEach(el => el.classList.remove('active'));
-      document.getElementById('state-' + stateName).classList.add('active');
-      document.querySelectorAll('.mock-toolbar .btn-toggle[data-state]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.state === stateName);
+    function setView(view) {
+      document.querySelectorAll('.mock-toolbar [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      const state = ['empty', 'loading', 'error'].includes(view) ? view : 'normal';
+      document.querySelectorAll('.state').forEach((el) => el.classList.toggle('active', el.id === 'state-' + state));
+      document.body.classList.toggle('show-unpublished', view === 'unpublished');
+      document.body.classList.toggle('show-diff', view === 'diff');
+      const focus = view === 'focus' || view === 'diff' ? '2024' : null;
+      document.querySelectorAll('[data-card]').forEach((c) => c.classList.toggle('focused', c.dataset.card === focus));
+      document.querySelectorAll('.years [data-year]').forEach((a) => {
+        if (a.dataset.year === focus) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
       });
     }
     function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      const btn = document.getElementById('theme-btn');
-      btn.innerHTML = isDark
-        ? '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light Mode'
-        : '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg> Dark Mode';
+      const dark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-label').textContent = dark ? 'Temă luminoasă' : 'Temă întunecată';
     }
+    const params = new URLSearchParams(location.search);
+    if (params.get('tema') === 'dark') toggleTheme();
+    if (params.get('stare')) setView(params.get('stare'));
   </script>
 </body>
 </html>

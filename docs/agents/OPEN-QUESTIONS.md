@@ -38,6 +38,7 @@
 - **Who answers:** Utilizatorul / INS Tempo Online.
 - **Proposed answer:** Preluarea populației după domiciliu/rezidență din INS Tempo Online pentru Comuna Șura Mare și a indicelui prețurilor de consum (IPC) pentru 2022, 2024, 2025; stocate în tabelul `locality_stats`, introduse de utilizator din INS Tempo Online. IPC: media anuală, cu sumele aduse la prețurile din 2025 (D-011). Nu se folosesc valori estimative sau inventate: până la introducere tabelul rămâne gol, iar calculele per capita și ajustarea la inflație nu se afișează.
 - **Partly answered (2026-11-30):** Population: 4529, the resident population at Census 2021 (INS, table 1.5.2, as of 1 December 2021), used for every published year until annual INS data (D-020; source in DATA.md §1). Still open: the annual average CPI series (inflation adjustment stays hidden).
+- **Confirmed:** 2026-12-01
 
 ## Q-003 · Cum sunt stocate fișierele originale încărcate pentru audit (Object storage vs. sistem de fișiere local)?
 - **Status:** answered
@@ -103,7 +104,7 @@
 - **Required in the publication route:** ruta nu acceptă niciodată `reconciliation_status` de la client; îl scrie doar importul. Variantă de discutat în plan: un trigger care refuză modificarea `reconciliation_status` după ce `reconciled_at` este setat.
 - **Also required (decided 2026-11-26):** fiecare diferență de reconciliere primește automat un tip de explicație posibilă (rând de total dublat, subcapitol lipsă, sumă negativă), afișat adminului și pe `/audit`, cum cere fișa P09.
 - **Partly answered (2026-11-29):** the publication route (`publishBatch`, `src/db/publish.ts`) reads `reconciliation_status` only from the database and the form carries only the batch id and the justification; every non-zero difference gets an explanation type at import, shown in `/admin` (D-018). Still open: showing the types on `/audit` (screen not built) and the trigger variant.
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare?
 - **Status:** answered
@@ -112,6 +113,7 @@
 - **Who answers:** Utilizatorul (le completează în DATA.md §1).
 - **Evidence:** DATA.md §1 numește site-ul Primăriei Șura Mare, dar fără URL-ul documentelor și fără licență. Nici `docs/brief.md`, nici `docs/SCOPE.md` nu numesc o licență. `import_batches` păstrează doar `source_filename`.
 - **Answer:** Completate de utilizator în DATA.md §1 (URL-ul secțiunii de documente financiare, data colectării și situația licenței), 2026-11-25.
+- **Confirmed:** 2026-12-01
 
 ## Q-011 · Ce limită de încercări aplicăm la login, înregistrare și resetare?
 - **Status:** open

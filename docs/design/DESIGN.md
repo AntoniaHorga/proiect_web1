@@ -224,5 +224,6 @@ Aceste tokeni nu se suprascriu în `html.dark` — rămân constante indiferent 
 | Token | Valoare | Utilizare |
 |---|---|---|
 | `brand-primary-fixed` | `#0F3B9D` | Fundal header nav, butoane cu temă fixă |
+| `brand-primary-fixed-active` | `#0C2E7A` | Fundalul linkului curent din header (`aria-current="page"`), cu sublinierea `brand-gold-fixed`; alb pe el ≈ 12:1, auriul ≈ 8:1 (2026-12-01, D-026 plan) |
 | `brand-gold-fixed` | `#DFD400` | Bordura inferioară header, accent decorativ stemă |
 | `color-white` | `#FFFFFF` | Text alb pe suprafețe cu fundal `brand-primary-fixed` |
