@@ -312,6 +312,33 @@ describe('searchLines (C-006, D-021)', () => {
   });
 });
 
+describe('searchLines for the CSV (D-028, C-007)', () => {
+  it('returns every match, with no 50 cap, when the limit is null; the total stays the same', async () => {
+    await inRollback(async (tx) => {
+      await year2990(tx);
+      const y2 = await addYear(tx, 2991);
+      for (let i = 0; i < 55; i += 1) await fn(tx, y2.expense, `65.02.${String(i).padStart(2, '0')}`, `Scoala nr. ${i}`, 10n, BigInt(i));
+      const all = (await searchLines(tx, 'școala', { limit: null })).ani.find((a) => a.an === 2991)!;
+      expect(all.total).toBe(55);
+      expect(all.rezultate).toHaveLength(55);
+      expect(all.rezultate[0]!.realizat).toBe(54n * LEI);
+      expect(all.rezultate.at(-1)!.realizat).toBe(0n);
+    });
+  });
+
+  it('lists only published years', async () => {
+    await inRollback(async (tx) => {
+      await year2990(tx);
+      const hidden = await addBatch(tx, 'expense', 2992, 'reconciled');
+      await addBatch(tx, 'revenue', 2992, 'reconciled');
+      await fn(tx, hidden, '65.02.01', 'Scoala nepublicata', 10n, 10n);
+      const r = await searchLines(tx, 'nepublicata', { limit: null });
+      expect(r.ani.some((a) => a.an === 2992)).toBe(false);
+      expect(r.ani.every((a) => a.total === 0)).toBe(true);
+    });
+  });
+});
+
 describe('searchLines: words split across lines in the file (Q-007, plan "Polish after the live check")', () => {
   it('finds "dezvol- tare" by "dezvoltare" and keeps the name as in the file', async () => {
     await inRollback(async (tx) => {

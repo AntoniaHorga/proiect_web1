@@ -2,7 +2,7 @@
 // it is; a year with no published data (2023) stays empty, never estimated (SCOPE §2.1).
 import { describe, expect, it } from 'vitest';
 import type { Comparison, YearValue } from '../../src/db/budget-queries';
-import { chartYears, domainLines, sectionShares, tooltipValues } from '../../src/lib/budget/comparison-charts';
+import { chartYears, domainLines, linesTooltip, sectionShares, sharesTooltip, tooltipValues } from '../../src/lib/budget/comparison-charts';
 
 const v = (an: number, realizat: bigint, pondere: number | null = null): YearValue => ({
   an, aprobat: 0n, realizat, rataExecutie: null, pondere, variatie: null, fataDeAn: null, note: [],
@@ -52,5 +52,27 @@ describe('tooltipValues (review of PR #12)', () => {
     const p = (seriesId: string, value: unknown) => ({ seriesId, seriesName: seriesId, marker: '', axisValue: '2022', value });
     const kept = tooltipValues([p('linie-a', 10), p('linie-b', undefined), p('linie-c', Number.NaN), p('linie-d', null), p('linie-e', '-'), p('linie-f', 0)]);
     expect(kept.map((x) => [x.seriesId, x.value])).toEqual([['linie-a', 10], ['linie-f', 0]]);
+  });
+});
+
+describe('tooltips escape the series names (review #16)', () => {
+  const evil = '<img src=x onerror=alert(1)>';
+  const p = (value: number) => ({ seriesId: 'linie-x', seriesName: evil, marker: '<span class="m"></span>', axisValue: '2025', value });
+
+  it('the payments-by-domain tooltip writes the name as text', () => {
+    const html = linesTooltip([p(12.5)], { missing: [], unitLabel: 'lei nominali', format: (n) => String(n) });
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('<span class="m"></span>');
+  });
+
+  it('the sections tooltip writes the name as text', () => {
+    const html = sharesTooltip([p(40)], { missing: [], format: (n) => `${n}%` });
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+  });
+
+  it('a missing year still gives the „lipsește” text', () => {
+    expect(linesTooltip([{ ...p(1), axisValue: '2023' }], { missing: [2023], unitLabel: 'lei', format: String })).toBe('2023: lipsește din arhiva publică');
   });
 });

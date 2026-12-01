@@ -1,6 +1,8 @@
 // CSV export of the explorer's current selection (Q-004, D-014, D-021).
 import { describe, expect, it } from 'vitest';
-import { asciiName, csvFileName, explorerCsv } from '../../src/lib/budget/csv';
+import type { Comparison, YearValue } from '../../src/db/budget-queries';
+import type { SearchResult } from '../../src/db/explorer-queries';
+import { asciiName, comparisonCsv, comparisonCsvFileName, csvFileName, explorerCsv, searchCsv, searchCsvFileName } from '../../src/lib/budget/csv';
 
 const BOM = '﻿';
 
@@ -98,5 +100,77 @@ describe('asciiName (D-021: names in ASCII, Excel ignores the BOM after sep=;)',
   it('is applied to the Denumire column only', () => {
     const text = explorerCsv([{ an: 2026, cod: '65.02.04.01', denumire: 'Învățământ', titluEconomic: null, aprobat: 0n, realizat: 0n, rataExecutie: null }]);
     expect(text.split('\r\n')[2]).toBe('2026;65.02.04.01;Invatamant;;0;0;');
+  });
+});
+
+const hit = (tip: SearchResult['tip'], cod: string, denumire: string, aprobat: bigint, realizat: bigint, rataExecutie: number | null): SearchResult => ({
+  tip, cod, denumire, aprobat, realizat, rataExecutie, explorator: null,
+});
+
+describe('searchCsv (D-028, C-007)', () => {
+  it('has the D-021 header plus Tip, the BOM, sep=; and CRLF', () => {
+    expect(searchCsv([])).toBe(`${BOM}sep=;\r\nAn;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie;Tip\r\n`);
+  });
+
+  it('writes every result of every year, newest year first, in the given order, with Tip and an empty Titlu Economic', () => {
+    const text = searchCsv([
+      { an: 2025, rezultate: [hit('cheltuieli', '70.02.06', 'Iluminat public și electrificări rurale', 30000000n, 24600000n, 8200), hit('venituri', '33.02', 'Venituri din prestări', 100n, 0n, 0)] },
+      { an: 2024, rezultate: [hit('cheltuieli', '70.02.06', 'ILUMINAT PUBLIC', 100n, 200n, null)] },
+    ]);
+    expect(text.split('\r\n').slice(2, 5)).toEqual([
+      '2025;70.02.06;Iluminat public si electrificari rurale;;300000;246000;82;Cheltuieli',
+      '2025;"=""33.02""";Venituri din prestari;;1;0;0;Venituri',
+      '2024;70.02.06;ILUMINAT PUBLIC;;1;2;;Cheltuieli',
+    ]);
+  });
+
+  it('names the file after the query in ASCII lower case, every other character as "-"', () => {
+    expect(searchCsvFileName('Școală')).toBe('buget-sura-mare-cautare-scoala.csv');
+    expect(searchCsvFileName('Iluminat public/2025')).toBe('buget-sura-mare-cautare-iluminat-public-2025.csv');
+    expect(searchCsvFileName('a"b;c')).toBe('buget-sura-mare-cautare-a-b-c.csv');
+  });
+});
+
+const yv = (an: number, aprobat: bigint, realizat: bigint, rataExecutie: number | null, variatie: number | null, fataDeAn: number | null): YearValue => ({
+  an, aprobat, realizat, rataExecutie, pondere: null, variatie, fataDeAn, note: [],
+});
+
+describe('comparisonCsv (D-028, C-008)', () => {
+  const comparison: Comparison = {
+    axa: 'capitol',
+    unitate: 'lei',
+    ani: [2022, 2024],
+    totaluri: [yv(2022, 1000000n, 900000n, 9000, null, null), yv(2024, 2000000n, 1500000n, 7500, 6667, 2022)],
+    randuri: [
+      { cheie: '65.02', denumire: 'Învățământ', ani: [yv(2022, 500000n, 400000n, 8000, null, null), yv(2024, 600000n, 700000n, 11667, 7500, 2022)] },
+      { cheie: '70.02', denumire: 'Locuințe', ani: [yv(2022, 0n, 0n, null, null, null), yv(2024, 100n, 200n, 20000, null, 2022)] },
+      { cheie: '87.02', denumire: 'Zero', ani: [yv(2022, 0n, 0n, null, null, null), yv(2024, 0n, 0n, null, null, 2022)] },
+    ],
+  };
+
+  it('has the header, one row per category and year (zero categories too), then a Total row per year', () => {
+    expect(comparisonCsv(comparison).split('\r\n')).toEqual([
+      `${BOM}sep=;`,
+      'An;Axa;Cod;Categorie;Suma Aprobata;Suma Executata;Procent Executie;Variatie Procent',
+      '2022;capitol;"=""65.02""";Invatamant;5000;4000;80;',
+      '2024;capitol;"=""65.02""";Invatamant;6000;7000;117;75',
+      '2022;capitol;"=""70.02""";Locuinte;0;0;;',
+      '2024;capitol;"=""70.02""";Locuinte;1;2;200;',
+      '2022;capitol;"=""87.02""";Zero;0;0;;',
+      '2024;capitol;"=""87.02""";Zero;0;0;;',
+      '2022;capitol;;Total;10000;9000;90;',
+      '2024;capitol;;Total;20000;15000;75;67',
+      '',
+    ]);
+  });
+
+  it('writes a category key as text and refuses a per-capita comparison (not whole lei, D-021)', () => {
+    const domain: Comparison = { ...comparison, axa: 'domeniu', randuri: [{ cheie: 'educatie_cultura', denumire: 'Educație și Cultură', ani: [yv(2022, 0n, 0n, null, null, null)] }], totaluri: [] };
+    expect(comparisonCsv(domain).split('\r\n')[2]).toBe('2022;domeniu;educatie_cultura;Educatie si Cultura;0;0;;');
+    expect(() => comparisonCsv({ ...comparison, unitate: 'per-locuitor' })).toThrow(/lei/);
+  });
+
+  it('names the file after the axis', () => {
+    expect(comparisonCsvFileName('sectiune')).toBe('buget-sura-mare-comparatii-sectiune.csv');
   });
 });

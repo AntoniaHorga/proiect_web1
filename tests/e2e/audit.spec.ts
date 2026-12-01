@@ -176,3 +176,9 @@ test.describe('sticky year bar and back button (plan "sticky year bar and back b
     }
   });
 });
+
+test('the original route accepts only cheltuieli and venituri, never inherited keys (review #19)', async ({ request }) => {
+  for (const tip of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    expect((await request.get(`/audit/2025/${tip}`)).status(), tip).toBe(404);
+  }
+});

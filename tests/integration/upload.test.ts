@@ -136,6 +136,25 @@ describe('importStoredFile', () => {
     });
   });
 
+  it('takes the format from the stored original, not from the form (D-030, review #18)', async () => {
+    await storeUpload(storage, file(), 'xlsx');
+    await inRollback(async (tx) => {
+      const outcome = await importStoredFile(tx, storage, { ...input, format: 'csv' });
+      expect(outcome).toMatchObject({ imported: true });
+      const id = outcome.imported ? outcome.importId : 0;
+      const [batch] = await tx.select().from(importBatches).where(eq(importBatches.id, id));
+      expect(batch).toMatchObject({ sourceFilename: 'venituri2025.xlsx', sourceSha256: SHA });
+    });
+  });
+
+  it('refuses a file name whose extension is not the stored format (D-030, review #18)', async () => {
+    await storeUpload(storage, file(), 'xlsx');
+    await inRollback(async (tx) => {
+      expect(await importStoredFile(tx, storage, { ...input, format: 'csv', filename: 'venituri2025.csv' })).toEqual({ imported: false, reason: 'name_mismatch' });
+      expect(await tx.select().from(importBatches).where(eq(importBatches.fiscalYear, 2096))).toHaveLength(0);
+    });
+  });
+
   it('saves no layout when the file does not parse with it', async () => {
     await storeUpload(storage, file(), 'xlsx');
     await inRollback(async (tx) => {

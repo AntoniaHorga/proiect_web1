@@ -1,5 +1,6 @@
 // Data API (C-001..C-003) and the screens DS-001 / and DS-004 /comparatii on the 3 real
 // years, imported and published by the global setup. Every view is reproduced from its URL.
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { inArray } from 'drizzle-orm';
 import { localityStats } from '../../src/db/schema';
@@ -200,5 +201,49 @@ test.describe('plan "Polish after the second live check"', () => {
     await expect(page.getByTestId('bara-comutatoare')).toHaveClass(/shadow-lg/);
     await page.goto('/explorator');
     await expect(page.getByTestId('bara-filtre')).toHaveClass(/shadow-lg/);
+  });
+});
+
+test.describe('plan "Cycle 8" (D-028)', () => {
+  test('/comparatii exports the comparison as CSV, a row per category and year, then the totals (C-008)', async ({ page }) => {
+    await page.goto('/comparatii?axa=sectiune');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Export CSV' }).click()]);
+    expect(download.suggestedFilename()).toBe('buget-sura-mare-comparatii-sectiune.csv');
+    const text = readFileSync((await download.path())!, 'utf8');
+    const lines = text.split('\r\n');
+    expect(lines.slice(0, 2)).toEqual(['\uFEFFsep=;', 'An;Axa;Cod;Categorie;Suma Aprobata;Suma Executata;Procent Executie;Variatie Procent']);
+    expect(lines).toContainEqual(expect.stringMatching(/^2022;sectiune;investitii;Investitii;\d+;\d+;\d+;$/));
+    expect(lines).toContainEqual(expect.stringMatching(/^2024;sectiune;investitii;Investitii;\d+;\d+;\d+;-?\d+$/));
+    expect(lines).toContainEqual(expect.stringMatching(/^2025;sectiune;;Total;48258490;\d+;\d+;-?\d+$/));
+  });
+
+  test('the CSV route refuses unitate and a bad axis; on the lei view the button links to the axis', async ({ page, request }) => {
+    const res = await request.get('/api/comparatii/csv?axa=domeniu&unitate=per-locuitor');
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toEqual({ error: 'parametru_invalid', parametru: 'unitate' });
+    expect((await request.get('/api/comparatii/csv?axa=xx')).status()).toBe(400);
+    await page.goto('/comparatii');
+    await expect(page.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', '/api/comparatii/csv');
+    await page.goto('/comparatii?axa=capitol');
+    await expect(page.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', '/api/comparatii/csv?axa=capitol');
+  });
+
+  test('on the per-capita view the button says it exports lei', async ({ page }) => {
+    const { db, pool } = connectE2eDb();
+    let inserted: number[] = [];
+    try {
+      inserted = (
+        await db
+          .insert(localityStats)
+          .values(CENSUS_2021.years.map((year) => ({ year, population: CENSUS_2021.population, populationSource: CENSUS_2021.source })))
+          .onConflictDoNothing()
+          .returning({ year: localityStats.year })
+      ).map((r) => r.year);
+      await page.goto('/comparatii?axa=sursa&unitate=per-locuitor');
+      await expect(page.getByRole('link', { name: 'Export CSV (lei)' })).toHaveAttribute('href', '/api/comparatii/csv?axa=sursa');
+    } finally {
+      if (inserted.length > 0) await db.delete(localityStats).where(inArray(localityStats.year, inserted));
+      await pool.end();
+    }
   });
 });

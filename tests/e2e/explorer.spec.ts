@@ -1,5 +1,6 @@
 // DS-002 /explorator, DS-003 /cautare and their data API (C-004..C-006) on the 3 real years,
 // imported and published by the global setup. Every view is reproduced from its URL (PATTERN-004).
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test.describe('data API', () => {
@@ -126,6 +127,35 @@ test.describe('DS-003 /cautare', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Unde s-au dus banii');
     await page.goto('/cautare?q=ab');
     await expect(page.getByText('cel puțin 3 caractere')).toBeVisible();
+  });
+});
+
+test.describe('plan "Cycle 8" (D-028, D-029)', () => {
+  test('/cautare exports every result as CSV (C-007)', async ({ page }) => {
+    await page.goto('/cautare?q=iluminat');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Exportă rezultatele CSV' }).click()]);
+    expect(download.suggestedFilename()).toBe('buget-sura-mare-cautare-iluminat.csv');
+    const text = readFileSync((await download.path())!, 'utf8');
+    expect(text.startsWith('\uFEFFsep=;\r\nAn;Cod Capitol;Denumire;Titlu Economic;Suma Aprobata;Suma Executata;Procent Executie;Tip\r\n')).toBe(true);
+    expect(text).toMatch(/\r\n2025;70\.02\.06;[^;\r\n]+;;-?\d+;-?\d+;\d*;Cheltuieli\r\n/);
+    expect(text).toMatch(/\r\n2022;70\.02\.06;/);
+  });
+
+  test('GET /api/cautare/csv refuses a short query like C-006', async ({ request }) => {
+    const res = await request.get('/api/cautare/csv?q=ab');
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toEqual({ error: 'parametru_invalid', parametru: 'q' });
+  });
+
+  test('/explorator has one h1 that names the year and the node; the data table has scope and a caption', async ({ page }) => {
+    await page.goto('/explorator?an=2025&domeniu=educatie_cultura&cod=65.02');
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toHaveCount(1);
+    await expect(h1).toContainText('2025');
+    await expect(h1).toContainText(/Învățământ/i);
+    const table = page.locator('main table').first();
+    await expect(table.locator('caption')).toHaveCount(1);
+    for (const scope of await table.locator('th').evaluateAll((ths) => ths.map((th) => th.getAttribute('scope')))) expect(scope).toMatch(/^(col|row)$/);
   });
 });
 
