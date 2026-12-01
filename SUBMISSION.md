@@ -51,6 +51,9 @@
 - **Denumirile despărțite cu cratimă** în fișier (`cheltuie- lilor` vs `administrativ- teritoriale`) nu sunt lipite (Q-007, deschisă).
 - **Un CSV prea lat** este refuzat în timp ce e citit (D-030), dar textul lui este decodat întreg înainte.
 - **Fără date structurate JSON-LD** pe pagini.
+- **Fotografiile de pe pagina principală și de la login/înregistrare**
+  (`public/images/sura_mare_de_sus.jpg`, `public/images/primarie.jpg`)
+  nu sunt făcute de mine; sursa și licența lor nu sunt confirmate.
 
 ## Cum verifici twist-ul în 2 minute
 1. https://proiect-web1.vercel.app/audit → „Rapoarte de reconciliere”: pentru fiecare an și fiecare fișier (cheltuieli, venituri), totalul general raportat în fișier, totalul calculat din liniile importate și diferența; toate 6 sunt „Potrivire exactă”. Verificările pe capitole se fac la import (`src/lib/budget/reconcile.ts`, test „reports a parent that does not match its children as a discrepancy”), iar o diferență primește un tip de explicație: rotunjire, rând de total dublat, sumă negativă, subcapitol lipsă sau neexplicată (`tests/unit/reconcile.test.ts`, „possible explanation of a difference (D-018)”).
