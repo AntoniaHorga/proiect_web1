@@ -123,7 +123,7 @@ test.describe('sticky year bar and back button (plan "sticky year bar and back b
     await page.goto('/audit');
     const nav = page.getByRole('navigation', { name: 'Anii publicați' });
     await expect(nav.getByRole('link', { name: 'Toți anii' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('link', { name: '← Înapoi la toți anii' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Înapoi la toți anii' })).toHaveCount(0);
 
     // From far below the reports (the downloads), the bar is still in view.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -149,10 +149,10 @@ test.describe('sticky year bar and back button (plan "sticky year bar and back b
     await nav.getByRole('link', { name: '2025', exact: true }).click();
     await expect(page).toHaveURL(/\/audit\?an=2025$/);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await page.getByRole('link', { name: '← Înapoi la toți anii' }).click();
+    await page.getByRole('link', { name: 'Înapoi la toți anii' }).click();
     await expect(page).toHaveURL(/\/audit$/);
     for (const year of ['2022', '2024', '2025']) await expect(page.locator(`#an-${year}`)).toBeVisible();
-    await expect(page.getByRole('link', { name: '← Înapoi la toți anii' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Înapoi la toți anii' })).toHaveCount(0);
     await expectAtReports(page);
   });
 
@@ -160,7 +160,7 @@ test.describe('sticky year bar and back button (plan "sticky year bar and back b
     await page.goto('/audit?an=2023');
     const nav = page.getByRole('navigation', { name: 'Anii publicați' });
     await expect(nav.locator('[aria-current]')).toHaveCount(0);
-    await page.getByRole('link', { name: '← Înapoi la toți anii' }).click();
+    await page.getByRole('link', { name: 'Înapoi la toți anii' }).click();
     await expect(page).toHaveURL(/\/audit$/);
     for (const year of ['2022', '2024', '2025']) await expect(page.locator(`#an-${year}`)).toBeVisible();
   });

@@ -1,7 +1,8 @@
 // DS-005 (/audit): „Metodologie, audit și reconciliere”, built from the mock confirmed on
 // 2026-12-01 (D-026). Every value comes from the published batches: the reconciliation report of
 // each year (D-004, D-018), the taxonomy sentences (D-009), and the originals served by
-// /audit/<an>/<tip> through FileStorageService (D-016). ?an= focuses one year (PATTERN-004).
+// /audit/<an>/<tip> through FileStorageService (D-016). ?an= focuses one year (PATTERN-004);
+// the published years are a sticky bar like DS-001/DS-004 (SwitchBar), and a year link lands at the reports.
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -20,7 +21,8 @@ import type { ReconciliationStatus } from '../../../lib/budget/reconcile';
 import { readYear } from '../../../lib/budget/view-params';
 import { formatBani } from '../../../lib/money';
 import { getDb } from '../../../server/db';
-import { cardClass } from '../budget-ui';
+import { cardClass, SwitchBar } from '../budget-ui';
+import { ScrollToReports } from './scroll-to-reports';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,6 +49,9 @@ const auditHref = (an: number) => `/audit?an=${an}`;
 const icon = 'size-4 shrink-0 fill-none stroke-current stroke-2';
 const h2 = 'mt-4 text-xl font-extrabold';
 const yearLink = 'rounded-full border border-border-default bg-bg-surface px-3.5 py-1.5 text-sm font-semibold text-fg-default no-underline hover:border-brand-primary';
+/** The explorer's „← Înapoi un nivel” button (DS-002), without flex-1. */
+const backButton =
+  'flex items-center justify-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-4 py-2.5 text-sm font-bold whitespace-nowrap text-fg-default no-underline hover:border-brand-primary hover:text-brand-primary';
 const yearLinkCurrent = 'rounded-full border border-brand-primary bg-brand-primary px-3.5 py-1.5 text-sm font-bold text-bg-surface no-underline';
 
 function Check() {
@@ -76,7 +81,7 @@ function YearLinks({ years, focus }: { years: number[]; focus: number | null }) 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {years.map((y) => (
-        <Link key={y} href={auditHref(y)} aria-current={y === focus ? 'true' : undefined} className={y === focus ? yearLinkCurrent : yearLink}>
+        <Link key={y} href={auditHref(y)} scroll={false} aria-current={y === focus ? 'true' : undefined} className={y === focus ? yearLinkCurrent : yearLink}>
           {y}
         </Link>
       ))}
@@ -222,7 +227,7 @@ function ReportCard({ year, focused }: { year: AuditYear; focused: boolean }) {
         )}
       </div>
       {!focused && (
-        <Link href={auditHref(year.an)} className="text-sm font-bold text-brand-primary hover:text-brand-primary-hover">
+        <Link href={auditHref(year.an)} scroll={false} className="text-sm font-bold text-brand-primary hover:text-brand-primary-hover">
           Vezi raportul pe capitole pentru {year.an} →
         </Link>
       )}
@@ -452,12 +457,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               rămân ca în original.
             </p>
           </div>
-          {published.length > 0 && (
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-fg-muted">Anii publicați:</span>
-              <YearLinks years={published} focus={focus} />
-            </div>
-          )}
         </div>
         <div className="flex max-w-md flex-col gap-3 min-[1100px]:max-w-none">
           <MapSketch />
@@ -471,6 +470,20 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </Notice>
       ) : (
         <>
+          <ScrollToReports urlKey={focus === null ? '/audit' : auditHref(focus)} />
+          <SwitchBar
+            urlKey={focus === null ? '/audit' : auditHref(focus)}
+            groups={[
+              {
+                label: 'Anii publicați',
+                short: 'Ani',
+                choices: [
+                  { text: 'Toți anii', href: '/audit', current: focus === null },
+                  ...published.map((y) => ({ text: String(y), href: auditHref(y), current: y === focus })),
+                ],
+              },
+            ]}
+          />
           {focus !== null && !published.includes(focus) && (
             <Notice title={`Anul ${focus} nu este publicat`}>
               <p className="mb-4 text-fg-muted">Pentru {focus} nu există o execuție bugetară importată și publicată. Anii publicați sunt:</p>
@@ -479,7 +492,14 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               </div>
             </Notice>
           )}
-          <h2 className={h2}>Rapoarte de reconciliere</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold">Rapoarte de reconciliere</h2>
+            {focus !== null && (
+              <Link href="/audit" scroll={false} className={backButton}>
+                <span aria-hidden="true">←</span> Înapoi la toți anii
+              </Link>
+            )}
+          </div>
           <section className="grid gap-4 lg:grid-cols-3">
             {years.map((y) => (
               <ReportCard key={y.an} year={y} focused={y.an === focus} />
