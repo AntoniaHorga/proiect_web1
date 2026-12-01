@@ -7,9 +7,10 @@ export function passwordMessage(code: PasswordProblem): string {
     : `Parola poate avea cel mult ${MAX_PASSWORD_BYTES} de octeți (o literă cu diacritice ocupă 2).`;
 }
 
-/** The state a form action returns: an error to show and the values to keep. */
+/** The state a form action returns: an error, a success or a neutral notice to show, and the values to keep. */
 export interface FormState {
   error?: string;
   success?: string;
+  info?: string;
   values?: Record<string, string>;
 }
