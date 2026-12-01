@@ -469,3 +469,24 @@ Acest fișier documentează sesiunile de lucru dintre utilizator și asistentul 
 * Am păstrat 37.02.01 (donații și sponsorizări) necategorisit, cum spune pagina; îl notez ca un compromis al taxonomiei în SUBMISSION.
 * Am cerut ca sumele din carduri să aibă toate același format (cu „,00”).
 * La conflictul dintre „sari peste un fișier după sha256” și PATTERN-005 am ales varianta care păstrează re-parsarea la o versiune nouă a parserului.
+
+## Sesiunea 13: Bara de ani lipicioasă pe /audit
+**Data:** 1 decembrie 2026  
+**Context:** Finisare pe `/audit` (DS-005), în stilul barei lipicioase și al butonului „înapoi” din explorator, fără design nou
+
+### 1. Unealta
+* Claude Code (CLI, model Claude Opus 5.5), rulat în repo, cu skill-urile `/plan` și `/build` ale proiectului.
+
+### 2. Ce am cerut
+* `/plan`: rândul „Anii publicați” devine o bară lipicioasă sub header („Toți anii”, 2022, 2024, 2025, anul curent marcat), butonul „← Înapoi la toți anii” când e ales un an, iar clicul pe un an să nu mai sară pagina în sus.
+* Verificare light/dark la 360 și 1440 px, fără scroll lateral, teste E2E, apoi AI_LOG, push, PR și CI; fără merge.
+
+### 3. Ce am primit
+* **Plan:** refolosirea barei `SwitchBar` de pe tabloul de bord și comparații și a stilului butonului „← Înapoi un nivel” din explorator (în explorator nu exista un buton „Înapoi la toți anii”).
+* **Cod:** bara deasupra rapoartelor, butonul „înapoi” și o componentă mică (`scroll-to-reports.tsx`) care, după navigare, duce pagina la începutul rapoartelor, chiar sub bară, fără `#` în URL.
+* **Teste:** 4 teste E2E noi pe `/audit` (bara rămâne vizibilă, anul marcat, „Toți anii” și butonul întorc la toți cei trei ani, 360 px); 286 unitare, 115 de integrare și 74 E2E trecute local.
+
+### 4. Ce am făcut cu ea
+* Am aprobat schimbarea testului existent: anul curent e marcat cu `aria-current="page"`, ca în restul barelor, nu cu `"true"`.
+* Am schimbat planul: în loc să păstreze poziția de scroll, clicul pe un an, pe „Toți anii” sau pe butonul „înapoi” duce la începutul rapoartelor, fără `#` în URL.
+* Am confirmat PATTERN-012 și PATTERN-014, eticheta „Ani” pe mobil și butonul „înapoi” și pentru un an nepublicat.

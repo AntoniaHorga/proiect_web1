@@ -20,6 +20,7 @@
 - PATTERN-012 · A control bar keeps every slot in place: empty slots, and the bold width reserved · candidate
 - PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request · candidate
 - PATTERN-014 · Header links go through HeaderLink, which marks the current section with aria-current="page" · candidate
+- PATTERN-015 · A link that must land at a section scrolls in code after navigation, not with a hash · candidate
 
 ---
 
@@ -128,6 +129,7 @@
 - **Example:** `src/app/(buget)/explorator/filter-bar.tsx` (`FilterBar`, `segment`); `tests/e2e/explorer.spec.ts` ("the filter bar controls keep their place").
 - **Why:** The user's live check: controls moved when switching views.
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request
 - **Status:** candidate
@@ -143,4 +145,13 @@
 - **How:** Add it to `SECTIONS` in `src/app/nav-links.tsx`, or render `<HeaderLink href=…>` for a link outside the nav (as `/admin`). `isCurrent` marks `href` on that path and below it (`/` only on the home page); the current link gets `aria-current="page"`, `bg-brand-primary-fixed-active` and the `brand-gold-fixed` underline. Add the path to the loop in `tests/e2e/headers.spec.ts`, which checks that exactly one link is current.
 - **Example:** `src/app/nav-links.tsx`, `src/app/layout.tsx`; `tests/e2e/headers.spec.ts`; contrast in `tests/unit/button-contrast.test.ts`.
 - **Why:** The root layout is shared by every page and cannot know the path on the server; one component keeps the style and the ARIA state in one place (user, 2026-12-01, DS-005 mock).
+- **Source:** build session 2026-12-01 · confidence medium (one implementation)
+- **Confirmed:** 2026-12-01
+
+## PATTERN-015 · A link that must land at a section scrolls in code after navigation, not with a hash
+- **Status:** candidate
+- **Use when:** A view link (PATTERN-010, `scroll={false}`) should bring the page to one section, just under a sticky bar, and the URL must stay without `#`.
+- **How:** A client component with no output listens to clicks (capture) on the page's links to that path and sets a module-level flag; an effect keyed on the URL scrolls once when the flag is set: the top of the element right after the sticky bar, minus the bar's height and the column's `row-gap`. The flag is module state so it survives a remount while `loading.tsx` streams. A direct visit does not scroll. Check with an E2E test that the section's heading sits just under the bar and the URL has no `#`.
+- **Example:** `src/app/(buget)/audit/scroll-to-reports.tsx`; `tests/e2e/audit.spec.ts` ("a year, „Toți anii” and the back button land at the reports").
+- **Why:** The user asked that a year link on /audit lands at the reports, without a hash (2026-12-01).
 - **Source:** build session 2026-12-01 · confidence medium (one implementation)
