@@ -5,7 +5,8 @@ import { listLayouts } from '../../db/layouts';
 import { listBatchesWithChecks, type BatchReport } from '../../db/publish';
 import { listUsers } from '../../lib/auth/users';
 import { BANI_PER_LEU } from '../../lib/money';
-import type { PossibleExplanation, ReconciliationStatus } from '../../lib/budget/reconcile';
+import { EXPLANATION_LABEL as EXPLANATION } from '../../lib/budget/audit-texts';
+import type { ReconciliationStatus } from '../../lib/budget/reconcile';
 import { getDb } from '../../server/db';
 import { requireRole } from '../../server/guard';
 import { PublishForm } from './publish-form';
@@ -29,13 +30,6 @@ const STATUS: Record<ReconciliationStatus, { label: string; className: string }>
   exact_match: { label: 'Potrivire exactă', className: 'bg-finance-positive-bg text-finance-positive' },
   rounded_match: { label: 'Rotunjire ≤ ±1,00 leu', className: 'bg-finance-warning-bg text-finance-warning' },
   discrepancy_detected: { label: 'Discrepanță > ±1,00 leu', className: 'bg-finance-critical-bg text-finance-critical' },
-};
-const EXPLANATION: Record<PossibleExplanation, string> = {
-  rounding: 'Rotunjire',
-  duplicated_total_row: 'Rând de total dublat',
-  negative_amount: 'Sumă negativă (stornare)',
-  missing_subchapter: 'Subcapitol lipsă',
-  unexplained: 'Fără explicație automată',
 };
 /** A file with many differences stays readable; the rest is counted. */
 const SHOWN_DIFFERENCES = 50;

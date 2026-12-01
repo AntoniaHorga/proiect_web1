@@ -19,7 +19,7 @@ test('/audit shows the real reconciliation reports, the year sentences and only 
   for (const year of [2022, 2024, 2025]) {
     const card = page.locator(`#an-${year}`);
     await expect(card.getByRole('heading', { name: `Execuție ${year}` })).toBeVisible();
-    await expect(card.getByText('Potrivire exactă')).toBeVisible();
+    await expect(card.getByText('Potrivire exactă', { exact: true })).toBeVisible();
   }
   const y2025 = page.locator('#an-2025');
   await expect(y2025.getByRole('row', { name: /Credite definitive/ })).toContainText('48.258.490,00');
@@ -53,7 +53,11 @@ test('/audit?an=2024 focuses 2024; ?an=2023 says it is not published and lists t
   const notice = page.getByRole('status');
   await expect(notice.getByRole('heading', { name: 'Anul 2023 nu este publicat' })).toBeVisible();
   for (const year of ['2022', '2024', '2025']) await expect(notice.getByRole('link', { name: year, exact: true })).toHaveAttribute('href', `/audit?an=${year}`);
-  expect((await page.request.get('/audit?an=abc')).status()).toBe(404);
+  // A malformed year renders the not-found page. Its status stays 200 because (buget)/loading.tsx
+  // has already started streaming, the same as /cautare and /comparatii.
+  await page.goto('/audit?an=abc');
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rapoarte de reconciliere' })).toHaveCount(0);
 });
 
 test('downloads the original cheltuieli2025.xlsx, byte for byte', async ({ page }) => {

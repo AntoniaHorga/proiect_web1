@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { getCurrentUser } from '../server/guard';
 import { readTheme, THEME_COOKIE } from '../lib/theme';
 import { logoutAction } from './auth-actions';
+import { HeaderLink, NavLinks } from './nav-links';
 import { ThemeToggle } from './theme-toggle';
 import './globals.css';
 
@@ -27,28 +28,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <div className="mt-0.5 text-xs font-bold tracking-wide text-brand-gold-fixed">EXPLORATOR DE BUGET LOCAL</div>
               </div>
             </a>
-            <nav aria-label="Ecrane" className="flex flex-wrap items-center gap-1">
-              <a href="/" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
-                Tablou de bord
-              </a>
-              <a href="/explorator" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
-                Explorator
-              </a>
-              <a href="/cautare" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
-                Căutare
-              </a>
-              <a href="/comparatii" className="rounded-md px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-white/10">
-                Comparații an/an
-              </a>
-            </nav>
+            <NavLinks />
             <div className="flex flex-wrap items-center gap-2">
               <ThemeToggle initial={theme} />
               {user ? (
                 <>
                   {user.role === 'admin' && (
-                    <a href="/admin" className="rounded-md px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
-                      Administrare
-                    </a>
+                    <HeaderLink href="/admin">Administrare</HeaderLink>
                   )}
                   <span className="max-w-64 truncate text-sm font-semibold" title={user.name}>
                     {user.name}

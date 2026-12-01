@@ -8,7 +8,7 @@ import { checkXlsxCells } from '../lib/budget/xlsx-cells';
 import type { MappingInput } from '../lib/budget/upload-form';
 import { CONTENT_TYPE, originalFileKey, type FileStorageService } from '../server/file-storage';
 import type { Db, Tx } from './client';
-import { importBudgetFile, type ImportOutcome } from './import';
+import { importBudgetFile, type ImportInput, type ImportOutcome } from './import';
 import { saveLayout } from './layouts';
 
 /** Throws UploadLimitError / BudgetParseError before anything is stored. */
@@ -57,4 +57,15 @@ export async function importStoredFile(db: Db | Tx, storage: FileStorageService,
     if (!(error instanceof TransactionRollbackError)) throw error;
   }
   return outcome!;
+}
+
+/**
+ * npm run db:import (D-026): stores the original through FileStorageService under its sha256,
+ * then imports it. A file already imported with this parser version creates no second batch
+ * (importBudgetFile skips it); storing the same content again is harmless.
+ */
+export async function importOriginal(db: Db | Tx, storage: FileStorageService, input: ImportInput): Promise<ImportOutcome> {
+  const sha256 = createHash('sha256').update(input.data).digest('hex');
+  await storage.put(originalFileKey(sha256, input.format), input.data, CONTENT_TYPE[input.format]);
+  return importBudgetFile(db, input);
 }

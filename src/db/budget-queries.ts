@@ -84,10 +84,10 @@ export const YEARS = sql`
   pub AS (SELECT id, kind, fiscal_year FROM import_batches WHERE status = 'published'),
   years AS (SELECT fiscal_year AS y FROM pub GROUP BY fiscal_year HAVING count(DISTINCT kind) = 2)`;
 
-/** D-009 matching of `code` in `year` on one axis, as a LATERAL join named `cat` (or `alias`). */
+/** D-009 matching of `code` in `year` on one axis, as a LATERAL join named `cat` (or `alias`); `code_prefix` is the matched row's. */
 export const matchCategory = (axis: Axis, code: SQL, year: SQL, alias = 'cat') => sql`
   LEFT JOIN LATERAL (
-    SELECT c.key, c.label, m.note
+    SELECT c.key, c.label, m.note, m.code_prefix
     FROM budget_taxonomy_mapping m JOIN budget_categories c ON c.id = m.category_id
     WHERE m.axis = ${axis}
       AND (${code} = m.code_prefix OR ${code} LIKE m.code_prefix || '.%')
