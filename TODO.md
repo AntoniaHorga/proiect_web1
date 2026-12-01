@@ -34,7 +34,7 @@ Ledger references point to `docs/agents/`.
   re-import.
 
 ## Submission
-- [ ] **`SUBMISSION.md`** — also list the known limits left by the full-project review
+- [x] **`SUBMISSION.md`** — also list the known limits left by the full-project review
   (plan "Cycle 8", 2026-12-01): no rate limit on login, registration and annotations (Q-011);
   registration says an email has an account (Q-012); expired sessions were not cleaned before
   D-030; a pool of 3 connections and 10–13 queries per page, no data cache; the explorer
