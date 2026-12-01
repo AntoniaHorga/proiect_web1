@@ -46,3 +46,13 @@ describe('primary buttons', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('current header link (aria-current="page", D-026 plan)', () => {
+  it('white text ≥ 4.5:1 and the gold underline ≥ 3:1 on --brand-primary-fixed-active, both themes', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const bg = value('--brand-primary-fixed-active', theme);
+      expect(contrastRatio(bg, value('--color-white', theme))).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(bg, value('--brand-gold-fixed', theme))).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

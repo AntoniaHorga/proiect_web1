@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AmountCellError, baniToLei, formatBasisPoints, formatLei, formatRatio, parseAmountCell } from '../../src/lib/money';
+import { AmountCellError, baniToLei, formatBani, formatBasisPoints, formatLei, formatRatio, parseAmountCell } from '../../src/lib/money';
 
 describe('parseAmountCell (DATA.md §4.2 rule 5, D-007)', () => {
   it('converts whole lei from numeric cells to bani', () => {
@@ -99,5 +99,20 @@ describe('formatRatio (display only, exact bigint)', () => {
   it('gives null when the base is not positive', () => {
     expect(formatRatio(100n, 0n)).toBeNull();
     expect(formatRatio(100n, -5n)).toBeNull();
+  });
+});
+
+describe('formatBani (display only, DS-005: every amount of a card with ,00)', () => {
+  it('lei with dot thousands and two decimals, exact', () => {
+    expect(formatBani(1533618000n)).toBe('15.336.180,00');
+    expect(formatBani(0n)).toBe('0,00');
+    expect(formatBani(50n)).toBe('0,50');
+    expect(formatBani(-2000000n)).toBe('−20.000,00');
+  });
+
+  it('signed: + for a positive difference, − for a negative one, none for 0', () => {
+    expect(formatBani(50n, { signed: true })).toBe('+0,50');
+    expect(formatBani(-2000000n, { signed: true })).toBe('−20.000,00');
+    expect(formatBani(0n, { signed: true })).toBe('0,00');
   });
 });
