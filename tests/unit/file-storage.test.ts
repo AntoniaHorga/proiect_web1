@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { filesystemStorage, originalFileKey } from '../../src/server/file-storage';
+import { chooseFileStorage, filesystemStorage, originalFileKey } from '../../src/server/file-storage';
 
 const root = mkdtempSync(join(tmpdir(), 'file-storage-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -29,5 +29,20 @@ describe('FileStorageService (filesystem)', () => {
       await expect(storage.put(key, new Uint8Array([1]), 'text/csv'), key).rejects.toThrow();
       await expect(storage.get(key), key).rejects.toThrow();
     }
+  });
+});
+
+// Which implementation getFileStorage picks (user, 2026-12-01): a store connected on Vercel gets
+// BLOB_STORE_ID (OIDC auth, no read-write token); a read-write token also works; neither is the disk.
+describe('chooseFileStorage', () => {
+  it('Blob with the read-write token when BLOB_READ_WRITE_TOKEN is set', () => {
+    expect(chooseFileStorage({ BLOB_READ_WRITE_TOKEN: 'rw-test', BLOB_STORE_ID: 'store-test' })).toEqual({ kind: 'blob', token: 'rw-test' });
+  });
+  it('Blob with OIDC (no token passed) when only BLOB_STORE_ID is set', () => {
+    expect(chooseFileStorage({ BLOB_STORE_ID: 'store-test' })).toEqual({ kind: 'blob', token: undefined });
+  });
+  it('the uploads/ folder when neither is set (or they are empty)', () => {
+    expect(chooseFileStorage({})).toEqual({ kind: 'filesystem' });
+    expect(chooseFileStorage({ BLOB_READ_WRITE_TOKEN: '', BLOB_STORE_ID: ' ' })).toEqual({ kind: 'filesystem' });
   });
 });
