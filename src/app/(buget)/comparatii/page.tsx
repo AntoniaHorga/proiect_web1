@@ -8,7 +8,7 @@ import { variationLabel } from '../../../lib/budget/variation-label';
 import { readAxis, readUnit, type ComparisonAxis, type ComparisonUnit } from '../../../lib/budget/view-params';
 import { formatBasisPoints, formatInteger, formatLei } from '../../../lib/money';
 import { getDb } from '../../../server/db';
-import { cardClass, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, SECTION_COLOR, SwitchBar, TOKEN_VAR } from '../budget-ui';
+import { cardClass, CsvLink, DOMAIN_COLOR, EmptyState, MissingYearNote, pct, SECTION_COLOR, SwitchBar, TOKEN_VAR } from '../budget-ui';
 import { ComparisonCharts } from './comparison-charts';
 
 export const dynamic = 'force-dynamic';
@@ -139,10 +139,16 @@ export default async function ComparisonsPage({ searchParams }: { searchParams: 
           )}
 
           <section className={cardClass}>
-            <h2 className="mb-1 text-lg font-bold">
-              {realizedLabel} pe {AXIS_LABEL[axa].toLowerCase()}
-              {unitSuffix}
-            </h2>
+            <div className="mb-1 flex flex-wrap items-start justify-between gap-3">
+              <h2 className="text-lg font-bold">
+                {realizedLabel} pe {AXIS_LABEL[axa].toLowerCase()}
+                {unitSuffix}
+              </h2>
+              {/* D-028: always in lei; a per-capita amount is not whole lei. */}
+              <CsvLink href={hrefFor(axa, 'lei').replace('/comparatii', '/api/comparatii/csv')}>
+                {unitate === 'lei' ? 'Export CSV' : 'Export CSV (lei)'}
+              </CsvLink>
+            </div>
             <p className="mb-1 text-sm text-fg-muted">
               Variația an/an este calculată în SQL cu LAG() peste anii publicați; 2024 se compară cu 2022.
             </p>

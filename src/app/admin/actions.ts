@@ -103,7 +103,7 @@ export async function importMappedAction(_prev: FormState, formData: FormData): 
   try {
     const outcome = await importStoredFile(getDb(), getFileStorage(), input.value);
     if (!outcome.imported) {
-      if (outcome.reason === 'file_missing') return { error: MAPPING_FORM_ERROR.file };
+      if (outcome.reason === 'file_missing' || outcome.reason === 'name_mismatch') return { error: MAPPING_FORM_ERROR.file };
       if (outcome.reason === 'name_taken') return { error: 'Există deja un layout cu acest nume; alege alt nume.' };
       return { error: 'Acest fișier a fost deja importat; raportul lui este în lista de mai jos.' };
     }

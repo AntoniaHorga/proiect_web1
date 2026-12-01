@@ -2,7 +2,7 @@
 // the width comes from a basis-point value computed in SQL; colours are DESIGN.md tokens.
 import type { ReactNode } from 'react';
 import { formatBasisPoints } from '../../lib/money';
-import { Pick, Segmented, type Choice } from './explorator/filter-bar';
+import { csvIcon, Pick, Segmented, type Choice } from './explorator/filter-bar';
 
 /** Static class names so Tailwind generates them (DESIGN.md §2, the 7 domains). */
 export const DOMAIN_COLOR: Record<string, string> = {
@@ -106,6 +106,18 @@ export function SwitchBar({ groups, aside, urlKey }: { groups: { label: string; 
         {aside && <div className="flex-none px-1.5">{aside}</div>}
       </div>
     </div>
+  );
+}
+
+/** A CSV download (D-028), the DS-002 „Export CSV” button. */
+export function CsvLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      className="inline-flex items-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-fg-default no-underline hover:border-brand-primary hover:text-brand-primary"
+    >
+      {csvIcon} {children}
+    </a>
   );
 }
 

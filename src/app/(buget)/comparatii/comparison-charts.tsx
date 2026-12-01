@@ -9,7 +9,7 @@ import { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent } f
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
-import { tooltipValues } from '../../../lib/budget/comparison-charts';
+import { linesTooltip, sharesTooltip, type TooltipPoint } from '../../../lib/budget/comparison-charts';
 import { readableTextColor } from '../../../lib/budget/contrast';
 import { formatLei } from '../../../lib/money';
 import { watchTheme } from '../../theme-toggle';
@@ -109,14 +109,7 @@ export function ComparisonCharts({
       backgroundColor: chrome.surface,
       borderColor: chrome.border,
       textStyle: { color: chrome.fg, fontSize: 12 },
-      formatter: (params: { seriesId: string; seriesName: string; value: unknown; marker: string; axisValue: string }[]) => {
-        const year = params[0]?.axisValue ?? '';
-        if (missing.includes(Number(year))) return `${year}: lipsește din arhiva publică`;
-        const rows = tooltipValues(params.filter((p) => p.seriesId.startsWith('linie-')))
-          .sort((a, b) => b.value - a.value)
-          .map((p) => `${p.marker}${p.seriesName}: <b>${lei(p.value)}</b>`);
-        return [`<b>${year}</b> · ${unitLabel}`, ...rows].join('<br/>');
-      },
+      formatter: (params: TooltipPoint[]) => linesTooltip(params, { missing, unitLabel, format: lei }),
     },
     xAxis: { type: 'category', data: categories, boundaryGap: false, axisLabel: { ...axisText, fontSize: 12 }, axisLine: { lineStyle: { color: chrome.border } } },
     yAxis: { type: 'value', axisLabel: { ...axisText, formatter: short }, splitLine },
@@ -161,11 +154,7 @@ export function ComparisonCharts({
       backgroundColor: chrome.surface,
       borderColor: chrome.border,
       textStyle: { color: chrome.fg, fontSize: 12 },
-      formatter: (params: { seriesName: string; value: unknown; marker: string; axisValue: string }[]) => {
-        const year = params[0]?.axisValue ?? '';
-        if (missing.includes(Number(year))) return `${year}: lipsește din arhiva publică`;
-        return [`<b>${year}</b> · pondere în plăți`, ...tooltipValues(params).map((p) => `${p.marker}${p.seriesName}: <b>${percent(p.value)}</b>`)].join('<br/>');
-      },
+      formatter: (params: TooltipPoint[]) => sharesTooltip(params, { missing, format: percent }),
     },
     xAxis: { type: 'category', data: categories, axisLabel: { ...axisText, fontSize: 12 }, axisLine: { lineStyle: { color: chrome.border } } },
     yAxis: { type: 'value', min: 0, max: 100, interval: 25, axisLabel: { ...axisText, formatter: '{value}%' }, splitLine },

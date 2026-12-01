@@ -25,6 +25,7 @@ export interface UploadInput {
 
 export interface MappingInput {
   sha256: string;
+  /** As posted; step 2 never uses it: the format is the stored original's (D-030, importStoredFile). */
   format: FileFormat;
   fiscalYear: number;
   filename: string;
@@ -53,7 +54,7 @@ function readFiscalYear(value: string): number | null {
   return year >= 2000 && year <= 2100 ? year : null;
 }
 
-function formatOf(filename: string): FileFormat | null {
+export function formatOf(filename: string): FileFormat | null {
   const ext = /\.([a-z]+)$/i.exec(filename)?.[1]?.toLowerCase();
   return ext === 'xlsx' || ext === 'csv' ? ext : null;
 }

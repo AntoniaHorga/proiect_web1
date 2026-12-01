@@ -63,7 +63,7 @@ export function Pick({ label, value, choices, hint, end, id }: { label: string; 
   );
 }
 
-const csvIcon: ReactNode = (
+export const csvIcon: ReactNode = (
   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
     <polyline points="7 10 12 15 17 10" />
