@@ -53,7 +53,7 @@ test.describe('data API', () => {
 test.describe('DS-002 /explorator', () => {
   test('drills down through the table and the panel; every level is its own URL', async ({ page }) => {
     await page.goto('/explorator');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Treemap 2025');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Explorator 2025');
     await page.getByRole('table').getByRole('link', { name: 'Educație și Cultură' }).click();
     await expect(page).toHaveURL(/domeniu=educatie_cultura/);
     await expect(page.getByRole('navigation', { name: 'Nivel curent' })).toContainText('Educație și Cultură');
@@ -80,7 +80,7 @@ test.describe('DS-002 /explorator', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
     await page.getByRole('navigation', { name: 'Filtre' }).getByRole('link', { name: '2024' }).click();
     await expect(page).toHaveURL(/an=2024&view=economic&cod=65\.02/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Treemap 2024');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Explorator 2024');
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   });
 
