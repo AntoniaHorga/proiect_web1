@@ -103,7 +103,7 @@
 - **Evidence:** `import_batches_publication_gate_check` (`src/db/schema.ts`) se bazează pe `reconciliation_status`, o coloană care poate fi scrisă oricând: un `UPDATE ... SET status='published', reconciliation_status='exact_match'` trece de poartă.
 - **Required in the publication route:** ruta nu acceptă niciodată `reconciliation_status` de la client; îl scrie doar importul. Variantă de discutat în plan: un trigger care refuză modificarea `reconciliation_status` după ce `reconciled_at` este setat.
 - **Also required (decided 2026-11-26):** fiecare diferență de reconciliere primește automat un tip de explicație posibilă (rând de total dublat, subcapitol lipsă, sumă negativă), afișat adminului și pe `/audit`, cum cere fișa P09.
-- **Partly answered (2026-11-29):** the publication route (`publishBatch`, `src/db/publish.ts`) reads `reconciliation_status` only from the database and the form carries only the batch id and the justification; every non-zero difference gets an explanation type at import, shown in `/admin` (D-018). Still open: showing the types on `/audit` (screen not built) and the trigger variant.
+- **Partly answered (2026-11-29):** the publication route (`publishBatch`, `src/db/publish.ts`) reads `reconciliation_status` only from the database and the form carries only the batch id and the justification; every non-zero difference gets an explanation type at import, shown in `/admin` (D-018). Since 2026-12-01 the types are also shown on `/audit` (DS-005, D-026), next to the admin's justification and date. Still open: the trigger variant.
 - **Confirmed:** 2026-12-01
 
 ## Q-010 · Care sunt sursa exactă (URL) și licența datelor bugetare?

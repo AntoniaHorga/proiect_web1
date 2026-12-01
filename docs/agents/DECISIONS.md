@@ -196,7 +196,7 @@
 - **Rejected:** A public Blob store with direct URLs (bypasses `/audit`); storing files in PostgreSQL as BLOBs.
 - **Evidence:** user approval 2026-11-29; D-005; D-015
 - **Source:** user · confidence high
-- **Owner note:** The interface and both implementations are in `src/server/file-storage.ts` since 2026-11-30 (plan "Upload with mapping assistant", `@vercel/blob` pinned); the Blob implementation is chosen when `BLOB_READ_WRITE_TOKEN` is set, or when only `BLOB_STORE_ID` is set (a store connected on Vercel; `@vercel/blob` 2.9.0 then authenticates with the request's Vercel OIDC token; user, 2026-12-01). `/audit` (serving the files) is not built yet.
+- **Owner note:** The interface and both implementations are in `src/server/file-storage.ts` since 2026-11-30 (plan "Upload with mapping assistant", `@vercel/blob` pinned); the Blob implementation is chosen when `BLOB_READ_WRITE_TOKEN` is set, or when only `BLOB_STORE_ID` is set (a store connected on Vercel; `@vercel/blob` 2.9.0 then authenticates with the request's Vercel OIDC token; user, 2026-12-01). `/audit` serves the files since 2026-12-01 (D-026, `src/app/(buget)/audit/[an]/[tip]/route.ts`).
 - **Confirmed:** 2026-12-01
 
 ## D-017 · Authentication details
