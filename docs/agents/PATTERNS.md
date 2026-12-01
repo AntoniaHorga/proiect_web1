@@ -128,6 +128,7 @@
 - **Example:** `src/app/(buget)/explorator/filter-bar.tsx` (`FilterBar`, `segment`); `tests/e2e/explorer.spec.ts` ("the filter bar controls keep their place").
 - **Why:** The user's live check: controls moved when switching views.
 - **Source:** build session 2026-11-30 · confidence medium (one implementation)
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-013 · A forged Server Action test reads the form from a no-JavaScript page and has a control request
 - **Status:** candidate
@@ -144,3 +145,4 @@
 - **Example:** `src/app/nav-links.tsx`, `src/app/layout.tsx`; `tests/e2e/headers.spec.ts`; contrast in `tests/unit/button-contrast.test.ts`.
 - **Why:** The root layout is shared by every page and cannot know the path on the server; one component keeps the style and the ARIA state in one place (user, 2026-12-01, DS-005 mock).
 - **Source:** build session 2026-12-01 · confidence medium (one implementation)
+- **Confirmed:** 2026-12-01
