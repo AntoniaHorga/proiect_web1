@@ -1,7 +1,8 @@
 # SUBMISSION · P09 · Horga Antonia
 - Live URL: https://proiect-web1.vercel.app
 - Repo: https://github.com/AntoniaHorga/proiect_web1
-- Conturi de test: admin: evaluator.admin@example.com / <PAROLA_ADMIN> · utilizator: evaluator.user@example.com / <PAROLA_USER>
+- Conturi de test: admin: evaluator.admin@example.com / ADMINsuramare · utilizator: evaluator.user@example.com / BUGETsuramare
+
 - Video demo: <completez eu>
 - Rulare locală: docker compose up (vezi README)
 - Comanda de teste: npm test (unitare); `npm run test:db` (integrare, pe o bază `*_test`) și `npm run test:e2e` (Playwright, după `npm run build`)
