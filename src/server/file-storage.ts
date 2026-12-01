@@ -48,8 +48,11 @@ export function filesystemStorage(root: string): FileStorageService {
   };
 }
 
-/** A private store: files are never reachable by a public URL (D-016). */
-export function blobStorage(token: string): FileStorageService {
+/**
+ * A private store: files are never reachable by a public URL (D-016). Without `token`, @vercel/blob
+ * (2.9.0) authenticates with the Vercel OIDC token of the request and BLOB_STORE_ID.
+ */
+export function blobStorage(token?: string): FileStorageService {
   return {
     async put(key, data, contentType) {
       // Same key, same content (sha256): overwriting is harmless and keeps a re-upload working.
@@ -63,8 +66,20 @@ export function blobStorage(token: string): FileStorageService {
   };
 }
 
-/** Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else the uploads/ folder. */
+export type FileStorageChoice = { kind: 'blob'; token: string | undefined } | { kind: 'filesystem' };
+
+/**
+ * Vercel Blob with BLOB_READ_WRITE_TOKEN; Vercel Blob with OIDC when only BLOB_STORE_ID is set (a
+ * store connected to the project on Vercel sets this one, not a token); else the uploads/ folder.
+ */
+export function chooseFileStorage(env: Record<string, string | undefined>): FileStorageChoice {
+  const token = env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (token) return { kind: 'blob', token };
+  if (env.BLOB_STORE_ID?.trim()) return { kind: 'blob', token: undefined };
+  return { kind: 'filesystem' };
+}
+
 export function getFileStorage(): FileStorageService {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  return token ? blobStorage(token) : filesystemStorage(join(process.cwd(), 'uploads'));
+  const choice = chooseFileStorage(process.env);
+  return choice.kind === 'blob' ? blobStorage(choice.token) : filesystemStorage(join(process.cwd(), 'uploads'));
 }
