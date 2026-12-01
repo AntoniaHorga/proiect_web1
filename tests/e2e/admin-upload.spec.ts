@@ -67,6 +67,23 @@ test('upload, preview, map, import, reconciliation report, publish', async ({ br
   await expect(page.getByLabel('Pornește de la un layout salvat').getByRole('option', { name: layoutName })).toHaveCount(1);
 });
 
+test('a file already imported is reported as information, not as an error (user, 2026-12-01)', async ({ browser }) => {
+  const page = await adminPage(browser);
+  const rows = [{ ...REVENUE_ROWS[0]!, name: `TOTAL VENITURI ${Date.now()}` }, ...REVENUE_ROWS.slice(1)];
+  const file = { name: 'venituri-e2e-dublu.csv', mimeType: 'text/csv', buffer: Buffer.from(csv(rows, REVENUE_WIDTH)) };
+  const step2 = page.getByRole('form', { name: 'Pasul 2 · Maparea coloanelor' });
+  for (const attempt of [1, 2]) {
+    if (attempt === 2) await page.goto('/admin');
+    await page.getByLabel(/Fișier XLSX sau CSV/).setInputFiles(file);
+    await page.getByLabel('Tip').selectOption('revenue');
+    await page.getByLabel('An bugetar').fill('2099');
+    await page.getByRole('button', { name: 'Încarcă și verifică' }).click();
+    await step2.getByRole('button', { name: 'Importă și reconciliază' }).click();
+    await expect(step2.getByRole('status')).toHaveText(attempt === 1 ? /importat și reconciliat/ : /deja importat/);
+  }
+  await expect(step2.getByRole('alert')).toHaveCount(0);
+});
+
 test('360 px: /admin has no horizontal page scroll, with the preview open', async ({ browser }) => {
   const page = await adminPage(browser);
   await page.setViewportSize({ width: 360, height: 800 });
